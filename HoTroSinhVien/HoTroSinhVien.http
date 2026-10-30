@@ -1,6 +1,6 @@
 @HoTroSinhVien_HostAddress = http://localhost:5115
 
-GET {{HoTroSinhVien_HostAddress}}/weatherforecast/
+GET /api/health
 Accept: application/json
 
 ###

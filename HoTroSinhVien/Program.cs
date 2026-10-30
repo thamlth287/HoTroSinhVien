@@ -1,18 +1,32 @@
+using HoTroSinhVien.Middleware;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ===== 1. ĐĂNG KÝ SERVICE (Dependency Injection) =====
-// Bộ sinh tài liệu OpenAPI có sẵn của ASP.NET Core -> /openapi/v1.json
+builder.Services.AddControllers();
+
+// Bộ sinh tài liệu OpenAPI -> /openapi/v1.json
 builder.Services.AddOpenApi();
+
+// Chuẩn hoá mọi lỗi thành JSON ProblemDetails
+builder.Services.AddProblemDetails();
+
+// Bộ xử lý lỗi toàn cục (AppException -> 4xx, lỗi khác -> 500)
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
 
 // ===== 2. PIPELINE MIDDLEWARE (thứ tự quan trọng) =====
+// (1) Đặt ĐẦU TIÊN để bắt được lỗi ở mọi middleware/controller phía sau
+app.UseExceptionHandler();
+
+// (2) Lỗi không có nội dung (VD: sai URL -> 404) cũng trả ProblemDetails
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
-    // Mở file mô tả API: /openapi/v1.json
     app.MapOpenApi();
 
-    // Giao diện Swagger UI: /swagger, đọc file mô tả ở trên
     app.UseSwaggerUI(options =>
     {
         options.SwaggerEndpoint("/openapi/v1.json", "HoTroSinhVien API v1");
@@ -22,29 +36,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Endpoint mẫu (Minimal API) - sẽ chuyển sang Controller ở bước sau
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-    {
-        var forecast = Enumerable.Range(1, 5).Select(index =>
-                new WeatherForecast
-                (
-                    DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-                    Random.Shared.Next(-20, 55),
-                    summaries[Random.Shared.Next(summaries.Length)]
-                ))
-            .ToArray();
-        return forecast;
-    })
-    .WithName("GetWeatherForecast");
+app.MapControllers();
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
