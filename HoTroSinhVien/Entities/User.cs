@@ -53,4 +53,10 @@ public class User
 
     /// <summary>Hồ sơ sinh viên (1-1). Null với tài khoản Admin.</summary>
     public StudentProfile? StudentProfile { get; set; }
+
+    /// <summary>Các phiên đăng nhập (1-n).</summary>
+    public ICollection<AuthSession> AuthSessions { get; set; } = new List<AuthSession>();
+
+    /// <summary>Các mã đặt lại mật khẩu đã cấp (1-n).</summary>
+    public ICollection<PasswordResetCode> PasswordResetCodes { get; set; } = new List<PasswordResetCode>();
 }

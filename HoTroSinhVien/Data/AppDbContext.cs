@@ -17,10 +17,20 @@ public class AppDbContext : DbContext
     // ===== Nhóm A: tài khoản =====
     public DbSet<User> Users => Set<User>();
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+    public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+    public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
+
+    // ===== Nhật ký & thống kê =====
+    public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
+    public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();
+    public DbSet<VisitorPresence> VisitorPresences => Set<VisitorPresence>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // Collation của database: so sánh không phân biệt hoa thường, sắp xếp đúng tiếng Việt (giống v3)
+        modelBuilder.UseCollation("Vietnamese_100_CI_AS");
 
         // Nạp MỌI lớp IEntityTypeConfiguration<T> trong thư mục Data/Configurations
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
