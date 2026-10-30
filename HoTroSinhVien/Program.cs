@@ -1,4 +1,6 @@
+using HoTroSinhVien.Data;
 using HoTroSinhVien.Middleware;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,19 @@ builder.Services.AddProblemDetails();
 
 // Bộ xử lý lỗi toàn cục (AppException -> 4xx, lỗi khác -> 500)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+
+// Kết nối SQL Server qua EF Core. Chuỗi kết nối đọc từ cấu hình
+// (Development: user-secrets; Production: biến môi trường) - KHÔNG viết trong code.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Chưa cấu hình ConnectionStrings:DefaultConnection. " +
+        "Chạy: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"<chuỗi kết nối>\"");
+}
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(connectionString));
 
 var app = builder.Build();
 
