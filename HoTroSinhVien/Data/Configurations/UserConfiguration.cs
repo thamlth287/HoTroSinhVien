@@ -26,6 +26,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 "phone IS NULL OR (LEN(phone) >= 9 AND phone NOT LIKE '%[^0-9+]%')");
             table.HasCheckConstraint("chk_users_failed",
                 "failed_login_count <= 20");
+
+            // BR-01: mã sinh viên lưu CHỮ IN HOA. Phải ép collation phân biệt hoa thường (BIN2),
+            // vì collation của database là CI (không phân biệt) -> 'ct080101' = 'CT080101' sẽ luôn đúng.
+            table.HasCheckConstraint("chk_users_student_username_upper",
+                $"role <> '{UserRoles.Student}' OR username COLLATE Latin1_General_BIN2 = UPPER(username) COLLATE Latin1_General_BIN2");
         });
 
         builder.HasKey(u => u.UserId);
