@@ -14,4 +14,10 @@ public static class ClaimsPrincipalExtensions
     public static string GetUserId(this ClaimsPrincipal principal) =>
         principal.FindFirstValue(JwtRegisteredClaimNames.Sub)
         ?? throw new UnauthorizedException("Token không hợp lệ.");
+
+    /// <summary>Mã phiên đăng nhập hiện tại (claim "sid" = auth_sessions.auth_session_id).</summary>
+    public static long GetSessionId(this ClaimsPrincipal principal) =>
+        long.TryParse(principal.FindFirstValue(JwtRegisteredClaimNames.Sid), out var sessionId)
+            ? sessionId
+            : throw new UnauthorizedException("Token không hợp lệ.");
 }

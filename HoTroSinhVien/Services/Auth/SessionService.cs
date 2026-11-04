@@ -84,14 +84,21 @@ public class SessionService : ISessionService
 
         if (session.RevokedAt is not null)
         {
-            // Refresh token ĐÃ dùng/đã đăng xuất mà vẫn bị gửi lại -> có thể bị đánh cắp.
-            // An toàn nhất: thu hồi mọi phiên của tài khoản, buộc đăng nhập lại.
-            var revoked = await RevokeAllAsync(session.UserId, cancellationToken);
-            _logger.LogWarning(
-                "Refresh token đã thu hồi bị dùng lại - tài khoản {UserId}, thu hồi {Count} phiên",
-                session.UserId, revoked);
-            throw new UnauthorizedException(
-                "Phiên đăng nhập đã kết thúc. Vì an toàn, tài khoản đã được đăng xuất khỏi mọi thiết bị. Vui lòng đăng nhập lại.");
+            if (session.RevokedReason == SessionRevokeReasons.Rotated)
+            {
+                // Refresh token ĐÃ được đổi lấy token mới mà vẫn bị gửi lại -> có thể đã bị đánh cắp.
+                // An toàn nhất: thu hồi mọi phiên của tài khoản, buộc đăng nhập lại.
+                var revoked = await RevokeAllAsync(session.UserId, SessionRevokeReasons.ReuseDetected,
+                    cancellationToken: cancellationToken);
+                _logger.LogWarning(
+                    "Refresh token đã xoay vòng bị dùng lại - tài khoản {UserId}, thu hồi {Count} phiên",
+                    session.UserId, revoked);
+                throw new UnauthorizedException(
+                    "Phiên đăng nhập đã kết thúc. Vì an toàn, tài khoản đã được đăng xuất khỏi mọi thiết bị. Vui lòng đăng nhập lại.");
+            }
+
+            // Đã đăng xuất / đổi mật khẩu / bị khoá: chỉ báo phiên kết thúc, không ảnh hưởng phiên khác
+            throw new UnauthorizedException("Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.");
         }
 
         if (session.ExpiresAt <= now)
@@ -102,12 +109,14 @@ public class SessionService : ISessionService
         if (session.User.Status != UserStatuses.Active)
         {
             session.RevokedAt = now;
+            session.RevokedReason = SessionRevokeReasons.AccountLocked;
             await _db.SaveChangesAsync(cancellationToken);
             throw new ForbiddenException("Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.");
         }
 
         // Xoay vòng: thu hồi phiên cũ, tạo phiên mới (refresh token cũ hết giá trị)
         session.RevokedAt = now;
+        session.RevokedReason = SessionRevokeReasons.Rotated;
         return await StartSessionAsync(session.User, requestIp, userAgent, cancellationToken);
     }
 
@@ -120,6 +129,7 @@ public class SessionService : ISessionService
         if (session is not null)
         {
             session.RevokedAt = _timeProvider.GetVietnamNow();
+            session.RevokedReason = SessionRevokeReasons.Logout;
             await _db.SaveChangesAsync(cancellationToken);
             _logger.LogInformation("{UserId} đăng xuất phiên {SessionId}", session.UserId, session.AuthSessionId);
         }
@@ -130,19 +140,24 @@ public class SessionService : ISessionService
 
     public async Task<MessageResponse> LogoutAllAsync(string userId, CancellationToken cancellationToken = default)
     {
-        var count = await RevokeAllAsync(userId, cancellationToken);
+        var count = await RevokeAllAsync(userId, SessionRevokeReasons.LogoutAll, cancellationToken: cancellationToken);
         _logger.LogInformation("{UserId} đăng xuất khỏi {Count} phiên", userId, count);
         return new MessageResponse($"Đã đăng xuất khỏi {count} phiên đăng nhập.");
     }
 
-    public async Task<int> RevokeAllAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<int> RevokeAllAsync(string userId, string reason, long? exceptSessionId = null, CancellationToken cancellationToken = default)
     {
         var now = _timeProvider.GetVietnamNow();
 
         // Một câu UPDATE trực tiếp trên CSDL, không cần tải từng dòng lên
         return await _db.AuthSessions
-            .Where(s => s.UserId == userId && s.RevokedAt == null && s.ExpiresAt > now)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.RevokedAt, now), cancellationToken);
+            .Where(s => s.UserId == userId
+                        && s.RevokedAt == null
+                        && s.ExpiresAt > now
+                        && (exceptSessionId == null || s.AuthSessionId != exceptSessionId))
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(s => s.RevokedAt, now)
+                .SetProperty(s => s.RevokedReason, reason), cancellationToken);
     }
 
     public async Task<bool> IsSessionActiveAsync(string userId, long sessionId, CancellationToken cancellationToken = default)

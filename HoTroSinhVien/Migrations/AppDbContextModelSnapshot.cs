@@ -123,6 +123,12 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("revoked_at");
 
+                    b.Property<string>("RevokedReason")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("revoked_reason");
+
                     b.Property<string>("UserAgent")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)")
@@ -150,6 +156,8 @@ namespace HoTroSinhVien.Migrations
                             t.HasCheckConstraint("chk_auth_sessions_expiry", "expires_at > created_at");
 
                             t.HasCheckConstraint("chk_auth_sessions_revoked", "revoked_at IS NULL OR revoked_at >= created_at");
+
+                            t.HasCheckConstraint("chk_auth_sessions_revoked_reason", "revoked_reason IS NULL OR revoked_reason IN ('ROTATED','LOGOUT','LOGOUT_ALL','PASSWORD_CHANGED','ACCOUNT_LOCKED','REUSE_DETECTED')");
                         });
                 });
 

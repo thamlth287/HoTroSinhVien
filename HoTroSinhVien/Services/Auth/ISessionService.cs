@@ -22,8 +22,11 @@ public interface ISessionService
     /// <summary>Đăng xuất khỏi tất cả thiết bị.</summary>
     Task<MessageResponse> LogoutAllAsync(string userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Thu hồi mọi phiên còn hiệu lực của người dùng. Trả về số phiên bị thu hồi (dùng lại khi đổi mật khẩu - BR-28).</summary>
-    Task<int> RevokeAllAsync(string userId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Thu hồi mọi phiên còn hiệu lực của người dùng (trừ exceptSessionId nếu có), ghi lý do vào revoked_reason.
+    /// Trả về số phiên bị thu hồi. Dùng khi đăng xuất mọi nơi, đổi/đặt lại mật khẩu (BR-28).
+    /// </summary>
+    Task<int> RevokeAllAsync(string userId, string reason, long? exceptSessionId = null, CancellationToken cancellationToken = default);
 
     /// <summary>Phiên còn hiệu lực và tài khoản còn ACTIVE? Gọi ở MỖI request có access token.</summary>
     Task<bool> IsSessionActiveAsync(string userId, long sessionId, CancellationToken cancellationToken = default);

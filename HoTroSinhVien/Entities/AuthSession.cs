@@ -8,6 +8,7 @@ public class AuthSession
 {
     public long AuthSessionId { get; set; }
 
+    /// <summary>Mã người dùng (users.user_id = mã SV / tên Admin).</summary>
     public string UserId { get; set; } = string.Empty;
 
     /// <summary>SHA-256 (64 ký tự hex) của refresh token.</summary>
@@ -23,6 +24,9 @@ public class AuthSession
 
     /// <summary>Khác null = đã đăng xuất hoặc bị thu hồi.</summary>
     public DateTime? RevokedAt { get; set; }
+
+    /// <summary>Lý do thu hồi: ROTATED, LOGOUT, LOGOUT_ALL, PASSWORD_CHANGED, ACCOUNT_LOCKED, REUSE_DETECTED.</summary>
+    public string? RevokedReason { get; set; }
 
     public User User { get; set; } = null!;
 }
