@@ -72,6 +72,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     {
         var jwt = jwtOptions.Value;
         options.MapInboundClaims = false; // giữ nguyên tên claim "sub", "role" như lúc tạo token
+        options.EventsType = typeof(AppJwtBearerEvents); // kiểm tra phiên + lỗi 401/403 tiếng Việt
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -97,6 +98,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<AppJwtBearerEvents>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();

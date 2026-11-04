@@ -26,7 +26,7 @@ public class TokenService : ITokenService
         _signingCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
     }
 
-    public (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(User user)
+    public (string Token, DateTimeOffset ExpiresAt) CreateAccessToken(User user, long sessionId)
     {
         var now = _timeProvider.GetUtcNow();   // JWT luôn dùng giờ UTC
         var expiresAt = now.AddMinutes(_options.AccessTokenMinutes);
@@ -45,6 +45,7 @@ public class TokenService : ITokenService
                 new Claim(JwtRegisteredClaimNames.Name, user.FullName),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim("role", user.Role),                                  // STUDENT | ADMIN
+                new Claim(JwtRegisteredClaimNames.Sid, sessionId.ToString()),   // mã phiên đăng nhập
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()) // mã riêng của token
             })
         };

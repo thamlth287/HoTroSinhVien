@@ -22,9 +22,8 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IVerificationCodeService _verificationCodes;
     private readonly IEmailService _emailService;
-    private readonly ITokenService _tokenService;
+    private readonly ISessionService _sessionService;
     private readonly VerificationCodeOptions _codeOptions;
-    private readonly JwtOptions _jwtOptions;
     private readonly LoginOptions _loginOptions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AuthService> _logger;
@@ -34,9 +33,8 @@ public class AuthService : IAuthService
         IPasswordHasher<User> passwordHasher,
         IVerificationCodeService verificationCodes,
         IEmailService emailService,
-        ITokenService tokenService,
+        ISessionService sessionService,
         IOptions<VerificationCodeOptions> codeOptions,
-        IOptions<JwtOptions> jwtOptions,
         IOptions<LoginOptions> loginOptions,
         TimeProvider timeProvider,
         ILogger<AuthService> logger)
@@ -45,9 +43,8 @@ public class AuthService : IAuthService
         _passwordHasher = passwordHasher;
         _verificationCodes = verificationCodes;
         _emailService = emailService;
-        _tokenService = tokenService;
+        _sessionService = sessionService;
         _codeOptions = codeOptions.Value;
-        _jwtOptions = jwtOptions.Value;
         _loginOptions = loginOptions.Value;
         _timeProvider = timeProvider;
         _logger = logger;
@@ -242,43 +239,23 @@ public class AuthService : IAuthService
         user.LastLoginAt = now;
         user.UpdatedAt = now;
 
-        var (accessToken, accessExpiresAt) = _tokenService.CreateAccessToken(user);
-        var (refreshToken, refreshTokenHash) = _tokenService.CreateRefreshToken();
-        var refreshExpiresAt = now.AddDays(_jwtOptions.RefreshTokenDays);
-
-        // Lưu phiên: CHỈ lưu bản băm của refresh token
-        _db.AuthSessions.Add(new AuthSession
-        {
-            UserId = user.UserId,
-            RefreshTokenHash = refreshTokenHash,
-            UserAgent = userAgent,
-            IpAddress = requestIp,
-            CreatedAt = now,
-            ExpiresAt = refreshExpiresAt
-        });
         _db.LoginHistories.Add(NewLoginHistory(user.UserId, loginName, null, requestIp, userAgent, now));
-        await _db.SaveChangesAsync(cancellationToken);
+
+        // Tạo phiên + cấp token. Bên trong gọi SaveChanges MỘT lần cho cả users, login_histories, auth_sessions.
+        var response = await _sessionService.StartSessionAsync(user, requestIp, userAgent, cancellationToken);
 
         _logger.LogInformation("{UserId} đăng nhập thành công", user.UserId);
-
-        return new LoginResponse(
-            accessToken,
-            accessExpiresAt.ToOffset(VietnamOffset),
-            refreshToken,
-            new DateTimeOffset(refreshExpiresAt, VietnamOffset),
-            ToCurrentUser(user));
+        return response;
     }
 
     public async Task<CurrentUserResponse> GetCurrentUserAsync(string userId, CancellationToken cancellationToken = default)
     {
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken)
                    ?? throw new NotFoundException("Tài khoản không còn tồn tại.");
-        return ToCurrentUser(user);
+        return CurrentUserResponse.From(user);
     }
 
     // ===================== Hàm dùng chung (private) =====================
-
-    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
 
     /// <summary>Ghi nhật ký đăng nhập thất bại (H4), lưu thay đổi, rồi ném lỗi tương ứng.</summary>
     private async Task RejectAsync(string? userId, string loginName, string reason, string? requestIp, string? userAgent,
@@ -301,15 +278,6 @@ public class AuthService : IAuthService
         UserAgent = userAgent,
         AttemptedAt = now
     };
-
-    private static CurrentUserResponse ToCurrentUser(User user) => new(
-        user.UserId,
-        user.FullName,
-        user.Email,
-        user.Role,
-        user.Status,
-        user.MustChangePassword,
-        user.LastLoginAt);
 
     private static string? Truncate(string? value, int maxLength) =>
         value is null || value.Length <= maxLength ? value : value[..maxLength];

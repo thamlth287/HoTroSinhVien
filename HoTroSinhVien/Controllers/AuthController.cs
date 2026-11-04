@@ -16,10 +16,12 @@ namespace HoTroSinhVien.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly ISessionService _sessionService;
 
-    public AuthController(IAuthService authService)
+    public AuthController(IAuthService authService, ISessionService sessionService)
     {
         _authService = authService;
+        _sessionService = sessionService;
     }
 
     /// <summary>A1 - Đăng ký: tạo tài khoản PENDING và gửi mã xác thực tới email trường.</summary>
@@ -77,6 +79,41 @@ public class AuthController : ControllerBase
     {
         var userAgent = Request.Headers.UserAgent.ToString();
         return Ok(await _authService.LoginAsync(request, GetClientIp(), userAgent, cancellationToken));
+    }
+
+    /// <summary>A4 - Đổi refresh token lấy access token mới (refresh token cũ bị thu hồi, nhận refresh token mới).</summary>
+    [HttpPost("refresh")]
+    [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<LoginResponse>> Refresh(
+        [FromBody] RefreshTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userAgent = Request.Headers.UserAgent.ToString();
+        return Ok(await _sessionService.RefreshAsync(request.RefreshToken, GetClientIp(), userAgent, cancellationToken));
+    }
+
+    /// <summary>A5 - Đăng xuất phiên hiện tại. Gửi refresh token (gọi được cả khi access token đã hết hạn).</summary>
+    [HttpPost("logout")]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<MessageResponse>> Logout(
+        [FromBody] RefreshTokenRequest request,
+        CancellationToken cancellationToken)
+    {
+        return Ok(await _sessionService.LogoutAsync(request.RefreshToken, cancellationToken));
+    }
+
+    /// <summary>Đăng xuất khỏi TẤT CẢ thiết bị. BẮT BUỘC gửi kèm access token.</summary>
+    [Authorize]
+    [HttpPost("logout-all")]
+    [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<MessageResponse>> LogoutAll(CancellationToken cancellationToken)
+    {
+        return Ok(await _sessionService.LogoutAllAsync(User.GetUserId(), cancellationToken));
     }
 
     /// <summary>A3 - Thông tin tài khoản đang đăng nhập. BẮT BUỘC gửi kèm access token.</summary>
