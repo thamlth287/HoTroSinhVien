@@ -22,8 +22,7 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
         });
 
         builder.HasKey(p => p.UserId);
-        builder.Property(p => p.UserId).ValueGeneratedNever(); // lấy từ users, không tự tăng
-
+        builder.Property(p => p.UserId).HasMaxLength(50).IsUnicode(false).ValueGeneratedNever(); // = users.user_id
         builder.Property(p => p.ClassName).HasMaxLength(50);
         builder.Property(p => p.Major).HasMaxLength(100);
         builder.Property(p => p.Faculty).HasMaxLength(100);

@@ -9,7 +9,7 @@ public class ApiRequestLog
     public long ApiRequestLogId { get; set; }
 
     /// <summary>Null = khách chưa đăng nhập.</summary>
-    public long? UserId { get; set; }
+    public string? UserId { get; set; } = string.Empty;
 
     public string HttpMethod { get; set; } = string.Empty;
 

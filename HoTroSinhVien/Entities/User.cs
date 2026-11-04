@@ -7,10 +7,11 @@ namespace HoTroSinhVien.Entities;
 /// </summary>
 public class User
 {
-    public long UserId { get; set; }
-
-    /// <summary>SV: mã sinh viên (VD CT080101). Admin: tên tự đặt.</summary>
-    public string Username { get; set; } = string.Empty;
+    /// <summary>
+    /// KHÓA CHÍNH. Sinh viên: mã sinh viên (VD CT080101, in hoa). Admin: tên đăng nhập tự đặt.
+    /// Đồng thời là tên đăng nhập.
+    /// </summary>
+    public string UserId { get; set; } = string.Empty;
 
     public string Email { get; set; } = string.Empty;
 
@@ -57,6 +58,6 @@ public class User
     /// <summary>Các phiên đăng nhập (1-n).</summary>
     public ICollection<AuthSession> AuthSessions { get; set; } = new List<AuthSession>();
 
-    /// <summary>Các mã đặt lại mật khẩu đã cấp (1-n).</summary>
-    public ICollection<PasswordResetCode> PasswordResetCodes { get; set; } = new List<PasswordResetCode>();
+    /// <summary>Các mã xác thực đã cấp: xác thực email, đặt lại mật khẩu (1-n).</summary>
+    public ICollection<VerificationCode> VerificationCodes { get; set; } = new List<VerificationCode>();
 }

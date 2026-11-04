@@ -18,6 +18,8 @@ public class AuthSessionConfiguration : IEntityTypeConfiguration<AuthSession>
         });
 
         builder.HasKey(s => s.AuthSessionId);
+        
+        builder.Property(s => s.UserId).HasMaxLength(50).IsUnicode(false);
 
         builder.Property(s => s.RefreshTokenHash).HasMaxLength(64).IsUnicode(false).IsFixedLength(); // CHAR(64)
         builder.Property(s => s.UserAgent).HasMaxLength(255);

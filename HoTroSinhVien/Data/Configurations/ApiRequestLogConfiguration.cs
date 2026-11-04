@@ -18,6 +18,8 @@ public class ApiRequestLogConfiguration : IEntityTypeConfiguration<ApiRequestLog
         });
 
         builder.HasKey(l => l.ApiRequestLogId);
+        
+        builder.Property(l => l.UserId).HasMaxLength(50).IsUnicode(false);
 
         builder.Property(l => l.HttpMethod).HasMaxLength(10).IsUnicode(false);
         builder.Property(l => l.RouteTemplate).HasMaxLength(200).IsUnicode(false);

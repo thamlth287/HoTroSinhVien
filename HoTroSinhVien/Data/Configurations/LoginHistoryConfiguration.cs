@@ -19,6 +19,8 @@ public class LoginHistoryConfiguration : IEntityTypeConfiguration<LoginHistory>
         });
 
         builder.HasKey(h => h.LoginHistoryId);
+        
+        builder.Property(h => h.UserId).HasMaxLength(50).IsUnicode(false);
 
         builder.Property(h => h.UsernameAttempted).HasMaxLength(150).IsUnicode(false);
         builder.Property(h => h.FailureReason).HasMaxLength(30).IsUnicode(false);

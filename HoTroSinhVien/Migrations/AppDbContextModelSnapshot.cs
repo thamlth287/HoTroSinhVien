@@ -60,8 +60,10 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("status_code");
 
-                    b.Property<long?>("UserId")
-                        .HasColumnType("bigint")
+                    b.Property<string>("UserId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
                         .HasColumnName("user_id");
 
                     b.HasKey("ApiRequestLogId")
@@ -126,8 +128,11 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("user_agent");
 
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
                         .HasColumnName("user_id");
 
                     b.HasKey("AuthSessionId")
@@ -184,8 +189,10 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("user_agent");
 
-                    b.Property<long?>("UserId")
-                        .HasColumnType("bigint")
+                    b.Property<string>("UserId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
                         .HasColumnName("user_id");
 
                     b.Property<string>("UsernameAttempted")
@@ -210,74 +217,12 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
-            modelBuilder.Entity("HoTroSinhVien.Entities.PasswordResetCode", b =>
-                {
-                    b.Property<long>("PasswordResetCodeId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("password_reset_code_id");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("PasswordResetCodeId"));
-
-                    b.Property<string>("CodeHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .IsUnicode(false)
-                        .HasColumnType("char(64)")
-                        .HasColumnName("code_hash")
-                        .IsFixedLength();
-
-                    b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2(0)")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2(0)")
-                        .HasColumnName("expires_at");
-
-                    b.Property<byte>("FailedAttempts")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("tinyint")
-                        .HasDefaultValue((byte)0)
-                        .HasColumnName("failed_attempts");
-
-                    b.Property<string>("RequestIp")
-                        .HasMaxLength(45)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(45)")
-                        .HasColumnName("request_ip");
-
-                    b.Property<DateTime?>("UsedAt")
-                        .HasColumnType("datetime2(0)")
-                        .HasColumnName("used_at");
-
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("PasswordResetCodeId")
-                        .HasName("pk_password_reset_codes");
-
-                    b.HasIndex("UserId", "CreatedAt")
-                        .IsDescending(false, true)
-                        .HasDatabaseName("ix_password_reset_codes_user_id_created_at");
-
-                    b.ToTable("password_reset_codes", null, t =>
-                        {
-                            t.HasCheckConstraint("chk_password_reset_codes_attempts", "failed_attempts <= 5");
-
-                            t.HasCheckConstraint("chk_password_reset_codes_expiry", "expires_at > created_at");
-
-                            t.HasCheckConstraint("chk_password_reset_codes_used", "used_at IS NULL OR used_at >= created_at");
-                        });
-                });
-
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentProfile", b =>
                 {
-                    b.Property<long>("UserId")
-                        .HasColumnType("bigint")
+                    b.Property<string>("UserId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
                         .HasColumnName("user_id");
 
                     b.Property<string>("ClassName")
@@ -319,12 +264,11 @@ namespace HoTroSinhVien.Migrations
 
             modelBuilder.Entity("HoTroSinhVien.Entities.User", b =>
                 {
-                    b.Property<long>("UserId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
+                    b.Property<string>("UserId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
                         .HasColumnName("user_id");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("UserId"));
 
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(500)
@@ -422,23 +366,12 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnName("updated_at")
                         .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
 
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(50)")
-                        .HasColumnName("username");
-
                     b.HasKey("UserId")
                         .HasName("pk_users");
 
                     b.HasIndex("Email")
                         .IsUnique()
                         .HasDatabaseName("uq_users_email");
-
-                    b.HasIndex("Username")
-                        .IsUnique()
-                        .HasDatabaseName("uq_users_username");
 
                     b.HasIndex("Role", "Status")
                         .HasDatabaseName("ix_users_role_status");
@@ -455,17 +388,94 @@ namespace HoTroSinhVien.Migrations
 
                             t.HasCheckConstraint("chk_users_role", "role IN ('STUDENT','ADMIN')");
 
-                            t.HasCheckConstraint("chk_users_status", "status IN ('ACTIVE','LOCKED')");
+                            t.HasCheckConstraint("chk_users_status", "status IN ('PENDING','ACTIVE','LOCKED')");
 
-                            t.HasCheckConstraint("chk_users_student_school_email", "role <> 'STUDENT' OR email = LOWER(username) + '@actvn.edu.vn'");
+                            t.HasCheckConstraint("chk_users_student_id_upper", "role <> 'STUDENT' OR user_id COLLATE Latin1_General_BIN2 = UPPER(user_id) COLLATE Latin1_General_BIN2");
 
-                            t.HasCheckConstraint("chk_users_student_username_upper", "role <> 'STUDENT' OR username COLLATE Latin1_General_BIN2 = UPPER(username) COLLATE Latin1_General_BIN2");
+                            t.HasCheckConstraint("chk_users_student_school_email", "role <> 'STUDENT' OR email COLLATE Latin1_General_BIN2 = (user_id + '@actvn.edu.vn') COLLATE Latin1_General_BIN2");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.VerificationCode", b =>
+                {
+                    b.Property<long>("VerificationCodeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("verification_code_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("VerificationCodeId"));
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("code_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("expires_at");
+
+                    b.Property<byte>("FailedAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint")
+                        .HasDefaultValue((byte)0)
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("purpose");
+
+                    b.Property<string>("RequestIp")
+                        .HasMaxLength(45)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(45)")
+                        .HasColumnName("request_ip");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("used_at");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("VerificationCodeId")
+                        .HasName("pk_verification_codes");
+
+                    b.HasIndex("UserId", "Purpose", "CreatedAt")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ix_verification_codes_user_id_purpose_created_at");
+
+                    b.ToTable("verification_codes", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_verification_codes_attempts", "failed_attempts <= 5");
+
+                            t.HasCheckConstraint("chk_verification_codes_expiry", "expires_at > created_at");
+
+                            t.HasCheckConstraint("chk_verification_codes_purpose", "purpose IN ('EMAIL_VERIFY','PASSWORD_RESET')");
+
+                            t.HasCheckConstraint("chk_verification_codes_used", "used_at IS NULL OR used_at >= created_at");
                         });
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.VisitorPresence", b =>
                 {
                     b.Property<Guid>("VisitorId")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("visitor_id");
 
@@ -486,8 +496,10 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("nvarchar(255)")
                         .HasColumnName("user_agent");
 
-                    b.Property<long?>("UserId")
-                        .HasColumnType("bigint")
+                    b.Property<string>("UserId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
                         .HasColumnName("user_id");
 
                     b.HasKey("VisitorId")
@@ -535,18 +547,6 @@ namespace HoTroSinhVien.Migrations
                         .HasConstraintName("fk_login_histories_user_id");
                 });
 
-            modelBuilder.Entity("HoTroSinhVien.Entities.PasswordResetCode", b =>
-                {
-                    b.HasOne("HoTroSinhVien.Entities.User", "User")
-                        .WithMany("PasswordResetCodes")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_password_reset_codes_user_id");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentProfile", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.User", "User")
@@ -555,6 +555,18 @@ namespace HoTroSinhVien.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_student_profiles_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.VerificationCode", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", "User")
+                        .WithMany("VerificationCodes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_verification_codes_user_id");
 
                     b.Navigation("User");
                 });
@@ -572,9 +584,9 @@ namespace HoTroSinhVien.Migrations
                 {
                     b.Navigation("AuthSessions");
 
-                    b.Navigation("PasswordResetCodes");
-
                     b.Navigation("StudentProfile");
+
+                    b.Navigation("VerificationCodes");
                 });
 #pragma warning restore 612, 618
         }

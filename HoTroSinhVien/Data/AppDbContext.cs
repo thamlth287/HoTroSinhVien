@@ -18,8 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
-    public DbSet<PasswordResetCode> PasswordResetCodes => Set<PasswordResetCode>();
-
+    public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
     // ===== Nhật ký & thống kê =====
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();

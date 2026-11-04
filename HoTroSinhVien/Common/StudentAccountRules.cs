@@ -17,5 +17,5 @@ public static class StudentAccountRules
 
     /// <summary>Email trường tương ứng với mã SV: CT080101 -> ct080101@actvn.edu.vn.</summary>
     public static string SchoolEmailOf(string studentCode) =>
-        $"{studentCode.Trim().ToLowerInvariant()}@{SchoolEmailDomain}";
+        $"{studentCode.Trim().ToUpperInvariant()}@{SchoolEmailDomain}";
 }

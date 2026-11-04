@@ -6,7 +6,7 @@
 /// </summary>
 public class StudentProfile
 {
-    public long UserId { get; set; }
+    public string UserId { get; set; } = string.Empty;
 
     /// <summary>Lớp hành chính, VD: CT8D.</summary>
     public string? ClassName { get; set; }

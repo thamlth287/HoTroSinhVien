@@ -8,7 +8,7 @@ public class AuthSession
 {
     public long AuthSessionId { get; set; }
 
-    public long UserId { get; set; }
+    public string UserId { get; set; } = string.Empty;
 
     /// <summary>SHA-256 (64 ký tự hex) của refresh token.</summary>
     public string RefreshTokenHash { get; set; } = string.Empty;

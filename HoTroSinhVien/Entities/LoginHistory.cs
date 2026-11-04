@@ -8,7 +8,7 @@ public class LoginHistory
 {
     public long LoginHistoryId { get; set; }
 
-    public long? UserId { get; set; }
+    public string? UserId { get; set; } = string.Empty;
 
     /// <summary>Tên đăng nhập người dùng đã gõ (không bao giờ ghi mật khẩu).</summary>
     public string UsernameAttempted { get; set; } = string.Empty;

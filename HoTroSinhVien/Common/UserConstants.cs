@@ -15,6 +15,11 @@ public static class UserRoles
 /// </summary>
 public static class UserStatuses
 {
+    /// <summary>Đã đăng ký nhưng CHƯA xác thực email trường - chưa được đăng nhập (BR-03).</summary>
+    public const string Pending = "PENDING";
+
     public const string Active = "ACTIVE";
+
+    /// <summary>Bị quản trị viên khoá (BR-05).</summary>
     public const string Locked = "LOCKED";
 }

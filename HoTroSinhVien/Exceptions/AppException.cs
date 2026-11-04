@@ -60,3 +60,17 @@ public sealed class BusinessRuleException : AppException
         RuleCode = ruleCode;
     }
 }
+
+/// <summary>503 - Dịch vụ bên ngoài (SMTP, ...) đang lỗi, client có thể thử lại sau.</summary>
+public sealed class ExternalServiceException : AppException
+{
+    public ExternalServiceException(string message)
+        : base(StatusCodes.Status503ServiceUnavailable, "Dịch vụ tạm thời không khả dụng", message) { }
+}
+
+/// <summary>429 - Gửi yêu cầu quá nhiều lần trong thời gian ngắn (VD: xin mã xác thực, BR-27).</summary>
+public sealed class TooManyRequestsException : AppException
+{
+    public TooManyRequestsException(string message)
+        : base(StatusCodes.Status429TooManyRequests, "Quá nhiều yêu cầu", message) { }
+}
