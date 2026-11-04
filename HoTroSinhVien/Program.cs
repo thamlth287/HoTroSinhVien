@@ -1,19 +1,24 @@
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Entities;
 using HoTroSinhVien.Middleware;
 using HoTroSinhVien.Options;
 using HoTroSinhVien.Services.Auth;
 using HoTroSinhVien.Services.Email;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ===== 1. ĐĂNG KÝ SERVICE (Dependency Injection) =====
 builder.Services.AddControllers();
 
-// Bộ sinh tài liệu OpenAPI -> /openapi/v1.json
-builder.Services.AddOpenApi();
+// Bộ sinh tài liệu OpenAPI -> /openapi/v1.json (kèm kiểu xác thực Bearer cho nút "Authorize")
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 
 // Chuẩn hoá mọi lỗi thành JSON ProblemDetails
 builder.Services.AddProblemDetails();
@@ -49,12 +54,49 @@ builder.Services.AddOptions<VerificationCodeOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+// Cấu hình JWT (SigningKey trong user-secrets) và khoá đăng nhập khi sai nhiều lần (BR-04)
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddOptions<LoginOptions>()
+    .Bind(builder.Configuration.GetSection(LoginOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+// ===== XÁC THỰC (Authentication) bằng JWT Bearer =====
+// Mỗi request có header "Authorization: Bearer <token>" sẽ được kiểm tra: chữ ký, người phát hành, đối tượng, hạn dùng.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
+    {
+        var jwt = jwtOptions.Value;
+        options.MapInboundClaims = false; // giữ nguyên tên claim "sub", "role" như lúc tạo token
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwt.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),   // cho phép lệch đồng hồ tối đa 30 giây
+            NameClaimType = JwtRegisteredClaimNames.Sub,
+            RoleClaimType = "role"
+        };
+    });
+
+// ===== PHÂN QUYỀN (Authorization): [Authorize], [Authorize(Roles = "ADMIN")] =====
+builder.Services.AddAuthorization();
+
 // Đồng hồ hệ thống - inject để unit test có thể thay bằng đồng hồ giả
 builder.Services.AddSingleton(TimeProvider.System);
 
 // ===== Services nghiệp vụ (mỗi request một đối tượng mới - Scoped) =====
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
+builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 var app = builder.Build();
@@ -74,10 +116,17 @@ if (app.Environment.IsDevelopment())
     {
         options.SwaggerEndpoint("/openapi/v1.json", "HoTroSinhVien API v1");
         options.DocumentTitle = "HoTroSinhVien API";
+        options.EnablePersistAuthorization(); // giữ token đã dán khi tải lại trang Swagger
     });
 }
 
 app.UseHttpsRedirection();
+
+// (3) Đọc và kiểm tra token -> biết "ai đang gọi" (HttpContext.User)
+app.UseAuthentication();
+
+// (4) Kiểm tra quyền theo [Authorize] trên Controller/Action -> 401 nếu chưa đăng nhập, 403 nếu sai vai trò
+app.UseAuthorization();
 
 app.MapControllers();
 

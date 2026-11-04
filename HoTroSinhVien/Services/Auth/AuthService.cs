@@ -22,7 +22,10 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IVerificationCodeService _verificationCodes;
     private readonly IEmailService _emailService;
+    private readonly ITokenService _tokenService;
     private readonly VerificationCodeOptions _codeOptions;
+    private readonly JwtOptions _jwtOptions;
+    private readonly LoginOptions _loginOptions;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AuthService> _logger;
 
@@ -31,7 +34,10 @@ public class AuthService : IAuthService
         IPasswordHasher<User> passwordHasher,
         IVerificationCodeService verificationCodes,
         IEmailService emailService,
+        ITokenService tokenService,
         IOptions<VerificationCodeOptions> codeOptions,
+        IOptions<JwtOptions> jwtOptions,
+        IOptions<LoginOptions> loginOptions,
         TimeProvider timeProvider,
         ILogger<AuthService> logger)
     {
@@ -39,10 +45,15 @@ public class AuthService : IAuthService
         _passwordHasher = passwordHasher;
         _verificationCodes = verificationCodes;
         _emailService = emailService;
+        _tokenService = tokenService;
         _codeOptions = codeOptions.Value;
+        _jwtOptions = jwtOptions.Value;
+        _loginOptions = loginOptions.Value;
         _timeProvider = timeProvider;
         _logger = logger;
     }
+
+    // ===================== A1 - ĐĂNG KÝ =====================
 
     public async Task<RegisterResponse> RegisterAsync(RegisterRequest request, string? requestIp, CancellationToken cancellationToken = default)
     {
@@ -152,7 +163,156 @@ public class AuthService : IAuthService
             $"Đã gửi lại mã xác thực tới {user.Email}. Mã có hiệu lực trong {_codeOptions.LifetimeMinutes} phút.");
     }
 
-    // ===== Hàm dùng chung (private) =====
+    // ===================== A2, A3 - ĐĂNG NHẬP =====================
+
+    public async Task<LoginResponse> LoginAsync(LoginRequest request, string? requestIp, string? userAgent, CancellationToken cancellationToken = default)
+    {
+        var loginName = request.UserId.Trim();
+        var now = _timeProvider.GetVietnamNow();
+        userAgent = Truncate(userAgent, 255);
+
+        // Collation CI: "ct080101" tìm được "CT080101"
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == loginName, cancellationToken);
+
+        // ---- Các trường hợp bị từ chối trước khi kiểm tra mật khẩu ----
+        if (user is null)
+        {
+            await RejectAsync(null, loginName, LoginFailureReasons.UserNotFound, requestIp, userAgent, now,
+                new UnauthorizedException($"Tài khoản {loginName} không tồn tại."), cancellationToken);
+        }
+
+        if (user!.Status == UserStatuses.Pending)
+        {
+            // BR-31: chưa xác thực email -> chưa được đăng nhập
+            await RejectAsync(user.UserId, loginName, LoginFailureReasons.NotVerified, requestIp, userAgent, now,
+                new ForbiddenException($"Tài khoản chưa xác thực email. Vui lòng nhập mã đã gửi tới {user.Email} hoặc yêu cầu gửi lại mã."),
+                cancellationToken);
+        }
+
+        if (user.Status == UserStatuses.Locked)
+        {
+            // BR-05: bị quản trị viên khoá
+            await RejectAsync(user.UserId, loginName, LoginFailureReasons.AccountLocked, requestIp, userAgent, now,
+                new ForbiddenException("Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên."), cancellationToken);
+        }
+
+        if (user.LockedUntil is { } lockedUntil && lockedUntil > now)
+        {
+            // BR-04: đang trong thời gian khoá tạm
+            var minutesLeft = (int)Math.Ceiling((lockedUntil - now).TotalMinutes);
+            await RejectAsync(user.UserId, loginName, LoginFailureReasons.TemporarilyLocked, requestIp, userAgent, now,
+                new ForbiddenException($"Tài khoản đang tạm khoá do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau {minutesLeft} phút."),
+                cancellationToken);
+        }
+
+        // ---- Kiểm tra mật khẩu ----
+        var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
+
+        if (result == PasswordVerificationResult.Failed)
+        {
+            // BR-04: báo rõ sai mật khẩu; đủ số lần thì khoá tạm
+            user.FailedLoginCount++;
+            string message;
+            if (user.FailedLoginCount >= _loginOptions.MaxFailedAttempts)
+            {
+                user.FailedLoginCount = 0;
+                user.LockedUntil = now.AddMinutes(_loginOptions.LockoutMinutes);
+                message = $"Sai mật khẩu. Tài khoản bị tạm khoá {_loginOptions.LockoutMinutes} phút do nhập sai {_loginOptions.MaxFailedAttempts} lần.";
+            }
+            else
+            {
+                var remaining = _loginOptions.MaxFailedAttempts - user.FailedLoginCount;
+                message = $"Sai mật khẩu. Bạn còn {remaining} lần thử.";
+            }
+
+            user.UpdatedAt = now;
+            await RejectAsync(user.UserId, loginName, LoginFailureReasons.WrongPassword, requestIp, userAgent, now,
+                new UnauthorizedException(message), cancellationToken);
+        }
+
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            // Mật khẩu đúng nhưng băm theo thuật toán cũ -> băm lại theo chuẩn hiện tại
+            user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
+        }
+
+        // ---- Thành công ----
+        user.FailedLoginCount = 0;
+        user.LockedUntil = null;
+        user.LastLoginAt = now;
+        user.UpdatedAt = now;
+
+        var (accessToken, accessExpiresAt) = _tokenService.CreateAccessToken(user);
+        var (refreshToken, refreshTokenHash) = _tokenService.CreateRefreshToken();
+        var refreshExpiresAt = now.AddDays(_jwtOptions.RefreshTokenDays);
+
+        // Lưu phiên: CHỈ lưu bản băm của refresh token
+        _db.AuthSessions.Add(new AuthSession
+        {
+            UserId = user.UserId,
+            RefreshTokenHash = refreshTokenHash,
+            UserAgent = userAgent,
+            IpAddress = requestIp,
+            CreatedAt = now,
+            ExpiresAt = refreshExpiresAt
+        });
+        _db.LoginHistories.Add(NewLoginHistory(user.UserId, loginName, null, requestIp, userAgent, now));
+        await _db.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("{UserId} đăng nhập thành công", user.UserId);
+
+        return new LoginResponse(
+            accessToken,
+            accessExpiresAt.ToOffset(VietnamOffset),
+            refreshToken,
+            new DateTimeOffset(refreshExpiresAt, VietnamOffset),
+            ToCurrentUser(user));
+    }
+
+    public async Task<CurrentUserResponse> GetCurrentUserAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken)
+                   ?? throw new NotFoundException("Tài khoản không còn tồn tại.");
+        return ToCurrentUser(user);
+    }
+
+    // ===================== Hàm dùng chung (private) =====================
+
+    private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
+
+    /// <summary>Ghi nhật ký đăng nhập thất bại (H4), lưu thay đổi, rồi ném lỗi tương ứng.</summary>
+    private async Task RejectAsync(string? userId, string loginName, string reason, string? requestIp, string? userAgent,
+        DateTime now, AppException error, CancellationToken cancellationToken)
+    {
+        _db.LoginHistories.Add(NewLoginHistory(userId, loginName, reason, requestIp, userAgent, now));
+        await _db.SaveChangesAsync(cancellationToken);
+        _logger.LogWarning("Đăng nhập thất bại: {LoginName} - {Reason}", loginName, reason);
+        throw error;
+    }
+
+    private static LoginHistory NewLoginHistory(string? userId, string loginName, string? failureReason,
+        string? requestIp, string? userAgent, DateTime now) => new()
+    {
+        UserId = userId,
+        UsernameAttempted = Truncate(loginName, 150) ?? string.Empty,
+        IsSuccess = failureReason is null,
+        FailureReason = failureReason,
+        IpAddress = requestIp,
+        UserAgent = userAgent,
+        AttemptedAt = now
+    };
+
+    private static CurrentUserResponse ToCurrentUser(User user) => new(
+        user.UserId,
+        user.FullName,
+        user.Email,
+        user.Role,
+        user.Status,
+        user.MustChangePassword,
+        user.LastLoginAt);
+
+    private static string? Truncate(string? value, int maxLength) =>
+        value is null || value.Length <= maxLength ? value : value[..maxLength];
 
     private async Task<User> FindStudentByEmailAsync(string rawEmail, CancellationToken cancellationToken)
     {

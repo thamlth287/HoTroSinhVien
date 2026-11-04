@@ -5,7 +5,7 @@ namespace HoTroSinhVien.Services.Auth;
 
 /// <summary>
 /// Hợp đồng của nghiệp vụ tài khoản. Controller chỉ biết interface này (Dependency Injection).
-/// Các chức năng đăng nhập, đổi mật khẩu, quên mật khẩu sẽ được thêm dần vào đây.
+/// Các chức năng làm mới token, đăng xuất, đổi mật khẩu, quên mật khẩu sẽ được thêm dần vào đây.
 /// </summary>
 public interface IAuthService
 {
@@ -17,4 +17,10 @@ public interface IAuthService
 
     /// <summary>Gửi lại mã xác thực email (BR-27, BR-31).</summary>
     Task<MessageResponse> ResendVerificationAsync(ResendVerificationRequest request, string? requestIp, CancellationToken cancellationToken = default);
+
+    /// <summary>A2 - Đăng nhập: kiểm tra mật khẩu, khoá tạm khi sai nhiều lần, cấp token, ghi nhật ký (BR-04, BR-05, BR-31, H4).</summary>
+    Task<LoginResponse> LoginAsync(LoginRequest request, string? requestIp, string? userAgent, CancellationToken cancellationToken = default);
+
+    /// <summary>A3 - Thông tin tài khoản đang đăng nhập.</summary>
+    Task<CurrentUserResponse> GetCurrentUserAsync(string userId, CancellationToken cancellationToken = default);
 }
