@@ -30,11 +30,21 @@ IF @@TRANCOUNT > 0 ROLLBACK;
 -- TEST 3: Tai khoan STUDENT tao ho so binh thuong; created_at tu dien gio VN
 BEGIN TRAN;
 INSERT INTO users (username, email, password_hash, full_name)
-VALUES ('CT080999', 'ct080999@example.com', 'x', N'Sinh viên thử');
+VALUES ('CT080999', 'ct080999@actvn.edu.vn', 'x', N'Sinh viên thử');
 DECLARE @studentId BIGINT = SCOPE_IDENTITY();
 INSERT INTO student_profiles (user_id, cohort) VALUES (@studentId, N'CT8');
 SELECT u.user_id, u.username, u.role, u.status, u.created_at, p.cohort
 FROM users u JOIN student_profiles p ON p.user_id = u.user_id
 WHERE u.user_id = @studentId;
-ROLLBACK;
-PRINT 'TEST 3 xong (da ROLLBACK)';
+
+-- TEST 6: Sinh vien dung email khac email truong -> bi CHAN
+BEGIN TRAN;
+BEGIN TRY
+INSERT INTO users (username, email, password_hash, full_name)
+    VALUES ('CT080997', 'ct080997@gmail.com', 'x', N'SV sai email');
+    PRINT 'TEST 6 SAI: CHECK khong chan email ngoai truong';
+END TRY
+BEGIN CATCH
+PRINT 'TEST 6 DUNG - loi ' + CAST(ERROR_NUMBER() AS VARCHAR(10));
+END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK;

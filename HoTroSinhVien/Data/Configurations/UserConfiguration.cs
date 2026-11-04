@@ -31,6 +31,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             // vì collation của database là CI (không phân biệt) -> 'ct080101' = 'CT080101' sẽ luôn đúng.
             table.HasCheckConstraint("chk_users_student_username_upper",
                 $"role <> '{UserRoles.Student}' OR username COLLATE Latin1_General_BIN2 = UPPER(username) COLLATE Latin1_General_BIN2");
+            
+            // BR-01: email của sinh viên phải là email trường của chính mã SV: <mã SV>@actvn.edu.vn
+            table.HasCheckConstraint("chk_users_student_school_email",
+                $"role <> '{UserRoles.Student}' OR email = LOWER(username) + '@{StudentAccountRules.SchoolEmailDomain}'");
         });
 
         builder.HasKey(u => u.UserId);

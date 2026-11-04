@@ -457,6 +457,8 @@ namespace HoTroSinhVien.Migrations
 
                             t.HasCheckConstraint("chk_users_status", "status IN ('ACTIVE','LOCKED')");
 
+                            t.HasCheckConstraint("chk_users_student_school_email", "role <> 'STUDENT' OR email = LOWER(username) + '@actvn.edu.vn'");
+
                             t.HasCheckConstraint("chk_users_student_username_upper", "role <> 'STUDENT' OR username COLLATE Latin1_General_BIN2 = UPPER(username) COLLATE Latin1_General_BIN2");
                         });
                 });
