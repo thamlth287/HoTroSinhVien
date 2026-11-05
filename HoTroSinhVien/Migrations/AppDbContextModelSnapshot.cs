@@ -392,7 +392,7 @@ namespace HoTroSinhVien.Migrations
 
                             t.HasCheckConstraint("chk_users_gender", "gender IS NULL OR gender IN ('MALE','FEMALE','OTHER')");
 
-                            t.HasCheckConstraint("chk_users_phone", "phone IS NULL OR (LEN(phone) >= 9 AND phone NOT LIKE '%[^0-9+]%')");
+                            t.HasCheckConstraint("chk_users_phone", "phone IS NULL OR (LEN(phone) = 10 AND phone LIKE '0%' AND phone NOT LIKE '%[^0-9]%')");
 
                             t.HasCheckConstraint("chk_users_role", "role IN ('STUDENT','ADMIN')");
 

@@ -22,8 +22,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                 "gender IS NULL OR gender IN ('MALE','FEMALE','OTHER')");
             table.HasCheckConstraint("chk_users_email",
                 "email LIKE '%_@_%._%' AND email NOT LIKE '% %'");
+            // BR-07: 10 chữ số, bắt đầu bằng 0 (DTO đã kiểm tra; CSDL chặn thêm lần nữa)
             table.HasCheckConstraint("chk_users_phone",
-                "phone IS NULL OR (LEN(phone) >= 9 AND phone NOT LIKE '%[^0-9+]%')");
+                "phone IS NULL OR (LEN(phone) = 10 AND phone LIKE '0%' AND phone NOT LIKE '%[^0-9]%')");
             table.HasCheckConstraint("chk_users_failed",
                 "failed_login_count <= 20");
 

@@ -8,6 +8,7 @@ using HoTroSinhVien.Services.Admin;
 using HoTroSinhVien.Services.Auth;
 using HoTroSinhVien.Services.Email;
 using HoTroSinhVien.Services.Monitoring;
+using HoTroSinhVien.Services.Profile;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -129,6 +130,7 @@ builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IPresenceService, PresenceService>();
 builder.Services.AddScoped<IStatsService, StatsService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 var app = builder.Build();
 
