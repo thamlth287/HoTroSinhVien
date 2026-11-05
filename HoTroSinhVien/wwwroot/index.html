@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Đăng nhập - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <div class="auth-layout" data-card="optional">
+    <aside class="auth-aside">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark" aria-hidden="true">KMA</span>
+        <span>Hỗ trợ sinh viên</span>
+      </a>
+      <div class="id-card" data-id-card aria-hidden="true">
+        <p class="id-card-school">Học viện Kỹ thuật Mật mã</p>
+        <div class="id-card-body">
+          <div class="id-card-photo" data-card-photo>Ảnh</div>
+          <div>
+            <p class="id-card-name" data-card-name></p>
+            <p class="id-card-code" data-card-code></p>
+            <p class="id-card-email" data-card-email></p>
+          </div>
+        </div>
+        <div class="id-card-barcode" data-card-barcode></div>
+      </div>
+      <p class="auth-aside-note">Lịch học, điểm, ôn thi và nhắc việc của bạn ở cùng một nơi. Tài khoản gắn với email trường để chỉ chính bạn đăng nhập được.</p>
+    </aside>
+    <main class="auth-panel">
+      <div class="auth-panel-inner">
+        <h1>Đăng nhập</h1>
+        <div class="alert" id="alert"></div>
+        <form class="form" id="login-form" novalidate>
+          <div class="field">
+            <label for="userId">Mã sinh viên</label>
+            <input id="userId" name="userId" autocomplete="username" autocapitalize="characters" spellcheck="false" required maxlength="50" placeholder="VD: CT080101" aria-describedby="userId-error">
+            <p class="field-error" id="userId-error"></p>
+          </div>
+          <div class="field">
+            <div class="form-row">
+              <label for="password">Mật khẩu</label>
+              <a href="/forgot-password.html" class="hint">Quên mật khẩu?</a>
+            </div>
+            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="100" aria-describedby="password-error">
+            <p class="field-error" id="password-error"></p>
+          </div>
+          <button class="button button-primary button-block" type="submit">Đăng nhập</button>
+        </form>
+        <p class="auth-switch">Chưa có tài khoản? <a href="/register.html">Đăng ký bằng mã sinh viên</a></p>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/js/pages/login.js"></script>
+</body>
+</html>

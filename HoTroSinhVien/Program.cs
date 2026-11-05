@@ -160,6 +160,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Giao diện web (HTML/CSS/JS trong wwwroot), cùng địa chỉ với API.
+// "/" -> wwwroot/index.html (trang đăng nhập). File tĩnh không đi qua xác thực.
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 // (3) Đọc và kiểm tra token -> biết "ai đang gọi" (HttpContext.User)
 app.UseAuthentication();
 

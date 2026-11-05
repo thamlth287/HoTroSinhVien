@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Đăng ký - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <div class="auth-layout">
+    <aside class="auth-aside">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark" aria-hidden="true">KMA</span>
+        <span>Hỗ trợ sinh viên</span>
+      </a>
+      <div class="id-card" data-id-card aria-hidden="true">
+        <p class="id-card-school">Học viện Kỹ thuật Mật mã</p>
+        <div class="id-card-body">
+          <div class="id-card-photo" data-card-photo>Ảnh</div>
+          <div>
+            <p class="id-card-name" data-card-name></p>
+            <p class="id-card-code" data-card-code></p>
+            <p class="id-card-email" data-card-email></p>
+          </div>
+        </div>
+        <div class="id-card-barcode" data-card-barcode></div>
+      </div>
+      <p class="auth-aside-note">Lịch học, điểm, ôn thi và nhắc việc của bạn ở cùng một nơi. Tài khoản gắn với email trường để chỉ chính bạn đăng nhập được.</p>
+    </aside>
+    <main class="auth-panel">
+      <div class="auth-panel-inner">
+        <h1>Tạo tài khoản</h1>
+        <p class="lead">Mã xác thực sẽ được gửi tới email trường của bạn. Hãy chắc chắn bạn mở được hộp thư đó.</p>
+        <div class="alert" id="alert"></div>
+        <form class="form" id="register-form" novalidate>
+          <div class="field">
+            <label for="studentCode">Mã sinh viên</label>
+            <input id="studentCode" name="studentCode" autocomplete="username" autocapitalize="characters" spellcheck="false" required maxlength="8" placeholder="VD: CT080101" aria-describedby="studentCode-hint studentCode-error">
+            <p class="hint" id="studentCode-hint">2 chữ cái và 6 chữ số, in trên thẻ sinh viên.</p>
+            <p class="field-error" id="studentCode-error"></p>
+          </div>
+          <div class="field">
+            <label for="fullName">Họ và tên</label>
+            <input id="fullName" name="fullName" autocomplete="name" required maxlength="100" aria-describedby="fullName-error">
+            <p class="field-error" id="fullName-error"></p>
+          </div>
+          <div class="field">
+            <label for="email">Email trường</label>
+            <input id="email" name="email" readonly tabindex="-1" aria-describedby="email-hint email-error">
+            <p class="hint" id="email-hint">Tự điền theo mã sinh viên.</p>
+            <p class="field-error" id="email-error"></p>
+          </div>
+          <div class="field">
+            <label for="password">Mật khẩu</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="100" aria-describedby="password-hint password-error">
+            <p class="hint" id="password-hint">Ít nhất 8 ký tự, có cả chữ và số.</p>
+            <p class="field-error" id="password-error"></p>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Nhập lại mật khẩu</label>
+            <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required maxlength="100" aria-describedby="confirmPassword-error">
+            <p class="field-error" id="confirmPassword-error"></p>
+          </div>
+          <button class="button button-primary button-block" type="submit">Tạo tài khoản và gửi mã</button>
+        </form>
+        <p class="auth-switch">Đã có tài khoản? <a href="/index.html">Đăng nhập</a></p>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/js/pages/register.js"></script>
+</body>
+</html>

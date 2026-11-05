@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Trang chính - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1 id="greeting">Xin chào</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="account-title">
+      <h2 id="account-title">Tài khoản của bạn</h2>
+      <dl class="facts">
+        <dt>Mã đăng nhập</dt><dd id="me-userId"></dd>
+        <dt>Họ và tên</dt><dd id="me-fullName"></dd>
+        <dt>Email</dt><dd id="me-email"></dd>
+        <dt>Vai trò</dt><dd><span class="badge badge-role" id="me-role"></span></dd>
+        <dt>Trạng thái</dt><dd><span class="badge" id="me-status"></span></dd>
+        <dt>Đăng nhập gần nhất</dt><dd id="me-lastLogin"></dd>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="security-title">
+      <h2 id="security-title">Bảo mật</h2>
+      <p class="lead">Đổi mật khẩu sẽ đăng xuất các thiết bị khác. Thấy lạ? Đăng xuất khỏi mọi thiết bị, kể cả máy này.</p>
+      <div class="actions">
+        <a class="button button-secondary" href="/change-password.html">Đổi mật khẩu</a>
+        <button class="button button-secondary" type="button" id="logout-all">Đăng xuất mọi thiết bị</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/home.js"></script>
+</body>
+</html>

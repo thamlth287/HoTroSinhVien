@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Xác thực email - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <div class="auth-layout" data-card="optional">
+    <aside class="auth-aside">
+      <a class="brand" href="/index.html">
+        <span class="brand-mark" aria-hidden="true">KMA</span>
+        <span>Hỗ trợ sinh viên</span>
+      </a>
+      <div class="id-card" data-id-card aria-hidden="true">
+        <p class="id-card-school">Học viện Kỹ thuật Mật mã</p>
+        <div class="id-card-body">
+          <div class="id-card-photo" data-card-photo>Ảnh</div>
+          <div>
+            <p class="id-card-name" data-card-name></p>
+            <p class="id-card-code" data-card-code></p>
+            <p class="id-card-email" data-card-email></p>
+          </div>
+        </div>
+        <div class="id-card-barcode" data-card-barcode></div>
+      </div>
+      <p class="auth-aside-note">Lịch học, điểm, ôn thi và nhắc việc của bạn ở cùng một nơi. Tài khoản gắn với email trường để chỉ chính bạn đăng nhập được.</p>
+    </aside>
+    <main class="auth-panel">
+      <div class="auth-panel-inner">
+        <h1>Xác thực email trường</h1>
+        <p class="lead" id="lead">Nhập mã 6 số trong email chúng tôi vừa gửi. Không thấy thư thì xem cả mục Junk/Spam.</p>
+        <div class="alert" id="alert"></div>
+        <form class="form" id="verify-form" novalidate>
+          <div class="field">
+            <label for="email">Email trường</label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="150" aria-describedby="email-error">
+            <p class="field-error" id="email-error"></p>
+          </div>
+          <div class="field">
+            <label for="code">Mã xác thực</label>
+            <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required aria-describedby="code-error">
+            <p class="field-error" id="code-error"></p>
+          </div>
+          <button class="button button-primary button-block" type="submit">Xác thực</button>
+        </form>
+        <div class="form-row">
+          <p class="auth-switch">Chưa nhận được mã?</p>
+          <button class="button button-link" type="button" id="resend">Gửi lại mã</button>
+        </div>
+        <p class="auth-switch"><a href="/index.html">Quay lại đăng nhập</a></p>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/js/pages/verify-email.js"></script>
+</body>
+</html>

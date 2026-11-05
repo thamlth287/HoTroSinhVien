@@ -1,0 +1,601 @@
+/* =========================================================================
+   HỆ THỐNG HỖ TRỢ SINH VIÊN - giao diện dùng chung
+   Ý tưởng: "thẻ sinh viên" của Học viện Kỹ thuật Mật mã.
+   Màu mực xanh đậm + đỏ học viện dùng tiết chế cho hành động chính.
+   ========================================================================= */
+
+:root {
+  /* Màu */
+  --ink: #18243d;          /* mực: chữ chính, nền thanh trên */
+  --ink-soft: #4a5873;     /* chữ phụ */
+  --paper: #f3f5f9;        /* nền trang */
+  --surface: #ffffff;      /* nền khối nội dung */
+  --line: #d9dee7;         /* đường kẻ, viền ô nhập */
+  --red: #b3122e;          /* đỏ học viện: nút chính, liên kết */
+  --red-dark: #8e0e24;
+  --green: #1f7a5c;        /* thành công */
+  --green-bg: #e7f4ee;
+  --amber: #8a5a12;        /* cảnh báo */
+  --amber-bg: #fdf3e1;
+  --danger-bg: #fbe9ec;
+  --focus: #2f6fde;        /* viền khi dùng bàn phím */
+
+  /* Chữ: Be Vietnam Pro được thiết kế riêng cho tiếng Việt (dấu không bị chồng) */
+  --font: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --text-sm: 0.875rem;     /* 14px */
+  --text-md: 1rem;         /* 16px */
+  --text-lg: 1.25rem;      /* 20px */
+  --text-xl: 1.75rem;      /* 28px */
+  --text-2xl: 2.5rem;      /* 40px */
+
+  /* Khoảng cách, bo góc */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-card: 16px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-md);
+  line-height: 1.55;
+}
+
+h1, h2, h3 {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--red);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--red-dark);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Thuộc tính hidden luôn thắng các class đặt display (VD .form { display: grid }) */
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- Form */
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.field .hint {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field input:hover {
+  border-color: #b9c1cf;
+}
+
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px rgb(47 111 222 / 0.2);
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.field input[readonly] {
+  background: var(--paper);
+  color: var(--ink-soft);
+}
+
+.field-error {
+  color: var(--red);
+  font-size: var(--text-sm);
+}
+
+.field-error:empty {
+  display: none;
+}
+
+/* Ô nhập mã 6 số: chữ to, cách đều, dễ đối chiếu với email */
+.field input.code-input {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* ---------------------------------------------------------------- Nút */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: var(--space-2) var(--space-5);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--red);
+  color: #fff;
+}
+
+.button-primary:hover {
+  background: var(--red-dark);
+  color: #fff;
+}
+
+.button-secondary {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.button-secondary:hover {
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+
+.button-link {
+  min-height: auto;
+  padding: 0;
+  background: none;
+  color: var(--red);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.button-block {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------- Thông báo */
+
+.alert {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.alert:empty {
+  display: none;
+}
+
+.alert-error {
+  background: var(--danger-bg);
+  color: var(--red-dark);
+}
+
+.alert-success {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.alert-info {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.alert a {
+  color: inherit;
+  font-weight: 600;
+}
+
+/* =========================================================================
+   TRANG TÀI KHOẢN (đăng nhập, đăng ký, xác thực, quên mật khẩu)
+   Bên trái: thẻ sinh viên cập nhật theo những gì bạn gõ. Bên phải: biểu mẫu.
+   ========================================================================= */
+
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(340px, 5fr) 7fr;
+  min-height: 100vh;
+}
+
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-7);
+  background: var(--ink);
+  color: #e8ecf4;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: inherit;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--red);
+  color: #fff;
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+}
+
+.auth-aside-note {
+  max-width: 34ch;
+  color: #b8c1d4;
+  font-size: var(--text-sm);
+}
+
+.auth-panel {
+  display: grid;
+  align-content: center;
+  padding: var(--space-7) var(--space-6);
+}
+
+.auth-panel-inner {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.auth-panel h1 {
+  font-size: var(--text-xl);
+}
+
+.auth-panel .lead {
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+
+.auth-switch {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+/* ------------------------------------------- Thẻ sinh viên (điểm nhấn duy nhất) */
+
+.id-card {
+  position: relative;
+  width: min(100%, 360px);
+  aspect-ratio: 1.586;               /* tỉ lệ thẻ ngân hàng / thẻ SV */
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
+  overflow: hidden;
+}
+
+.id-card::before {                    /* dải đỏ bên trái như thẻ in */
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: var(--red);
+}
+
+.id-card-school {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.id-card-body {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.id-card-photo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 78px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1.5px dashed var(--line);
+  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: var(--text-lg);
+}
+
+.id-card-name {
+  font-weight: 600;
+  min-height: 1.55em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.id-card-code {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  min-height: 1.2em;
+}
+
+.id-card-email {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  min-height: 1.55em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.id-card-placeholder {
+  color: #a3acbd;
+}
+
+/* Mã vạch sinh từ chính mã sinh viên: gõ mã nào, vạch đổi theo mã đó */
+.id-card-barcode {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  height: 22px;
+}
+
+.id-card-barcode span {
+  background: var(--ink);
+  transition: flex-grow 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .id-card-barcode span {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- Màn hình hẹp */
+
+@media (max-width: 860px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;   /* dải màu trên cùng chỉ cao vừa nội dung */
+  }
+
+  .auth-aside {
+    padding: var(--space-5) var(--space-4);
+    gap: var(--space-5);
+  }
+
+  .auth-aside-note {
+    display: none;
+  }
+
+  .auth-panel {
+    align-content: start;
+    padding: var(--space-6) var(--space-4) var(--space-7);
+  }
+
+  /* Trang đăng nhập không cần thẻ trên điện thoại -> biểu mẫu lên ngay đầu màn hình */
+  .auth-layout[data-card="optional"] .id-card {
+    display: none;
+  }
+}
+
+/* =========================================================================
+   KHUNG ỨNG DỤNG (sau khi đăng nhập)
+   ========================================================================= */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  background: var(--ink);
+  color: #e8ecf4;
+}
+
+.app-header .user-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.app-header .button-secondary {
+  min-height: 38px;
+  padding: var(--space-1) var(--space-4);
+  background: transparent;
+  border-color: #4a5873;
+  color: #e8ecf4;
+}
+
+.app-header .button-secondary:hover {
+  border-color: #e8ecf4;
+}
+
+.app-main {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+  display: grid;
+  gap: var(--space-6);
+}
+
+.app-main h1 {
+  font-size: var(--text-xl);
+}
+
+.panel {
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.panel h2 {
+  font-size: var(--text-lg);
+}
+
+.panel-narrow {
+  max-width: 480px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.badge-active { background: var(--green-bg); color: var(--green); }
+.badge-pending { background: var(--amber-bg); color: var(--amber); }
+.badge-locked { background: var(--danger-bg); color: var(--red-dark); }
+.badge-role { background: var(--paper); color: var(--ink-soft); border: 1px solid var(--line); }
+
+@media (max-width: 560px) {
+  .app-header {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .app-header .user-name {
+    display: none;
+  }
+
+  .app-main {
+    padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .facts dd {
+    margin-bottom: var(--space-3);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.lead {
+  color: var(--ink-soft);
+  max-width: 65ch;
+}
