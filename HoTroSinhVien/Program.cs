@@ -7,6 +7,7 @@ using HoTroSinhVien.Options;
 using HoTroSinhVien.Services.Admin;
 using HoTroSinhVien.Services.Auth;
 using HoTroSinhVien.Services.Email;
+using HoTroSinhVien.Services.Monitoring;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +72,14 @@ builder.Services.AddOptions<LoginOptions>()
 builder.Services.AddOptions<AdminSeedOptions>()
     .Bind(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
 
+// Nhật ký gọi API (H5): hàng đợi trong bộ nhớ + dịch vụ nền ghi CSDL theo lô
+builder.Services.AddOptions<RequestLogOptions>()
+    .Bind(builder.Configuration.GetSection(RequestLogOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<RequestLogQueue>();
+builder.Services.AddHostedService<RequestLogWriter>();
+
 // ===== XÁC THỰC (Authentication) bằng JWT Bearer =====
 // Mỗi request có header "Authorization: Bearer <token>" sẽ được kiểm tra: chữ ký, người phát hành, đối tượng, hạn dùng.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -122,6 +131,10 @@ app.UseExceptionHandler();
 
 // (2) Lỗi không có nội dung (VD: sai URL -> 404) cũng trả ProblemDetails
 app.UseStatusCodePages();
+
+// (2b) H5: đo thời gian + ghi nhật ký mọi request /api. Đặt SAU 2 middleware trên để
+//      thấy được lỗi trước khi chúng đổi lỗi thành response, và TRƯỚC xác thực để đo trọn thời gian.
+app.UseMiddleware<RequestLoggingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
