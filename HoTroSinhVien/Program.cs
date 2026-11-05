@@ -80,6 +80,14 @@ builder.Services.AddOptions<RequestLogOptions>()
 builder.Services.AddSingleton<RequestLogQueue>();
 builder.Services.AddHostedService<RequestLogWriter>();
 
+// Đếm người đang mở trang (H6, BR-24)
+builder.Services.AddOptions<PresenceOptions>()
+    .Bind(builder.Configuration.GetSection(PresenceOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(o => o.OnlineWindowSeconds > o.HeartbeatIntervalSeconds,
+        "Presence:OnlineWindowSeconds phải lớn hơn HeartbeatIntervalSeconds.")
+    .ValidateOnStart();
+
 // ===== XÁC THỰC (Authentication) bằng JWT Bearer =====
 // Mỗi request có header "Authorization: Bearer <token>" sẽ được kiểm tra: chữ ký, người phát hành, đối tượng, hạn dùng.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -119,6 +127,7 @@ builder.Services.AddScoped<AppJwtBearerEvents>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+builder.Services.AddScoped<IPresenceService, PresenceService>();
 
 var app = builder.Build();
 
