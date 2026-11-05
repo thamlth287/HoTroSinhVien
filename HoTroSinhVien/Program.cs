@@ -1,8 +1,10 @@
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
+using HoTroSinhVien.Data.Seed;
 using HoTroSinhVien.Entities;
 using HoTroSinhVien.Middleware;
 using HoTroSinhVien.Options;
+using HoTroSinhVien.Services.Admin;
 using HoTroSinhVien.Services.Auth;
 using HoTroSinhVien.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -64,6 +66,11 @@ builder.Services.AddOptions<LoginOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+// Tài khoản Admin đầu tiên (Email, Password trong user-secrets). Không ValidateOnStart:
+// thiếu cấu hình thì chỉ bỏ qua seed, không dừng app.
+builder.Services.AddOptions<AdminSeedOptions>()
+    .Bind(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
+
 // ===== XÁC THỰC (Authentication) bằng JWT Bearer =====
 // Mỗi request có header "Authorization: Bearer <token>" sẽ được kiểm tra: chữ ký, người phát hành, đối tượng, hạn dùng.
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
@@ -102,8 +109,12 @@ builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<AppJwtBearerEvents>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 
 var app = builder.Build();
+
+// Tạo tài khoản Admin nếu chưa có (BR-03)
+await AdminSeeder.SeedAsync(app.Services);
 
 // ===== 2. PIPELINE MIDDLEWARE (thứ tự quan trọng) =====
 // (1) Đặt ĐẦU TIÊN để bắt được lỗi ở mọi middleware/controller phía sau
@@ -131,6 +142,9 @@ app.UseAuthentication();
 
 // (4) Kiểm tra quyền theo [Authorize] trên Controller/Action -> 401 nếu chưa đăng nhập, 403 nếu sai vai trò
 app.UseAuthorization();
+
+// (5) BR-05: đang dùng mật khẩu tạm -> chỉ cho gọi endpoint có [AllowWithTemporaryPassword]
+app.UseMiddleware<MustChangePasswordMiddleware>();
 
 app.MapControllers();
 

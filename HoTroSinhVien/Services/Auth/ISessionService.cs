@@ -28,6 +28,13 @@ public interface ISessionService
     /// </summary>
     Task<int> RevokeAllAsync(string userId, string reason, long? exceptSessionId = null, CancellationToken cancellationToken = default);
 
-    /// <summary>Phiên còn hiệu lực và tài khoản còn ACTIVE? Gọi ở MỖI request có access token.</summary>
-    Task<bool> IsSessionActiveAsync(string userId, long sessionId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Phiên còn hiệu lực và tài khoản còn ACTIVE? Gọi ở MỖI request có access token.
+    /// Trả null nếu phiên đã kết thúc; ngược lại trả trạng thái cần biết của tài khoản.
+    /// </summary>
+    Task<ActiveSessionInfo?> FindActiveSessionAsync(string userId, long sessionId, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Thông tin lấy kèm khi kiểm tra phiên ở mỗi request.</summary>
+/// <param name="MustChangePassword">true = đang dùng mật khẩu tạm (BR-05).</param>
+public record ActiveSessionInfo(bool MustChangePassword);

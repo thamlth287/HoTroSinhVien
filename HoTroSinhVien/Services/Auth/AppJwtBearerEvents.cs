@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using HoTroSinhVien.Common;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -10,6 +11,7 @@ namespace HoTroSinhVien.Services.Auth;
 /// Móc vào quá trình kiểm tra JWT:
 /// 1) Sau khi chữ ký/hạn dùng hợp lệ -> kiểm tra thêm phiên (sid) còn hiệu lực trong CSDL
 ///    => đăng xuất / bị khoá là token mất hiệu lực NGAY, không phải chờ hết 30 phút.
+///    Đồng thời đánh dấu người dùng đang dùng mật khẩu tạm (BR-05).
 /// 2) Trả lỗi 401/403 dạng ProblemDetails tiếng Việt, kèm "code" để frontend biết khi nào cần refresh.
 /// </summary>
 public sealed class AppJwtBearerEvents : JwtBearerEvents
@@ -28,11 +30,20 @@ public sealed class AppJwtBearerEvents : JwtBearerEvents
         var userId = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
         var sid = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sid);
 
-        if (userId is null
-            || !long.TryParse(sid, out var sessionId)
-            || !await _sessionService.IsSessionActiveAsync(userId, sessionId, context.HttpContext.RequestAborted))
+        var session = userId is not null && long.TryParse(sid, out var sessionId)
+            ? await _sessionService.FindActiveSessionAsync(userId, sessionId, context.HttpContext.RequestAborted)
+            : null;
+
+        if (session is null)
         {
             context.Fail(new SessionEndedException());
+            return;
+        }
+
+        if (session.MustChangePassword && context.Principal?.Identity is ClaimsIdentity identity)
+        {
+            // BR-05: đánh dấu để MustChangePasswordMiddleware chặn các chức năng khác
+            identity.AddClaim(new Claim(AppClaimTypes.MustChangePassword, "true"));
         }
     }
 

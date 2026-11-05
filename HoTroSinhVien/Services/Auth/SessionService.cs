@@ -160,16 +160,17 @@ public class SessionService : ISessionService
                 .SetProperty(s => s.RevokedReason, reason), cancellationToken);
     }
 
-    public async Task<bool> IsSessionActiveAsync(string userId, long sessionId, CancellationToken cancellationToken = default)
+    public async Task<ActiveSessionInfo?> FindActiveSessionAsync(string userId, long sessionId, CancellationToken cancellationToken = default)
     {
         var now = _timeProvider.GetVietnamNow();
-        return await _db.AuthSessions.AnyAsync(s =>
-                s.AuthSessionId == sessionId
-                && s.UserId == userId
-                && s.RevokedAt == null
-                && s.ExpiresAt > now
-                && s.User.Status == UserStatuses.Active,
-            cancellationToken);
+        return await _db.AuthSessions
+            .Where(s => s.AuthSessionId == sessionId
+                        && s.UserId == userId
+                        && s.RevokedAt == null
+                        && s.ExpiresAt > now
+                        && s.User.Status == UserStatuses.Active)
+            .Select(s => new ActiveSessionInfo(s.User.MustChangePassword))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private static string? Truncate(string? value, int maxLength) =>

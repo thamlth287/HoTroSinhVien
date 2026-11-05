@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/auth")]
+[AllowWithTemporaryPassword] // các chức năng tài khoản luôn dùng được, kể cả khi đang dùng mật khẩu tạm (BR-05)
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
