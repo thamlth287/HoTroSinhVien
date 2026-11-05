@@ -90,6 +90,10 @@ public sealed class RequestLogWriter : BackgroundService
         }
     }
 
+    /// <summary>
+    /// Mỗi giờ xoá dữ liệu theo dõi cũ hơn RetentionDays ngày (BR-25):
+    /// nhật ký API, nhật ký đăng nhập, trình duyệt lâu không quay lại.
+    /// </summary>
     private async Task CleanupIfDueAsync(CancellationToken cancellationToken)
     {
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
@@ -104,17 +108,27 @@ public sealed class RequestLogWriter : BackgroundService
             var cutoff = _timeProvider.GetVietnamNow().AddDays(-_options.RetentionDays);
             await using var scope = _scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var deleted = await db.ApiRequestLogs
+
+            var apiLogs = await db.ApiRequestLogs
                 .Where(l => l.OccurredAt < cutoff)
                 .ExecuteDeleteAsync(cancellationToken);
-            if (deleted > 0)
+            var loginLogs = await db.LoginHistories
+                .Where(h => h.AttemptedAt < cutoff)
+                .ExecuteDeleteAsync(cancellationToken);
+            var visitors = await db.VisitorPresences
+                .Where(v => v.LastSeenAt < cutoff)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            if (apiLogs + loginLogs + visitors > 0)
             {
-                _logger.LogInformation("Đã xoá {Count} bản ghi nhật ký API cũ hơn {Days} ngày", deleted, _options.RetentionDays);
+                _logger.LogInformation(
+                    "Dọn dữ liệu cũ hơn {Days} ngày: {ApiLogs} nhật ký API, {LoginLogs} nhật ký đăng nhập, {Visitors} trình duyệt",
+                    _options.RetentionDays, apiLogs, loginLogs, visitors);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "Không xoá được nhật ký API cũ");
+            _logger.LogWarning(ex, "Không dọn được dữ liệu theo dõi cũ");
         }
     }
 }
