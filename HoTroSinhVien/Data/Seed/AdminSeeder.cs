@@ -15,8 +15,7 @@ namespace HoTroSinhVien.Data.Seed;
 /// </summary>
 public static class AdminSeeder
 {
-    /// <summary>Tên đăng nhập Admin: chữ thường, số, dấu chấm/gạch dưới; 3-50 ký tự; bắt đầu bằng chữ.</summary>
-    private const string AdminIdPattern = @"^[a-z][a-z0-9._]{2,49}$";
+    private const string AdminIdPattern = AdminAccountRules.AdminIdPattern;
 
     public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken = default)
     {
