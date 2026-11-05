@@ -8,6 +8,12 @@ public static class ProfileRules
 
     /// <summary>BR-07: tuổi tối thiểu tính theo ngày sinh.</summary>
     public const int MinAge = 16;
+
+    /// <summary>
+    /// Lớp hành chính: chữ, số, dấu gạch ngang, 3-20 ký tự, VD CT8B, AT20-ATTT1.
+    /// Phải bắt đầu bằng khóa của sinh viên (kiểm tra trong ProfileService vì cần biết khóa).
+    /// </summary>
+    public const string ClassNamePattern = @"^\s*[A-Za-z0-9-]{3,20}\s*$";
 }
 
 /// <summary>Giá trị hợp lệ của users.gender (khớp CHECK chk_users_gender).</summary>

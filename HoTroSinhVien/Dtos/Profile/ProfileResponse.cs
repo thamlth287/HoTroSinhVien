@@ -13,6 +13,8 @@ public record ProfileResponse(
     StudentInfoResponse? Student,
     DateTime UpdatedAt);
 
-/// <param name="ClassName">Lớp hành chính, VD CT8D.</param>
-/// <param name="Cohort">Khóa, VD CT8.</param>
-public record StudentInfoResponse(string? ClassName, string? Cohort, string? Major);
+/// <param name="ClassName">Lớp hành chính hiện tại, VD CT8D (sinh viên tự sửa được).</param>
+/// <param name="DefaultClassName">Lớp suy ra từ mã SV, VD CT8B - dùng khi sinh viên để trống ô lớp.</param>
+/// <param name="Cohort">Khóa, VD CT8 (suy ra từ mã SV, không sửa được).</param>
+/// <param name="Major">Ngành (suy ra từ mã SV, không sửa được).</param>
+public record StudentInfoResponse(string? ClassName, string? DefaultClassName, string? Cohort, string? Major);

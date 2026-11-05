@@ -38,7 +38,36 @@ public class ProfileService : IProfileService
             .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken)
             ?? throw new NotFoundException("Tài khoản không còn tồn tại.");
 
-        // Chỉ 3 thông tin tự khai; ngành/khóa/lớp đã suy ra từ mã SV lúc đăng ký
+        var className = Normalize(request.ClassName)?.ToUpperInvariant();
+
+        if (user.Role != UserRoles.Student && className is not null)
+        {
+            throw new BusinessRuleException("Lớp hành chính chỉ dành cho tài khoản sinh viên.");
+        }
+
+        if (user.Role == UserRoles.Student)
+        {
+            var codeInfo = StudentAccountRules.TryParse(user.UserId);
+
+            // Đổi lớp khi chia chuyên ngành vẫn phải cùng khóa: CT8B -> CT8D được, CT8B -> CT9A thì không.
+            if (className is not null && codeInfo is not null && !StartsWithCohort(className, codeInfo.Cohort))
+            {
+                throw new BusinessRuleException(
+                    $"Lớp hành chính phải thuộc khóa {codeInfo.Cohort} của bạn, VD {codeInfo.Cohort}A.");
+            }
+
+            user.StudentProfile ??= new StudentProfile
+            {
+                UserId = user.UserId,
+                Major = codeInfo?.MajorName,
+                Cohort = codeInfo?.Cohort
+            };
+
+            // Để trống -> quay về lớp suy ra từ mã SV
+            user.StudentProfile.ClassName = className ?? codeInfo?.ClassName;
+        }
+
+        // Ngành và khóa giữ nguyên theo mã SV
         user.Gender = Normalize(request.Gender)?.ToUpperInvariant();
         user.DateOfBirth = request.DateOfBirth;
         user.Phone = Normalize(request.Phone);
@@ -50,6 +79,13 @@ public class ProfileService : IProfileService
         _logger.LogInformation("{UserId} cập nhật hồ sơ", user.UserId);
         return ToResponse(user);
     }
+
+    /// <summary>
+    /// "CT8D", "CT8-ATTT" bắt đầu bằng khóa "CT8"; nhưng "CT80A" thì không (sau khóa không được là chữ số).
+    /// </summary>
+    private static bool StartsWithCohort(string className, string cohort) =>
+        className.StartsWith(cohort, StringComparison.OrdinalIgnoreCase)
+        && (className.Length == cohort.Length || !char.IsDigit(className[cohort.Length]));
 
     /// <summary>Chuỗi rỗng / toàn khoảng trắng -> null (xoá giá trị); còn lại bỏ khoảng trắng 2 đầu.</summary>
     private static string? Normalize(string? value) =>
@@ -63,6 +99,8 @@ public class ProfileService : IProfileService
         user.Gender,
         user.DateOfBirth,
         user.Phone,
-        user.StudentProfile is { } p ? new StudentInfoResponse(p.ClassName, p.Cohort, p.Major) : null,
+        user.StudentProfile is { } p && user.Role == UserRoles.Student
+            ? new StudentInfoResponse(p.ClassName, StudentAccountRules.TryParse(user.UserId)?.ClassName, p.Cohort, p.Major)
+            : null,
         user.UpdatedAt);
 }

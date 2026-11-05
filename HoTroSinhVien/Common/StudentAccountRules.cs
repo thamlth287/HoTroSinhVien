@@ -57,6 +57,12 @@ public static class StudentAccountRules
 
         return new StudentCodeInfo(code, majorCode, Majors[majorCode], cohort, $"{cohort}{classLetter}");
     }
+    
+    /// <summary>Như Parse nhưng trả null nếu mã không đúng định dạng (VD tài khoản tạo trước khi có quy tắc mới).</summary>
+    public static StudentCodeInfo? TryParse(string? studentCode) =>
+        studentCode is not null && System.Text.RegularExpressions.Regex.IsMatch(studentCode, StudentCodePattern)
+            ? Parse(studentCode)
+            : null;
 }
 
 /// <summary>Thông tin suy ra từ mã sinh viên.</summary>
