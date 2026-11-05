@@ -121,7 +121,8 @@ a:hover {
   font-size: var(--text-sm);
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-height: 46px;
   padding: var(--space-2) var(--space-3);
@@ -132,17 +133,20 @@ a:hover {
   font: inherit;
 }
 
-.field input:hover {
+.field input:hover,
+.field select:hover {
   border-color: #b9c1cf;
 }
 
-.field input:focus-visible {
+.field input:focus-visible,
+.field select:focus-visible {
   outline: none;
   border-color: var(--focus);
   box-shadow: 0 0 0 3px rgb(47 111 222 / 0.2);
 }
 
-.field input[aria-invalid="true"] {
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
   border-color: var(--red);
 }
 
@@ -377,6 +381,15 @@ a:hover {
   color: var(--ink-soft);
 }
 
+.id-card-class {
+  font-size: 0.75rem;
+  color: var(--ink);
+  min-height: 1.55em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .id-card-body {
   display: grid;
   grid-template-columns: 64px 1fr;
@@ -495,6 +508,7 @@ a:hover {
 }
 
 .app-header .button-secondary {
+  white-space: nowrap;
   min-height: 38px;
   padding: var(--space-1) var(--space-4);
   background: transparent;
@@ -538,7 +552,7 @@ a:hover {
 
 .facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: 11rem 1fr;   /* cột nhãn rộng cố định -> các khung thẳng hàng với nhau */
   gap: var(--space-2) var(--space-5);
   margin: 0;
 }
@@ -598,4 +612,117 @@ a:hover {
 .lead {
   color: var(--ink-soft);
   max-width: 65ch;
+}
+
+.facts dd.empty {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* ---------------------------------------------------------------- Điều hướng trên thanh đầu trang */
+
+.app-nav {
+  display: flex;
+  gap: var(--space-1);
+  margin-right: auto;
+  margin-left: var(--space-5);
+}
+
+.app-nav a {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: #b8c1d4;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.app-nav a:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.app-nav a[aria-current="page"] {
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* ---------------------------------------------------------------- Form 2 cột, bảng */
+
+.form-grid {
+  grid-template-columns: 1fr 1fr;
+  column-gap: var(--space-4);
+}
+
+.form-grid .field-wide {
+  grid-column: 1 / -1;
+}
+
+.table-wrap {
+  position: relative;    /* giữ chữ ẩn (.visually-hidden, position: absolute) ở trong khung cuộn */
+  min-width: 0;          /* phần tử con của grid mặc định không co nhỏ hơn nội dung -> phải cho phép */
+  overflow-x: auto;      /* màn hình hẹp: cuộn trong khung bảng, không làm vỡ trang */
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.table th {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.table td.num,
+.table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table tr.is-editing td {
+  background: var(--amber-bg);
+}
+
+.table .row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.button-link.danger {
+  color: var(--red-dark);
+}
+
+@media (max-width: 720px) {
+  .app-nav {
+    margin-left: var(--space-2);
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-header .brand span:not(.brand-mark) {
+    display: none;
+  }
+}
+
+.table .cell-sub {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
 }

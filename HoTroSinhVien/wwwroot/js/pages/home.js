@@ -1,5 +1,6 @@
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
+import { formatDate, GENDER_TEXT, setFact } from "../profile-format.js";
 import { showAlert } from "../ui.js";
 
 const STATUS_TEXT = { ACTIVE: "Đang hoạt động", PENDING: "Chờ xác thực email", LOCKED: "Đã khoá" };
@@ -9,8 +10,7 @@ function formatDateTime(value) {
   if (!value) return "Chưa có";
   // Máy chủ trả giờ Việt Nam không kèm múi giờ -> hiển thị nguyên văn, không đổi múi
   const [date, time] = value.split("T");
-  const [y, m, d] = date.split("-");
-  return `${time.slice(0, 5)} ngày ${d}/${m}/${y}`;
+  return `${time.slice(0, 5)} ngày ${formatDate(date)}`;
 }
 
 if (requireLogin()) {
@@ -18,23 +18,44 @@ if (requireLogin()) {
   const alertBox = document.getElementById("alert");
 
   try {
-    const me = await api("/api/auth/me");
+    // Gọi song song: /me (trạng thái tài khoản) và /profile (hồ sơ)
+    const [me, profile] = await Promise.all([api("/api/auth/me"), api("/api/profile")]);
     session.setUser(me);
 
-    const lastName = me.fullName.trim().split(/\s+/).pop();
+    const lastName = profile.fullName.trim().split(/\s+/).pop();
     document.getElementById("greeting").textContent = `Xin chào, ${lastName}`;
-    document.getElementById("header-name").textContent = me.fullName;
-    document.getElementById("me-userId").textContent = me.userId;
-    document.getElementById("me-fullName").textContent = me.fullName;
-    document.getElementById("me-email").textContent = me.email;
+    document.getElementById("header-name").textContent = profile.fullName;
+
+    if (profile.student) {
+      document.getElementById("study-panel").hidden = false;
+      setFact("pf-userId", profile.userId);
+      setFact("pf-major", profile.student.major);
+      setFact("pf-cohort", profile.student.cohort);
+      setFact("pf-className", profile.student.className);
+    }
+
+    setFact("pf-fullName", profile.fullName);
+    setFact("pf-email", profile.email);
+    setFact("pf-dateOfBirth", formatDate(profile.dateOfBirth));
+    setFact("pf-gender", GENDER_TEXT[profile.gender]);
+    setFact("pf-phone", profile.phone);
+
     document.getElementById("me-role").textContent = ROLE_TEXT[me.role] ?? me.role;
     document.getElementById("me-lastLogin").textContent = formatDateTime(me.lastLoginAt);
-
     const status = document.getElementById("me-status");
     status.textContent = STATUS_TEXT[me.status] ?? me.status;
     status.classList.add(`badge-${me.status.toLowerCase()}`);
   } catch (error) {
     showAlert(alertBox, "error", error.message);
+  }
+
+  // Học kỳ hiện tại (không có cũng không sao -> bỏ qua)
+  try {
+    const semester = await api("/api/semesters/current");
+    document.getElementById("semester-line").textContent =
+      `Hôm nay là tuần ${semester.currentWeek}/${semester.weeks} của ${semester.displayName.toLowerCase()}.`;
+  } catch {
+    // ngoài học kỳ: không hiện dòng này
   }
 
   document.getElementById("logout-all").addEventListener("click", async (event) => {

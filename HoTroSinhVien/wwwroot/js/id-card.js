@@ -1,8 +1,20 @@
 // Thẻ sinh viên ở cột trái các trang tài khoản: cập nhật theo những gì người dùng gõ.
 // Email trường suy ra từ mã sinh viên (BR-01) -> sinh viên thấy ngay email sẽ nhận mã xác thực.
 
-export const STUDENT_CODE = /^[A-Za-z]{2}\d{6}$/;
+// Mã SV: ngành (AT|CT|DT) + khóa 01-99 + lớp 01-26 (A-Z) + 2 số thứ tự. Khớp StudentAccountRules ở máy chủ.
+export const STUDENT_CODE = /^(AT|CT|DT)(0[1-9]|[1-9]\d)(0[1-9]|1\d|2[0-6])\d{2}$/i;
 const SCHOOL_DOMAIN = "actvn.edu.vn";
+const MAJORS = { AT: "An toàn thông tin", CT: "Công nghệ thông tin", DT: "Kỹ thuật điện tử viễn thông" };
+
+/** CT080248 -> { cohort: "CT8", className: "CT8B", major: "Công nghệ thông tin" } */
+export function parseStudentCode(code) {
+  const value = code.trim().toUpperCase();
+  if (!STUDENT_CODE.test(value)) return null;
+  const majorCode = value.slice(0, 2);
+  const cohort = `${majorCode}${Number(value.slice(2, 4))}`;
+  const classLetter = String.fromCharCode(64 + Number(value.slice(4, 6)));
+  return { cohort, className: `${cohort}${classLetter}`, major: MAJORS[majorCode] };
+}
 
 export function schoolEmailOf(code) {
   return `${code.trim().toUpperCase()}@${SCHOOL_DOMAIN}`;
@@ -14,6 +26,7 @@ export function createIdCard(root) {
   const emailEl = root.querySelector("[data-card-email]");
   const photoEl = root.querySelector("[data-card-photo]");
   const barcodeEl = root.querySelector("[data-card-barcode]");
+  const classEl = root.querySelector("[data-card-class]");
 
   function setText(el, value, placeholder) {
     if (!el) return;
@@ -54,6 +67,8 @@ export function createIdCard(root) {
       setText(codeEl, isStudent ? cleanCode.toUpperCase() : cleanCode, "Mã sinh viên");
       setText(nameEl, fullName.trim(), "Họ và tên");
       setText(emailEl, isStudent ? schoolEmailOf(cleanCode) : "", `mã-sinh-viên@${SCHOOL_DOMAIN}`);
+      const info = parseStudentCode(cleanCode);
+      setText(classEl, info ? `Lớp ${info.className}, ${info.major}` : "", "Lớp và ngành tự nhận theo mã");
       if (photoEl) photoEl.textContent = initials(fullName) || "Ảnh";
       renderBarcode(cleanCode);
     },

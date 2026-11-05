@@ -5,6 +5,7 @@ using HoTroSinhVien.Entities;
 using HoTroSinhVien.Middleware;
 using HoTroSinhVien.Options;
 using HoTroSinhVien.Services.Admin;
+using HoTroSinhVien.Services.Academic;
 using HoTroSinhVien.Services.Auth;
 using HoTroSinhVien.Services.Email;
 using HoTroSinhVien.Services.Monitoring;
@@ -131,6 +132,7 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IPresenceService, PresenceService>();
 builder.Services.AddScoped<IStatsService, StatsService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<ISemesterService, SemesterService>();
 
 var app = builder.Build();
 

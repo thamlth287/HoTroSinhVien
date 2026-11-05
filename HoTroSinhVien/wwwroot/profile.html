@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Sửa hồ sơ - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Sửa hồ sơ</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel panel-narrow">
+      <dl class="facts">
+        <dt>Mã đăng nhập</dt><dd id="pf-userId"></dd>
+        <dt>Họ và tên</dt><dd id="pf-fullName"></dd>
+        <dt>Email</dt><dd id="pf-email"></dd>
+        <dt data-student-only>Ngành</dt><dd data-student-only id="pf-major"></dd>
+        <dt data-student-only>Khóa</dt><dd data-student-only id="pf-cohort"></dd>
+      </dl>
+      <p class="hint">Các thông tin trên lấy theo mã sinh viên nên không sửa được. Sai họ tên? Liên hệ quản trị viên.</p>
+
+      <form class="form" id="profile-form" novalidate>
+        <div class="field" data-student-only>
+          <label for="className">Lớp hành chính</label>
+          <input id="className" name="className" autocapitalize="characters" spellcheck="false" maxlength="20" aria-describedby="className-hint className-error">
+          <p class="hint" id="className-hint"></p>
+          <p class="field-error" id="className-error"></p>
+        </div>
+        <div class="field">
+          <label for="dateOfBirth">Ngày sinh</label>
+          <input id="dateOfBirth" name="dateOfBirth" type="date" min="1900-01-01" autocomplete="bday" aria-describedby="dateOfBirth-error">
+          <p class="field-error" id="dateOfBirth-error"></p>
+        </div>
+        <div class="field">
+          <label for="gender">Giới tính</label>
+          <select id="gender" name="gender" aria-describedby="gender-error">
+            <option value="">Không muốn nêu</option>
+            <option value="MALE">Nam</option>
+            <option value="FEMALE">Nữ</option>
+            <option value="OTHER">Khác</option>
+          </select>
+          <p class="field-error" id="gender-error"></p>
+        </div>
+        <div class="field">
+          <label for="phone">Số điện thoại</label>
+          <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" placeholder="VD: 0912345678" aria-describedby="phone-hint phone-error">
+          <p class="hint" id="phone-hint">10 chữ số, bắt đầu bằng 0. Để trống nếu không muốn cung cấp.</p>
+          <p class="field-error" id="phone-error"></p>
+        </div>
+        <div class="actions">
+          <button class="button button-primary" type="submit">Lưu hồ sơ</button>
+          <a class="button button-secondary" href="/home.html">Về trang chính</a>
+        </div>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/profile.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Học kỳ - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Học kỳ</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Thêm học kỳ</h2>
+      <form class="form form-grid" id="semester-form" novalidate>
+        <div class="field field-wide">
+          <label for="name">Tên học kỳ</label>
+          <input id="name" name="name" required maxlength="11" placeholder="VD: 2026_2027_1" spellcheck="false" aria-describedby="name-hint name-error">
+          <p class="hint" id="name-hint">Theo cách đặt của trường: năm_năm_kỳ. 2026_2027_1 là kỳ 1, 2026_2027_2 là kỳ 2.</p>
+          <p class="field-error" id="name-error"></p>
+        </div>
+        <div class="field">
+          <label for="startDate">Ngày bắt đầu (thứ Hai)</label>
+          <input id="startDate" name="startDate" type="date" required aria-describedby="startDate-error">
+          <p class="field-error" id="startDate-error"></p>
+        </div>
+        <div class="field">
+          <label for="endDate">Ngày kết thúc (Chủ nhật)</label>
+          <input id="endDate" name="endDate" type="date" required aria-describedby="endDate-error">
+          <p class="field-error" id="endDate-error"></p>
+        </div>
+        <p class="hint field-wide" id="preview" aria-live="polite">Chọn ngày bắt đầu và kết thúc để xem số tuần.</p>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="submit">Thêm học kỳ</button>
+          <button class="button button-secondary" type="button" id="cancel-edit" hidden>Huỷ sửa</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Danh sách học kỳ</h2>
+      <p class="lead" id="empty" hidden>Chưa có học kỳ nào. Thêm học kỳ đầu tiên ở khung trên.</p>
+      <div class="table-wrap">
+        <table class="table" id="semester-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Học kỳ</th>
+              <th scope="col">Thời gian</th>
+              <th scope="col" class="num">Số tuần</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="semester-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-semesters.js"></script>
+</body>
+</html>

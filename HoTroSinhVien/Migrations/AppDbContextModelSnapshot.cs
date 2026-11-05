@@ -225,6 +225,61 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.Semester", b =>
+                {
+                    b.Property<int>("SemesterId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SemesterId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("end_date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("name");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("SemesterId")
+                        .HasName("pk_semesters");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("uq_semesters_name");
+
+                    b.HasIndex("StartDate", "EndDate")
+                        .HasDatabaseName("ix_semesters_start_date_end_date");
+
+                    b.ToTable("semesters", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_semesters_dates", "end_date > start_date");
+
+                            t.HasCheckConstraint("chk_semesters_end_sunday", "DATEDIFF(day, '19000101', end_date) % 7 = 6");
+
+                            t.HasCheckConstraint("chk_semesters_start_monday", "DATEDIFF(day, '19000101', start_date) % 7 = 0");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentProfile", b =>
                 {
                     b.Property<string>("UserId")

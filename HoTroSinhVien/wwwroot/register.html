@@ -17,7 +17,10 @@
         <span>Hỗ trợ sinh viên</span>
       </a>
       <div class="id-card" data-id-card aria-hidden="true">
-        <p class="id-card-school">Học viện Kỹ thuật Mật mã</p>
+        <div>
+          <p class="id-card-school">Học viện Kỹ thuật Mật mã</p>
+          <p class="id-card-class" data-card-class></p>
+        </div>
         <div class="id-card-body">
           <div class="id-card-photo" data-card-photo>Ảnh</div>
           <div>
@@ -39,7 +42,7 @@
           <div class="field">
             <label for="studentCode">Mã sinh viên</label>
             <input id="studentCode" name="studentCode" autocomplete="username" autocapitalize="characters" spellcheck="false" required maxlength="8" placeholder="VD: CT080101" aria-describedby="studentCode-hint studentCode-error">
-            <p class="hint" id="studentCode-hint">2 chữ cái và 6 chữ số, in trên thẻ sinh viên.</p>
+            <p class="hint" id="studentCode-hint">Mã ngành AT, CT hoặc DT và 6 chữ số, in trên thẻ sinh viên.</p>
             <p class="field-error" id="studentCode-error"></p>
           </div>
           <div class="field">
