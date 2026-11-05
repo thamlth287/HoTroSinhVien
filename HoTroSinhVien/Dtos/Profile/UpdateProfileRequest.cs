@@ -5,7 +5,8 @@ namespace HoTroSinhVien.Dtos.Profile;
 
 /// <summary>
 /// B2 - Cập nhật hồ sơ (PUT /api/profile). Gửi ĐỦ các trường: trường để null/trống nghĩa là xoá giá trị đó.
-/// KHÔNG có mã SV, email, họ tên, vai trò: những thông tin này sinh viên không tự đổi (BR-01, BR-06).
+/// KHÔNG có mã SV, email, họ tên, vai trò (BR-01, BR-06), cũng KHÔNG có ngành/khóa/lớp:
+/// ba thông tin này suy ra từ mã sinh viên nên không cho sửa tay.
 /// </summary>
 public class UpdateProfileRequest : IValidatableObject
 {
@@ -17,18 +18,6 @@ public class UpdateProfileRequest : IValidatableObject
 
     [RegularExpression(ProfileRules.PhonePattern, ErrorMessage = "Số điện thoại gồm 10 chữ số và bắt đầu bằng 0.")]
     public string? Phone { get; set; }
-
-    /// <summary>Lớp hành chính, VD CT8D (chỉ sinh viên).</summary>
-    [RegularExpression(ProfileRules.ClassNamePattern, ErrorMessage = "Lớp hành chính có dạng như CT8D, AT19A.")]
-    public string? ClassName { get; set; }
-
-    /// <summary>Khóa, VD CT8 (chỉ sinh viên).</summary>
-    [RegularExpression(ProfileRules.CohortPattern, ErrorMessage = "Khóa có dạng như CT8, AT19.")]
-    public string? Cohort { get; set; }
-
-    /// <summary>Ngành học (chỉ sinh viên).</summary>
-    [StringLength(100, ErrorMessage = "Tên ngành tối đa 100 ký tự.")]
-    public string? Major { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -50,15 +39,6 @@ public class UpdateProfileRequest : IValidatableObject
             {
                 yield return new ValidationResult("Ngày sinh không hợp lệ.", new[] { nameof(DateOfBirth) });
             }
-        }
-
-        // Lớp CT8D phải thuộc khóa CT8 (so sánh không phân biệt hoa thường)
-        if (!string.IsNullOrWhiteSpace(ClassName) && !string.IsNullOrWhiteSpace(Cohort)
-            && !ClassName.Trim().StartsWith(Cohort.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            yield return new ValidationResult(
-                $"Lớp {ClassName.Trim().ToUpperInvariant()} không thuộc khóa {Cohort.Trim().ToUpperInvariant()}.",
-                new[] { nameof(ClassName) });
         }
     }
 }

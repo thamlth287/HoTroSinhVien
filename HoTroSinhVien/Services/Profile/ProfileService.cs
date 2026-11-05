@@ -38,33 +38,12 @@ public class ProfileService : IProfileService
             .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken)
             ?? throw new NotFoundException("Tài khoản không còn tồn tại.");
 
-        var isStudent = user.Role == UserRoles.Student;
-        var className = Normalize(request.ClassName)?.ToUpperInvariant();
-        var cohort = Normalize(request.Cohort)?.ToUpperInvariant();
-        var major = Normalize(request.Major);
-
-        if (!isStudent && (className is not null || cohort is not null || major is not null))
-        {
-            throw new BusinessRuleException("Lớp hành chính, khóa và ngành chỉ dành cho tài khoản sinh viên.");
-        }
-
-        // Thông tin chung (users)
+        // Chỉ 3 thông tin tự khai; ngành/khóa/lớp đã suy ra từ mã SV lúc đăng ký
         user.Gender = Normalize(request.Gender)?.ToUpperInvariant();
         user.DateOfBirth = request.DateOfBirth;
         user.Phone = Normalize(request.Phone);
         user.UpdatedAt = _timeProvider.GetVietnamNow();
 
-        // Thông tin học tập (student_profiles)
-        if (isStudent)
-        {
-            // Tài khoản tạo trước khi có hồ sơ -> tạo bổ sung
-            user.StudentProfile ??= new StudentProfile { UserId = user.UserId };
-            user.StudentProfile.ClassName = className;
-            user.StudentProfile.Cohort = cohort;
-            user.StudentProfile.Major = major;
-        }
-
-        // Một SaveChanges = một transaction cho cả users và student_profiles
         await _db.SaveChangesAsync(cancellationToken);
 
         // Không ghi giá trị số điện thoại / ngày sinh vào log (dữ liệu cá nhân)

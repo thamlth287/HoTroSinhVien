@@ -8,12 +8,6 @@ public static class ProfileRules
 
     /// <summary>BR-07: tuổi tối thiểu tính theo ngày sinh.</summary>
     public const int MinAge = 16;
-
-    /// <summary>Khóa: 2 chữ cái + 1-2 chữ số, VD CT8, AT19, DT7.</summary>
-    public const string CohortPattern = @"^[A-Za-z]{2}\d{1,2}$";
-
-    /// <summary>Lớp hành chính: khóa + tối đa 4 ký tự chữ/số, VD CT8D, AT19A.</summary>
-    public const string ClassNamePattern = @"^[A-Za-z]{2}\d{1,2}[A-Za-z0-9]{0,4}$";
 }
 
 /// <summary>Giá trị hợp lệ của users.gender (khớp CHECK chk_users_gender).</summary>

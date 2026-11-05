@@ -14,7 +14,7 @@ public class RegisterRequest : IValidatableObject
     /// <summary>Mã sinh viên, VD CT080101 (không phân biệt hoa thường khi nhập).</summary>
     [Required(ErrorMessage = "Vui lòng nhập mã sinh viên.")]
     [RegularExpression(StudentAccountRules.StudentCodePattern,
-        ErrorMessage = "Mã sinh viên gồm 2 chữ cái và 6 chữ số, VD: CT080101.")]
+        ErrorMessage = StudentAccountRules.StudentCodeMessage)]
     public string StudentCode { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Vui lòng nhập họ tên.")]

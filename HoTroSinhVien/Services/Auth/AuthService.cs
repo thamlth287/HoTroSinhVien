@@ -90,7 +90,7 @@ public class AuthService : IAuthService
                 FullName = fullName,
                 Role = UserRoles.Student,
                 Status = UserStatuses.Pending,
-                StudentProfile = new StudentProfile()
+                StudentProfile = NewStudentProfile(studentCode)
             };
             user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
             _db.Users.Add(user);
@@ -300,6 +300,13 @@ public class AuthService : IAuthService
         await _emailService.SendAsync(user.Email, subject, body, cancellationToken);
     }
 
+    /// <summary>Hồ sơ học tập suy ra từ mã SV: CT080248 -> ngành CNTT, khóa CT8, lớp CT8B.</summary>
+    private static StudentProfile NewStudentProfile(string studentCode)
+    {
+        var info = StudentAccountRules.Parse(studentCode);
+        return new StudentProfile { Major = info.MajorName, Cohort = info.Cohort, ClassName = info.ClassName };
+    }
+    
     /// <summary>SQL Server báo lỗi 2601/2627 khi vi phạm UNIQUE index/constraint.</summary>
     private static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: 2601 or 2627 };

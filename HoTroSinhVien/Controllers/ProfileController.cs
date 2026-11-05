@@ -29,11 +29,10 @@ public class ProfileController : ControllerBase
     public async Task<ActionResult<ProfileResponse>> Get(CancellationToken cancellationToken)
         => Ok(await _profileService.GetAsync(User.GetUserId(), cancellationToken));
 
-    /// <summary>B2 - Cập nhật hồ sơ: ngày sinh, giới tính, SĐT, lớp hành chính, khóa, ngành.</summary>
+    /// <summary>B2 - Cập nhật hồ sơ: ngày sinh, giới tính, SĐT (ngành/khóa/lớp suy ra từ mã SV).</summary>
     [HttpPut]
     [ProducesResponseType<ProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ProfileResponse>> Update(
         [FromBody] UpdateProfileRequest request, CancellationToken cancellationToken)
         => Ok(await _profileService.UpdateAsync(User.GetUserId(), request, cancellationToken));
