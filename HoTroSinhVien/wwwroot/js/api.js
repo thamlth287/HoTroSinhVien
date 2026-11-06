@@ -115,8 +115,10 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
     await refreshTokens(); // vừa mở lại trình duyệt: chỉ còn refresh token
   }
 
+  // FormData (gửi file): để trình duyệt tự đặt Content-Type multipart kèm boundary
+  const isForm = body instanceof FormData;
   const headers = { Accept: "application/json" };
-  if (body !== undefined) {
+  if (body !== undefined && !isForm) {
     headers["Content-Type"] = "application/json";
   }
   if (auth && session.accessToken) {
@@ -128,7 +130,7 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
     response = await fetch(path, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, { detail: "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại." });

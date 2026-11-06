@@ -218,5 +218,120 @@ if (requireLogin() && requireAdmin()) {
     }
   }
 
+  // ---------------------------------------------------------------- Nhập từ Excel
+
+  const importForm = document.getElementById("import-form");
+  const importFile = document.getElementById("import-file");
+  const importCheck = document.getElementById("import-check");
+  const importSave = document.getElementById("import-save");
+  const importAlert = document.getElementById("import-alert");
+  const importResult = document.getElementById("import-result");
+  const importSummary = document.getElementById("import-summary");
+  const importRows = document.getElementById("import-rows");
+
+  const ACTION_TEXT = { CREATE: "Thêm mới", UPDATE: "Cập nhật", UNCHANGED: "Giữ nguyên", ERROR: "Lỗi" };
+  const ACTION_BADGE = { CREATE: "badge-active", UPDATE: "badge-pending", UNCHANGED: "badge-role", ERROR: "badge-locked" };
+  const MAX_FILE_BYTES = 2 * 1024 * 1024;
+
+  function resetImport() {
+    importResult.hidden = true;
+    importSave.hidden = true;
+    importRows.replaceChildren();
+    hideAlert(importAlert);
+  }
+
+  // Đổi file -> phải kiểm tra lại trước khi lưu
+  importFile.addEventListener("change", resetImport);
+
+  function renderImport(report) {
+    // Gộp các lỗi của cùng một dòng thành một câu
+    const messages = new Map();
+    for (const error of report.errors) {
+      messages.set(error.rowNumber, [...(messages.get(error.rowNumber) ?? []), error.message]);
+    }
+
+    importRows.replaceChildren(
+      ...report.rows.map((row) => {
+        const tr = document.createElement("tr");
+        const isError = row.action === "ERROR";
+        tr.classList.toggle("is-error", isError);
+
+        const badgeCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `badge ${ACTION_BADGE[row.action]}`;
+        badge.textContent = ACTION_TEXT[row.action];
+        badgeCell.append(badge);
+
+        tr.append(
+          cell(String(row.rowNumber), "num"),
+          cell(row.code || "(trống)"),
+          isError ? cell(messages.get(row.rowNumber).join(" "), "error-text") : cell(row.name, "wrap"),
+          cell(isError ? "" : (row.credits ?? "Chưa rõ"), "num"),
+          cell(isError ? "" : (row.countsTowardGpa ? "Có" : "Không")),
+          badgeCell,
+        );
+        return tr;
+      }),
+    );
+
+    const errorRows = messages.size;
+    const changes = report.created + report.updated;
+    const counts = `${report.totalRows} dòng: ${report.created} thêm mới, ${report.updated} cập nhật, ${report.unchanged} giữ nguyên`;
+
+    if (report.saved) {
+      importSummary.textContent = `Đã lưu. ${counts}.`;
+      importSave.hidden = true;
+    } else if (errorRows > 0) {
+      importSummary.textContent = `${counts}, ${errorRows} dòng lỗi. Sửa các dòng tô đỏ trong file rồi tải lên lại - chưa lưu dòng nào.`;
+      importSave.hidden = true;
+    } else if (changes === 0) {
+      importSummary.textContent = `${counts}. Không có gì thay đổi so với hệ thống.`;
+      importSave.hidden = true;
+    } else {
+      importSummary.textContent = `File hợp lệ. ${counts}. Kiểm tra lại bảng bên dưới rồi bấm Lưu.`;
+      importSave.hidden = false;
+      importSave.textContent = `Lưu ${changes} môn vào hệ thống`;
+    }
+    importResult.hidden = false;
+  }
+
+  async function sendImport(dryRun, button) {
+    hideAlert(importAlert);
+    const file = importFile.files[0];
+    if (!file) {
+      showAlert(importAlert, "error", "Vui lòng chọn file Excel.");
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      showAlert(importAlert, "error", "File quá lớn, tối đa 2 MB.");
+      return;
+    }
+
+    const body = new FormData();
+    body.append("file", file);
+
+    setBusy(button, true, dryRun ? "Đang kiểm tra..." : "Đang lưu...");
+    try {
+      const report = await api(`/api/admin/courses/import?dryRun=${dryRun}`, { method: "POST", body });
+      setBusy(button, false);
+      renderImport(report);
+      if (report.saved) {
+        importForm.reset();
+        page = 1;
+        await load();
+      }
+    } catch (error) {
+      setBusy(button, false);
+      resetImport();
+      showAlert(importAlert, "error", error.message);
+    }
+  }
+
+  importForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    sendImport(true, importCheck);
+  });
+  importSave.addEventListener("click", () => sendImport(false, importSave));
+
   load();
 }

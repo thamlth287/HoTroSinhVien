@@ -135,6 +135,11 @@ builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ISemesterService, SemesterService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
 
+builder.Services.AddScoped<ICourseImportService, CourseImportService>();
+
+// File Excel cũ (.xls) dùng bảng mã Windows-1252/1258 -> phải bật bộ bảng mã này cho ExcelDataReader
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
 var app = builder.Build();
 
 // Tạo tài khoản Admin nếu chưa có (BR-03)
