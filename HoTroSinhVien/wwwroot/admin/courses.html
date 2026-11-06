@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Môn học - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Môn học</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Thêm môn học</h2>
+      <form class="form form-grid" id="course-form" novalidate>
+        <div class="field">
+          <label for="code">Mã học phần</label>
+          <input id="code" name="code" required maxlength="20" placeholder="VD: ATCBMM1" spellcheck="false" autocapitalize="characters" aria-describedby="code-hint code-error">
+          <p class="hint" id="code-hint">Ghi đúng như trên lịch học của trường. Chữ thường tự đổi thành in hoa.</p>
+          <p class="field-error" id="code-error"></p>
+        </div>
+        <div class="field">
+          <label for="credits">Số tín chỉ</label>
+          <input id="credits" name="credits" type="number" min="1" max="15" step="1" inputmode="numeric" aria-describedby="credits-hint credits-error">
+          <p class="hint" id="credits-hint">Để trống nếu chưa rõ.</p>
+          <p class="field-error" id="credits-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="name">Tên học phần</label>
+          <input id="name" name="name" required maxlength="200" placeholder="VD: Cơ sở lý thuyết mật mã" aria-describedby="name-error">
+          <p class="field-error" id="name-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label class="check">
+            <input id="countsTowardGpa" name="countsTowardGpa" type="checkbox" checked>
+            <span>Tính vào điểm trung bình (GPA)</span>
+          </label>
+          <p class="hint">Bỏ chọn với các môn chỉ cần đạt, như Giáo dục thể chất, Giáo dục quốc phòng.</p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="submit">Thêm môn học</button>
+          <button class="button button-secondary" type="button" id="cancel-edit" hidden>Huỷ sửa</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Danh sách môn học</h2>
+      <form class="toolbar" id="filter-form" role="search">
+        <div class="field toolbar-grow">
+          <label for="search">Tìm theo mã hoặc tên</label>
+          <input id="search" name="search" type="search" maxlength="100" placeholder="VD: mật mã">
+        </div>
+        <div class="field">
+          <label for="gpa-filter">Tính GPA</label>
+          <select id="gpa-filter" name="gpa">
+            <option value="">Tất cả</option>
+            <option value="true">Có tính</option>
+            <option value="false">Không tính</option>
+          </select>
+        </div>
+      </form>
+      <p class="lead" id="summary" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="table" id="course-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Mã HP</th>
+              <th scope="col">Tên học phần</th>
+              <th scope="col" class="num">Số TC</th>
+              <th scope="col">GPA</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="course-rows"></tbody>
+        </table>
+      </div>
+      <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+        <button class="button button-secondary" type="button" id="prev">Trang trước</button>
+        <span id="page-info"></span>
+        <button class="button button-secondary" type="button" id="next">Trang sau</button>
+      </nav>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-courses.js"></script>
+</body>
+</html>

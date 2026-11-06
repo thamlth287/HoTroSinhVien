@@ -21,6 +21,7 @@ public class AppDbContext : DbContext
     public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
     // ===== Nhóm D: thời khoá biểu =====
     public DbSet<Semester> Semesters => Set<Semester>();
+    public DbSet<Course> Courses => Set<Course>();
     // ===== Nhật ký & thống kê =====
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();

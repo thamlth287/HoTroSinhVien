@@ -133,6 +133,7 @@ builder.Services.AddScoped<IPresenceService, PresenceService>();
 builder.Services.AddScoped<IStatsService, StatsService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ISemesterService, SemesterService>();
+builder.Services.AddScoped<ICourseService, CourseService>();
 
 var app = builder.Build();
 

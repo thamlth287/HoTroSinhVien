@@ -161,6 +161,65 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.Course", b =>
+                {
+                    b.Property<int>("CourseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CourseId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("code");
+
+                    b.Property<bool>("CountsTowardGpa")
+                        .HasColumnType("bit")
+                        .HasColumnName("counts_toward_gpa");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<byte?>("Credits")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("credits");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("CourseId")
+                        .HasName("pk_courses");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("uq_courses_code");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_courses_name");
+
+                    b.ToTable("courses", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_courses_code_upper", "code COLLATE Latin1_General_BIN2 = UPPER(code) COLLATE Latin1_General_BIN2");
+
+                            t.HasCheckConstraint("chk_courses_credits", "credits IS NULL OR credits BETWEEN 1 AND 15");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.LoginHistory", b =>
                 {
                     b.Property<long>("LoginHistoryId")
