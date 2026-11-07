@@ -17,6 +17,7 @@
     </a>
     <nav class="app-nav" aria-label="Điều hướng chính">
       <a href="/home.html">Trang chính</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
       <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
       <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
     </nav>
@@ -35,7 +36,7 @@
         <div class="field field-wide">
           <label for="name">Tên học kỳ</label>
           <input id="name" name="name" required maxlength="11" placeholder="VD: 2026_2027_1" spellcheck="false" aria-describedby="name-hint name-error">
-          <p class="hint" id="name-hint">Theo cách đặt của trường: năm_năm_kỳ. 2026_2027_1 là kỳ 1, 2026_2027_2 là kỳ 2.</p>
+          <p class="hint" id="name-hint">Theo cách đặt của trường: năm_năm_kỳ. 2026_2027_1 là kỳ 1 (đầu tháng 8 – giữa tháng 1), 2026_2027_2 là kỳ 2 (giữa tháng 1 – đầu tháng 7), 2026_2027_3 là kỳ hè.</p>
           <p class="field-error" id="name-error"></p>
         </div>
         <div class="field">

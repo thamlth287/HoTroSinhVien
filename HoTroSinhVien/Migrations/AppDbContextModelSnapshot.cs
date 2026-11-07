@@ -220,6 +220,119 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeConversion", b =>
+                {
+                    b.Property<string>("LetterGrade")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("letter_grade");
+
+                    b.Property<decimal>("GradePoint")
+                        .HasColumnType("decimal(2,1)")
+                        .HasColumnName("grade_point");
+
+                    b.Property<bool>("IsPassed")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_passed");
+
+                    b.Property<decimal>("MaxScore")
+                        .HasColumnType("decimal(3,1)")
+                        .HasColumnName("max_score");
+
+                    b.Property<decimal>("MinScore")
+                        .HasColumnType("decimal(3,1)")
+                        .HasColumnName("min_score");
+
+                    b.HasKey("LetterGrade")
+                        .HasName("pk_grade_conversions");
+
+                    b.HasIndex("MinScore")
+                        .IsUnique()
+                        .HasDatabaseName("uq_grade_conversions_min_score");
+
+                    b.ToTable("grade_conversions", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_grade_conversion_point", "grade_point BETWEEN 0 AND 4");
+
+                            t.HasCheckConstraint("chk_grade_conversion_range", "min_score >= 0 AND min_score <= max_score AND max_score <= 10");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            LetterGrade = "A+",
+                            GradePoint = 4.0m,
+                            IsPassed = true,
+                            MaxScore = 10.0m,
+                            MinScore = 9.0m
+                        },
+                        new
+                        {
+                            LetterGrade = "A",
+                            GradePoint = 3.8m,
+                            IsPassed = true,
+                            MaxScore = 8.9m,
+                            MinScore = 8.5m
+                        },
+                        new
+                        {
+                            LetterGrade = "B+",
+                            GradePoint = 3.5m,
+                            IsPassed = true,
+                            MaxScore = 8.4m,
+                            MinScore = 7.8m
+                        },
+                        new
+                        {
+                            LetterGrade = "B",
+                            GradePoint = 3.0m,
+                            IsPassed = true,
+                            MaxScore = 7.7m,
+                            MinScore = 7.0m
+                        },
+                        new
+                        {
+                            LetterGrade = "C+",
+                            GradePoint = 2.4m,
+                            IsPassed = true,
+                            MaxScore = 6.9m,
+                            MinScore = 6.3m
+                        },
+                        new
+                        {
+                            LetterGrade = "C",
+                            GradePoint = 2.0m,
+                            IsPassed = true,
+                            MaxScore = 6.2m,
+                            MinScore = 5.5m
+                        },
+                        new
+                        {
+                            LetterGrade = "D+",
+                            GradePoint = 1.5m,
+                            IsPassed = true,
+                            MaxScore = 5.4m,
+                            MinScore = 4.8m
+                        },
+                        new
+                        {
+                            LetterGrade = "D",
+                            GradePoint = 1.0m,
+                            IsPassed = true,
+                            MaxScore = 4.7m,
+                            MinScore = 4.0m
+                        },
+                        new
+                        {
+                            LetterGrade = "F",
+                            GradePoint = 0.0m,
+                            IsPassed = false,
+                            MaxScore = 3.9m,
+                            MinScore = 0.0m
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.LoginHistory", b =>
                 {
                     b.Property<long>("LoginHistoryId")
@@ -336,6 +449,140 @@ namespace HoTroSinhVien.Migrations
                             t.HasCheckConstraint("chk_semesters_end_sunday", "DATEDIFF(day, '19000101', end_date) % 7 = 6");
 
                             t.HasCheckConstraint("chk_semesters_start_monday", "DATEDIFF(day, '19000101', start_date) % 7 = 0");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.StudentCourse", b =>
+                {
+                    b.Property<long>("StudentCourseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("student_course_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("StudentCourseId"));
+
+                    b.Property<decimal?>("ComponentScore")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("decimal(3,1)")
+                        .HasColumnName("component_score")
+                        .HasComputedColumnSql("CAST(ROUND(component_score_1 * 0.7 + component_score_2 * 0.3, 1) AS decimal(3,1))", true);
+
+                    b.Property<decimal?>("ComponentScore1")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("component_score_1");
+
+                    b.Property<decimal?>("ComponentScore2")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("component_score_2");
+
+                    b.Property<int?>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<decimal?>("CourseScore")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("decimal(3,1)")
+                        .HasColumnName("course_score")
+                        .HasComputedColumnSql("CAST(ROUND(CAST(ROUND(component_score_1 * 0.7 + component_score_2 * 0.3, 1) AS decimal(3,1)) * 0.3 + final_exam_score * 0.7, 1) AS decimal(3,1))", true);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("CustomCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("custom_code");
+
+                    b.Property<bool?>("CustomCountsTowardGpa")
+                        .HasColumnType("bit")
+                        .HasColumnName("custom_counts_toward_gpa");
+
+                    b.Property<byte?>("CustomCredits")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("custom_credits");
+
+                    b.Property<string>("CustomName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("custom_name");
+
+                    b.Property<decimal?>("FinalExamScore")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("final_exam_score");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    b.Property<string>("SpecialGradeCode")
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("special_grade_code");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("StudyStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("PLANNED")
+                        .HasColumnName("study_status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("StudentCourseId")
+                        .HasName("pk_student_courses");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_student_courses_course_id");
+
+                    b.HasIndex("SemesterId")
+                        .HasDatabaseName("ix_student_courses_semester_id");
+
+                    b.HasIndex("StudentId", "SemesterId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_student_courses_student_id_semester_id_course_id")
+                        .HasFilter("course_id IS NOT NULL");
+
+                    b.HasIndex("StudentId", "SemesterId", "CustomName")
+                        .IsUnique()
+                        .HasDatabaseName("uq_student_courses_student_id_semester_id_custom_name")
+                        .HasFilter("course_id IS NULL");
+
+                    b.ToTable("student_courses", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_sc_completed", "study_status <> 'COMPLETED' OR (component_score_1 IS NOT NULL AND component_score_2 IS NOT NULL AND final_exam_score IS NOT NULL AND special_grade_code IS NULL)");
+
+                            t.HasCheckConstraint("chk_sc_component1", "component_score_1 IS NULL OR component_score_1 BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("chk_sc_component2", "component_score_2 IS NULL OR component_score_2 BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("chk_sc_course_source", "(course_id IS NOT NULL AND custom_code IS NULL AND custom_name IS NULL AND custom_credits IS NULL AND custom_counts_toward_gpa IS NULL) OR (course_id IS NULL AND custom_name IS NOT NULL AND custom_credits IS NOT NULL AND custom_counts_toward_gpa IS NOT NULL)");
+
+                            t.HasCheckConstraint("chk_sc_custom_code_upper", "custom_code IS NULL OR custom_code COLLATE Latin1_General_BIN2 = UPPER(custom_code) COLLATE Latin1_General_BIN2");
+
+                            t.HasCheckConstraint("chk_sc_custom_credits", "custom_credits IS NULL OR custom_credits BETWEEN 1 AND 15");
+
+                            t.HasCheckConstraint("chk_sc_final", "final_exam_score IS NULL OR final_exam_score BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("chk_sc_special_code", "special_grade_code IS NULL OR (special_grade_code LIKE 'N[0-9]%' AND final_exam_score IS NULL)");
+
+                            t.HasCheckConstraint("chk_sc_status", "study_status IN ('PLANNED','STUDYING','COMPLETED')");
                         });
                 });
 
@@ -667,6 +914,35 @@ namespace HoTroSinhVien.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_login_histories_user_id");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.StudentCourse", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_student_courses_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_courses_semester_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_courses_student_id");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Semester");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentProfile", b =>

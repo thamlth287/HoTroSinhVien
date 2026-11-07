@@ -1,0 +1,1497 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý điểm và GPA - TTCS</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fb;
+            color: #173153;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1450px;
+            margin: 28px auto;
+            padding: 0 20px;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 28px;
+        }
+
+        h2 {
+            margin: 0 0 18px;
+            font-size: 19px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 10px;
+            color: #2459a6;
+            text-decoration: none;
+        }
+
+        .subtitle, .muted {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .panel, .stat {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 3px 12px #0f172a08;
+        }
+
+        .panel {
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat span {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .stat strong {
+            display: block;
+            margin-top: 12px;
+            font-size: 30px;
+            color: #17386b;
+        }
+
+        .stat.danger strong {
+            color: #dc2626;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: end;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+            .toolbar .search {
+                flex: 2;
+                min-width: 220px;
+            }
+
+            .toolbar .status-filter {
+                flex: 1;
+                min-width: 160px;
+            }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 7px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            font-size: 14px;
+            background: white;
+        }
+
+            input:focus, select:focus, textarea:focus {
+                outline: 2px solid #bfdbfe;
+                border-color: #2563eb;
+            }
+
+            input:disabled, select:disabled {
+                background: #f1f5f9;
+            }
+
+        textarea {
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            background: #17386b;
+            color: white;
+            padding: 11px 16px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+            button:hover {
+                opacity: .9;
+            }
+
+            button:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+        .btn-green {
+            background: #15803d;
+        }
+
+        .btn-red {
+            background: #dc2626;
+        }
+
+        .btn-gray {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-small {
+            padding: 7px 10px;
+            font-size: 12px;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1250px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 12px 9px;
+            font-size: 13px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #eaf1fc;
+            color: #173153;
+        }
+
+            td.course-name, th.course-name {
+                text-align: left;
+                min-width: 210px;
+                white-space: normal;
+            }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        tbody tr.failed {
+            background: #fff1f2;
+            color: #dc2626;
+        }
+
+        .passed-text {
+            color: #15803d;
+            font-weight: 700;
+        }
+
+        .failed-text {
+            color: #dc2626;
+            font-weight: 700;
+        }
+
+        .pending-text {
+            color: #64748b;
+        }
+
+        .message {
+            display: none;
+            padding: 14px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            white-space: pre-line;
+        }
+
+            .message.error {
+                display: block;
+                color: #b91c1c;
+                background: #fff1f2;
+                border: 1px solid #fecdd3;
+            }
+
+            .message.success {
+                display: block;
+                color: #166534;
+                background: #f0fdf4;
+                border: 1px solid #bbf7d0;
+            }
+
+        .info {
+            background: #eff6ff;
+            border-radius: 9px;
+            padding: 13px;
+            color: #1e40af;
+            margin-bottom: 15px;
+        }
+
+        .preview-credits {
+            width: 85px;
+        }
+
+        @media(max-width: 900px) {
+            .stats, .filters, .form-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media(max-width: 550px) {
+            .stats, .filters, .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <a class="back-link" href="/home.html">← Về trang chính</a>
+        <h1>Quản lý điểm và GPA</h1>
+        <p class="subtitle">
+            Theo dõi điểm học phần, GPA và tín chỉ tích lũy
+        </p>
+
+        <div id="message" class="message"></div>
+
+        <!-- BỘ LỌC -->
+        <div class="panel">
+            <h2>Bộ lọc bảng điểm</h2>
+
+            <div class="filters">
+                <div>
+                    <label>Năm học</label>
+                    <select id="academicYear">
+                        <option value="">Tất cả năm học</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Học kỳ</label>
+                    <select id="termNo">
+                        <option value="">Tất cả học kỳ</option>
+                        <option value="1">Học kỳ 1</option>
+                        <option value="2">Học kỳ 2</option>
+                        <option value="3">Học kỳ 3 (hè)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label>Thao tác</label>
+                    <button id="refreshBtn" style="width:100%">
+                        Xem bảng điểm
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- THỐNG KÊ -->
+        <div class="stats">
+            <div class="stat">
+                <span>GPA hệ 4</span>
+                <strong id="gpa4">—</strong>
+            </div>
+
+            <div class="stat">
+                <span>Tín chỉ đăng ký</span>
+                <strong id="registered">0</strong>
+            </div>
+
+            <div class="stat">
+                <span>Tín chỉ tích lũy</span>
+                <strong id="earned">0</strong>
+            </div>
+
+            <div class="stat danger">
+                <span>Tín chỉ còn nợ</span>
+                <strong id="debt">0</strong>
+            </div>
+        </div>
+
+        <!-- DANH SÁCH HỌC PHẦN -->
+        <div class="panel">
+            <h2>Danh sách học phần</h2>
+
+            <div class="toolbar">
+                <div class="search">
+                    <label>Tìm kiếm môn học</label>
+                    <input id="search"
+                           placeholder="Nhập tên môn học...">
+                </div>
+
+                <div class="status-filter">
+                    <label>Trạng thái</label>
+                    <select id="statusFilter">
+                        <option value="">Tất cả</option>
+                        <option value="PASSED">Đạt</option>
+                        <option value="FAILED">Trượt</option>
+                        <option value="DEBT">Nợ môn</option>
+                        <option value="PENDING">Chưa có điểm</option>
+                    </select>
+                </div>
+
+                <button id="addBtn">+ Thêm học phần</button>
+
+                <button id="importBtn" class="btn-green">
+                    Nhập từ Khảo thí
+                </button>
+                <button type="button"
+                        onclick="window.location.href='/gpa/goal.html'">
+                    Lộ trình GPA mục tiêu
+                </button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Năm học</th>
+                            <th>Học kỳ</th>
+                            <th class="course-name">Môn học</th>
+                            <th>TC</th>
+                            <th>TP1</th>
+                            <th>TP2</th>
+                            <th>ĐQT</th>
+                            <th>Điểm thi</th>
+                            <th>Điểm HP</th>
+                            <th>Điểm chữ</th>
+                            <th>Hệ 4</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="gradeRows">
+                        <tr>
+                            <td colspan="14">Đang tải dữ liệu...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p id="courseCount" class="muted"></p>
+        </div>
+
+        <!-- FORM THÊM / SỬA -->
+        <div class="panel hidden" id="formPanel">
+            <h2 id="formTitle">Thêm học phần</h2>
+
+            <form id="gradeForm">
+                <div class="form-grid">
+                    <div>
+                        <label>Năm học *</label>
+                        <select id="formYear" required></select>
+                    </div>
+
+                    <div>
+                        <label>Học kỳ *</label>
+                        <select id="formTerm" required>
+                            <option value="">Chọn học kỳ</option>
+                            <option value="1">Học kỳ 1</option>
+                            <option value="2">Học kỳ 2</option>
+                            <option value="3">Học kỳ 3 (hè)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Tên môn học *</label>
+                        <input id="formName" maxlength="150" required>
+                    </div>
+
+                    <div>
+                        <label>Số tín chỉ *</label>
+                        <input id="formCredits" type="number"
+                               min="1" max="10" required>
+                    </div>
+
+                    <div>
+                        <label>Điểm TP1</label>
+                        <input id="formTP1" type="number"
+                               min="0" max="10" step="0.01">
+                    </div>
+
+                    <div>
+                        <label>Điểm TP2</label>
+                        <input id="formTP2" type="number"
+                               min="0" max="10" step="0.01">
+                    </div>
+
+                    <div>
+                        <label>Điểm thi cuối kỳ</label>
+                        <input id="formExam" type="number"
+                               min="0" max="10" step="0.01">
+                    </div>
+
+                    <div>
+                        <label>Mã điểm đặc biệt</label>
+                        <input id="formSpecial" maxlength="20"
+                               placeholder="N100, N25...">
+                    </div>
+                </div>
+
+                <p class="muted">
+                    Điểm ĐQT, Điểm HP, Điểm chữ và Hệ 4
+                    được tính tự động.
+                </p>
+
+                <div class="actions">
+                    <button type="button" id="cancelBtn"
+                            class="btn-gray">
+                        Hủy
+                    </button>
+
+                    <button type="submit" id="saveBtn">
+                        Lưu học phần
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- NHẬP TỪ KHẢO THÍ -->
+        <div class="panel hidden" id="importPanel">
+            <h2>Nhập từ Khảo thí</h2>
+
+            <div class="info">
+                Sao chép bảng điểm từ hệ thống Khảo thí,
+                sau đó dán toàn bộ dữ liệu vào ô bên dưới.
+                Hệ thống sẽ nhận dạng môn học, năm học,
+                học kỳ và các điểm thành phần.
+            </div>
+
+            <label>Dữ liệu bảng điểm</label>
+            <textarea id="rawGrades" rows="8"
+                      placeholder="Dán bảng điểm Khảo thí tại đây...">
+        </textarea>
+
+            <div class="actions">
+                <button type="button" id="parseBtn">
+                    Phân tích bảng điểm
+                </button>
+            </div>
+
+            <div id="previewPanel" class="hidden"
+                 style="margin-top:22px">
+
+                <h2>Xem trước dữ liệu</h2>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Năm học</th>
+                                <th>HK</th>
+                                <th class="course-name">Môn học</th>
+                                <th>TP1</th>
+                                <th>TP2</th>
+                                <th>Điểm thi</th>
+                                <th>Tín chỉ</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewRows"></tbody>
+                    </table>
+                </div>
+
+                <p id="previewCount" class="muted"></p>
+
+                <div class="actions">
+                    <button type="button" id="cancelImportBtn"
+                            class="btn-gray">
+                        Hủy
+                    </button>
+
+                    <button type="button" id="saveImportBtn"
+                            class="btn-green">
+                        Lưu các môn hợp lệ
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+// [Tích hợp HoTroSinhVien] Dùng api.js chung: tự gắn token, tự gia hạn phiên đăng nhập.
+// Mã sinh viên lấy từ token ở máy chủ -> không còn TEST_STUDENT_ID / tham số studentId.
+import { api as appApi, ApiError, requireLogin, session } from "/js/api.js";
+import { startPresence } from "/js/presence.js";
+
+const $ = id => document.getElementById(id);
+
+// Chỉ sinh viên có bảng điểm: chưa đăng nhập -> trang đăng nhập; Admin -> trang chính
+const canUsePage = requireLogin() && guardStudent();
+
+function guardStudent() {
+            if (session.user?.role !== "STUDENT") {
+                window.location.replace("/home.html");
+                return false;
+            }
+            return true;
+}
+
+let grades = [];
+let semesters = [];
+let editingId = null;
+let importedRows = [];
+
+// ===================================
+// HÀM CHUNG
+// ===================================
+
+// [Tích hợp HoTroSinhVien] Giữ nguyên cách gọi cũ: api(path, { method, body: JSON.stringify(...) }).
+async function api(path, options = {}) {
+            try {
+                return await appApi(path, {
+                    method: options.method || "GET",
+                    body: options.body ? JSON.parse(options.body) : undefined
+                });
+            } catch (error) {
+                // Lỗi 400 theo từng ô nhập -> gộp thành một câu để hiện ở khung thông báo
+                if (error instanceof ApiError) {
+                    const fieldMessages = Object.values(error.fieldErrors || {}).flat();
+                    if (fieldMessages.length) {
+                        throw new Error(fieldMessages.join(" "));
+                    }
+                }
+                throw error;
+            }
+}
+
+function params(values) {
+            const query = new URLSearchParams();
+
+            Object.entries(values).forEach(([key, value]) => {
+                if (value !== null &&
+                    value !== undefined &&
+                    value !== "") {
+                    query.set(key, String(value));
+                }
+            });
+
+            return query.toString();
+}
+
+function showMessage(message, type = "error") {
+            $("message").textContent = message;
+            $("message").className = "message " + type;
+            $("message").scrollIntoView({ behavior: "smooth" });
+}
+
+function clearMessage() {
+            $("message").textContent = "";
+            $("message").className = "message";
+}
+
+function format(value) {
+            return value === null || value === undefined
+                ? "—"
+                : String(value).replace(".", ",");
+}
+
+function escapeHtml(value) {
+            return String(value ?? "").replace(
+                /[&<>"']/g,
+                ch => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[ch]
+            );
+}
+
+function normalizeName(name) {
+            return String(name || "")
+                .normalize("NFC")
+                .replace(/\s+/g, " ")
+                .trim()
+                .toLocaleLowerCase("vi-VN");
+}
+
+function scoreValue(id) {
+            const text = $(id).value.trim();
+            return text === "" ? null : Number(text);
+}
+
+function validScore(value) {
+            return value === null ||
+                (Number.isFinite(value) &&
+                 value >= 0 &&
+                 value <= 10);
+}
+
+function getSemester(year, term) {
+            return semesters.find(s =>
+                s.academicYear === year &&
+                Number(s.termNo) === Number(term)
+            );
+}
+
+// QUAN TRỌNG:
+// ASP.NET Core thường chuyển TP1 thành tP1,
+// không nhất thiết thành tp1.
+function getTP1(g) {
+            return g.tP1 ?? g.tp1 ?? g.TP1 ?? null;
+}
+
+function getTP2(g) {
+            return g.tP2 ?? g.tp2 ?? g.TP2 ?? null;
+}
+
+function statusLabel(status) {
+            switch (status) {
+                case "PASSED": return "Đạt";
+                case "FAILED": return "Trượt";
+                case "DEBT": return "Nợ môn";
+                case "UNMAPPED": return "Chưa quy đổi";
+                default: return "Chưa có điểm";
+            }
+}
+
+// ===================================
+// DANH SÁCH HỌC KỲ
+// ===================================
+
+async function loadSemesters() {
+            semesters = await api("/api/gpa/semesters");
+
+            const years = [
+                ...new Set(
+                    semesters.map(s => s.academicYear)
+                )
+            ].sort().reverse();
+
+            const options = years.map(year =>
+                `<option value="${escapeHtml(year)}">
+                    ${escapeHtml(year)}
+                </option>`
+            ).join("");
+
+            $("academicYear").innerHTML =
+                '<option value="">Tất cả năm học</option>' +
+                options;
+
+            $("formYear").innerHTML =
+                '<option value="">Chọn năm học</option>' +
+                options;
+}
+
+// ===================================
+// DASHBOARD GPA
+// ===================================
+
+// [Tích hợp HoTroSinhVien] Đổi bộ lọc liên tiếp -> nhiều lần tải chạy song song;
+// chỉ hiển thị kết quả của lần tải MỚI NHẤT, bỏ kết quả về muộn của lần cũ.
+let dashboardRequest = 0;
+
+async function loadDashboard() {
+            const requestNo = ++dashboardRequest;
+            try {
+                clearMessage();
+
+                const query = params({
+                    academicYear: $("academicYear").value,
+                    termNo: $("termNo").value
+                });
+
+                const result = await api(
+                    "/api/gpa/dashboard?" + query
+                );
+
+                if (requestNo !== dashboardRequest) return;
+
+                grades = result.courses || [];
+
+                const summary = result.summary || {};
+
+                $("gpa4").textContent =
+                    summary.gpa4 == null
+                        ? "—"
+                        : Number(summary.gpa4).toFixed(2);
+
+                $("registered").textContent =
+                    summary.registeredCredits ?? 0;
+
+                $("earned").textContent =
+                    summary.earnedCredits ?? 0;
+
+                $("debt").textContent =
+                    summary.debtCredits ?? 0;
+
+                renderTable();
+            } catch (error) {
+                showMessage(error.message);
+            }
+}
+
+// ===================================
+// HIỂN THỊ BẢNG ĐIỂM
+// ===================================
+
+function renderTable() {
+            const search = normalizeName($("search").value);
+            const status = $("statusFilter").value;
+
+            const filtered = grades.filter(g =>
+                normalizeName(g.courseName).includes(search) &&
+                (!status || g.status === status)
+            );
+
+            $("courseCount").textContent =
+                `Hiển thị ${filtered.length}/${grades.length} học phần`;
+
+            if (!filtered.length) {
+                $("gradeRows").innerHTML =
+                    '<tr><td colspan="14">Không có học phần.</td></tr>';
+                return;
+            }
+
+            $("gradeRows").innerHTML = filtered.map((g, i) => {
+                const failed =
+                    g.status === "FAILED" ||
+                    g.status === "DEBT";
+
+                const statusClass = failed
+                    ? "failed-text"
+                    : g.status === "PASSED"
+                        ? "passed-text"
+                        : "pending-text";
+
+                // Đọc đúng tên thuộc tính từ ASP.NET Core
+                const tp1 = getTP1(g);
+                const tp2 = getTP2(g);
+
+                return `
+                <tr class="${failed ? "failed" : ""}">
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(g.academicYear)}</td>
+                    <td>${format(g.termNo)}</td>
+
+                    <td class="course-name">
+                        ${escapeHtml(g.courseName)}
+                    </td>
+
+                    <td>${format(g.credits)}</td>
+
+                    <td>${format(tp1)}</td>
+                    <td>${format(tp2)}</td>
+
+                    <td>${format(g.componentScore)}</td>
+
+                    <td>${escapeHtml(
+                        g.specialGradeCode ||
+                        format(g.finalExam)
+                    )}</td>
+
+                    <td>${format(g.courseScore)}</td>
+
+                    <td>${escapeHtml(g.letterGrade || "—")}</td>
+
+                    <td>${format(g.grade4)}</td>
+
+                    <td class="${statusClass}">
+                        ${statusLabel(g.status)}
+                    </td>
+
+                    <td>
+                        <button class="btn-small"
+                            onclick="editCourse(${Number(g.studentCourseId)})">
+                            Sửa
+                        </button>
+
+                        <button class="btn-small btn-red"
+                            onclick="deleteCourse(${Number(g.studentCourseId)})">
+                            Xóa
+                        </button>
+                    </td>
+                </tr>`;
+            }).join("");
+}
+
+// ===================================
+// FORM THÊM HỌC PHẦN
+// ===================================
+
+function openForm() {
+            editingId = null;
+            $("gradeForm").reset();
+
+            $("formTitle").textContent = "Thêm học phần";
+
+            $("formYear").disabled = false;
+            $("formTerm").disabled = false;
+            $("formName").disabled = false;
+            $("formCredits").disabled = false;
+
+            $("importPanel").classList.add("hidden");
+            $("formPanel").classList.remove("hidden");
+
+            $("formPanel").scrollIntoView({
+                behavior: "smooth"
+            });
+}
+
+function closeForm() {
+            editingId = null;
+            $("formPanel").classList.add("hidden");
+}
+
+// ===================================
+// SỬA HỌC PHẦN
+// ===================================
+
+
+function editCourse(id) {
+    const g = grades.find(
+        x => Number(x.studentCourseId) === id
+    );
+
+    if (!g) {
+        showMessage("Không tìm thấy học phần.");
+        return;
+    }
+
+    editingId = id;
+
+    $("gradeForm").reset();
+
+    $("formTitle").textContent =
+        "Chỉnh sửa học phần: " + g.courseName;
+
+    // Cho phép chỉnh sửa tất cả trường nhập
+    $("formYear").disabled = false;
+    $("formTerm").disabled = false;
+    $("formName").disabled = false;
+    $("formCredits").disabled = false;
+
+    // Hiển thị dữ liệu đã lưu
+    $("formYear").value = g.academicYear;
+    $("formTerm").value = g.termNo;
+    $("formName").value = g.courseName;
+    $("formCredits").value = g.credits ?? "";
+
+    $("formTP1").value = getTP1(g) ?? "";
+    $("formTP2").value = getTP2(g) ?? "";
+    $("formExam").value = g.finalExam ?? "";
+    $("formSpecial").value =
+        g.specialGradeCode ?? "";
+
+    $("importPanel").classList.add("hidden");
+
+    if (document.getElementById("batchPanel")) {
+        $("batchPanel").classList.add("hidden");
+    }
+
+    $("formPanel").classList.remove("hidden");
+
+    $("formPanel").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// ===================================
+// LƯU HỌC PHẦN
+// ===================================
+
+async function saveCourse(event) {
+            event.preventDefault();
+
+            const name = $("formName").value.trim();
+            const credits = Number($("formCredits").value);
+
+            const tp1 = scoreValue("formTP1");
+            const tp2 = scoreValue("formTP2");
+            const exam = scoreValue("formExam");
+
+            const special =
+                $("formSpecial").value.trim().toUpperCase();
+
+            if (!validScore(tp1) ||
+                !validScore(tp2) ||
+                !validScore(exam)) {
+                showMessage("Điểm phải nằm trong khoảng 0–10.");
+                return;
+            }
+
+            if (special && exam !== null) {
+                showMessage(
+                    "Không được nhập đồng thời điểm thi và mã N."
+                );
+                return;
+            }
+
+            try {
+                $("saveBtn").disabled = true;
+
+                if (editingId === null) {
+                    const semester = getSemester(
+                        $("formYear").value,
+                        $("formTerm").value
+                    );
+
+                    if (!semester) {
+                        throw new Error(
+                            "Năm học hoặc học kỳ không hợp lệ."
+                        );
+                    }
+
+                    if (!name ||
+                        !Number.isInteger(credits) ||
+                        credits < 1 ||
+                        credits > 10) {
+                        throw new Error(
+                            "Tên môn hoặc tín chỉ không hợp lệ."
+                        );
+                    }
+
+                    const body = {
+                        courseId: null,
+                        courseName: name,
+                        credits: credits,
+                        semesterId: semester.semesterId,
+                        tp1: tp1,
+                        tp2: tp2,
+                        finalExam: exam,
+                        specialGradeCode: special || null
+                    };
+
+                    await api(
+                        "/api/student-courses",
+                        {
+                            method: "POST",
+                            body: JSON.stringify(body)
+                        }
+                    );
+
+                } else {
+                    // Sửa toàn bộ thông tin học phần
+                    const semester = getSemester(
+                        $("formYear").value,
+                        $("formTerm").value
+                    );
+
+                    if (!semester) {
+                        throw new Error("Năm học hoặc học kỳ không hợp lệ.");
+                    }
+
+                    if (!name ||
+                        !Number.isInteger(credits) ||
+                        credits < 1 ||
+                        credits > 10) {
+                        throw new Error(
+                            "Tên môn hoặc số tín chỉ không hợp lệ."
+                        );
+                    }
+
+                    const body = {
+                        courseName: name,
+                        credits: credits,
+                        semesterId: semester.semesterId,
+                        tp1: tp1,
+                        tp2: tp2,
+                        finalExam: exam,
+                        specialGradeCode: special || null
+                    };
+
+                    await api(
+                        `/api/student-courses/${editingId}`,
+                        {
+                            method: "PUT",
+                            body: JSON.stringify(body)
+                        }
+                    );
+                }
+
+                closeForm();
+                await loadDashboard();
+
+                showMessage(
+                    "Lưu học phần thành công.",
+                    "success"
+                );
+
+            } catch (error) {
+                showMessage(error.message);
+            } finally {
+                $("saveBtn").disabled = false;
+            }
+}
+
+// ===================================
+// XÓA HỌC PHẦN
+// ===================================
+
+async function deleteCourse(id) {
+            if (!confirm("Bạn chắc chắn muốn xóa môn này?"))
+                return;
+
+            try {
+                await api(
+                    `/api/student-courses/${id}`,
+                    { method: "DELETE" }
+                );
+
+                await loadDashboard();
+
+                showMessage(
+                    "Đã xóa học phần.",
+                    "success"
+                );
+            } catch (error) {
+                showMessage(error.message);
+            }
+}
+
+// ===================================
+// NHẬP TỪ KHẢO THÍ
+// ===================================
+
+function openImport() {
+            $("formPanel").classList.add("hidden");
+            $("importPanel").classList.remove("hidden");
+
+            $("importPanel").scrollIntoView({
+                behavior: "smooth"
+            });
+}
+
+function closeImport() {
+            $("importPanel").classList.add("hidden");
+}
+
+function parseNumeric(value) {
+            const text = String(value ?? "")
+                .trim()
+                .replace(",", ".");
+
+            if (!text) return null;
+
+            const number = Number(text);
+
+            return Number.isFinite(number)
+                ? number
+                : null;
+}
+
+function parseExam(value) {
+            const text = String(value ?? "")
+                .trim()
+                .toUpperCase();
+
+            if (/^N\d+$/.test(text)) {
+                return {
+                    finalExam: null,
+                    specialGradeCode: text
+                };
+            }
+
+            return {
+                finalExam: parseNumeric(text),
+                specialGradeCode: null
+            };
+}
+
+function parseKhaoThi(text) {
+            const lines = text.replace(/\r/g, "").split("\n");
+            const rows = [];
+
+            for (const line of lines) {
+                if (!line.trim()) continue;
+
+                const cells = line
+                    .split("\t")
+                    .map(x => x.trim());
+
+                const yearIndex = cells.findIndex(x =>
+                    /^\d{4}\s*[-–]\s*\d{4}$/.test(x)
+                );
+
+                if (yearIndex < 0) continue;
+
+                const year = cells[yearIndex]
+                    .replace(/\s/g, "")
+                    .replace("–", "-");
+
+                const term = Number(cells[yearIndex + 1]);
+                const name = cells[yearIndex + 2] || "";
+
+                const attempt =
+                    Number(cells[yearIndex + 3]) || 1;
+
+                const tp1 =
+                    parseNumeric(cells[yearIndex + 4]);
+
+                const tp2 =
+                    parseNumeric(cells[yearIndex + 5]);
+
+                // Cột ĐQT ở yearIndex + 6,
+                // không nhập vì Backend tự tính.
+                const exam =
+                    parseExam(cells[yearIndex + 7]);
+
+                // [Tích hợp HoTroSinhVien] KMA có học kỳ 3 (hè), VD 2025_2026_3
+                if (!name || ![1, 2, 3].includes(term))
+                    continue;
+
+                const semester = getSemester(year, term);
+
+                const valid =
+                    Boolean(semester) &&
+                    validScore(tp1) &&
+                    validScore(tp2) &&
+                    validScore(exam.finalExam) &&
+                    (
+                        exam.finalExam !== null ||
+                        exam.specialGradeCode !== null
+                    );
+
+                rows.push({
+                    year,
+                    term,
+                    name,
+                    attempt,
+                    tp1,
+                    tp2,
+                    finalExam: exam.finalExam,
+                    specialGradeCode: exam.specialGradeCode,
+                    semesterId: semester?.semesterId ?? null,
+                    credits: null,
+                    valid,
+                    duplicate: false,
+                    saved: false
+                });
+            }
+
+            return rows;
+}
+
+async function loadAllExistingNames() {
+            const result = await api(
+                "/api/gpa/dashboard"
+            );
+
+            return new Set(
+                (result.courses || []).map(g =>
+                    normalizeName(g.courseName)
+                )
+            );
+}
+
+async function analyzeImport() {
+            try {
+                clearMessage();
+
+                importedRows =
+                    parseKhaoThi($("rawGrades").value);
+
+                if (!importedRows.length) {
+                    throw new Error(
+                        "Không đọc được bảng điểm. " +
+                        "Hãy sao chép trực tiếp bảng Khảo thí " +
+                        "để giữ các cột phân cách bằng TAB."
+                    );
+                }
+
+                const existing =
+                    await loadAllExistingNames();
+
+                const seen = new Set();
+
+                for (const r of importedRows) {
+                    const key = normalizeName(r.name);
+
+                    r.duplicate =
+                        existing.has(key) ||
+                        seen.has(key);
+
+                    seen.add(key);
+                }
+
+                renderImportPreview();
+
+                $("previewPanel").classList.remove("hidden");
+
+            } catch (error) {
+                showMessage(error.message);
+            }
+}
+
+function renderImportPreview() {
+            $("previewRows").innerHTML =
+                importedRows.map((r, i) => {
+
+                const status = r.saved
+                    ? "Đã lưu"
+                    : r.duplicate
+                        ? "Trùng môn - bỏ qua"
+                        : !r.valid
+                            ? "Dữ liệu không hợp lệ"
+                            : "Chờ nhập tín chỉ";
+
+                return `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(r.year)}</td>
+                    <td>${r.term}</td>
+
+                    <td class="course-name">
+                        ${escapeHtml(r.name)}
+                    </td>
+
+                    <td>${format(r.tp1)}</td>
+                    <td>${format(r.tp2)}</td>
+
+                    <td>${escapeHtml(
+                        r.specialGradeCode ||
+                        format(r.finalExam)
+                    )}</td>
+
+                    <td>
+                        <input
+                            class="preview-credits"
+                            type="number"
+                            min="1"
+                            max="10"
+                            data-index="${i}"
+                            value="${r.credits ?? ""}"
+                            ${r.duplicate || r.saved ? "disabled" : ""}>
+                    </td>
+
+                    <td>${status}</td>
+                </tr>`;
+            }).join("");
+
+            const duplicates =
+                importedRows.filter(r => r.duplicate).length;
+
+            $("previewCount").textContent =
+                `Nhận dạng ${importedRows.length} dòng; ` +
+                `${duplicates} dòng trùng môn.`;
+}
+
+async function saveImportedGrades() {
+            document.querySelectorAll(
+                ".preview-credits"
+            ).forEach(input => {
+                const index = Number(input.dataset.index);
+
+                importedRows[index].credits =
+                    input.value === ""
+                        ? null
+                        : Number(input.value);
+            });
+
+            let saved = 0;
+            let skipped = 0;
+            const errors = [];
+
+            $("saveImportBtn").disabled = true;
+
+            try {
+                const existing =
+                    await loadAllExistingNames();
+
+                for (const r of importedRows) {
+                    const key = normalizeName(r.name);
+
+                    if (r.saved ||
+                        r.duplicate ||
+                        existing.has(key)) {
+                        skipped++;
+                        continue;
+                    }
+
+                    if (!r.valid ||
+                        !Number.isInteger(r.credits) ||
+                        r.credits < 1 ||
+                        r.credits > 10) {
+                        errors.push(
+                            `${r.name}: thiếu tín chỉ hoặc điểm không hợp lệ`
+                        );
+                        continue;
+                    }
+
+                    const body = {
+                        courseId: null,
+                        courseName: r.name,
+                        credits: r.credits,
+                        semesterId: r.semesterId,
+                        tp1: r.tp1,
+                        tp2: r.tp2,
+                        finalExam: r.finalExam,
+                        specialGradeCode: r.specialGradeCode
+                    };
+
+                    try {
+                        await api(
+                            "/api/student-courses",
+                            {
+                                method: "POST",
+                                body: JSON.stringify(body)
+                            }
+                        );
+
+                        r.saved = true;
+                        saved++;
+                        existing.add(key);
+
+                    } catch (error) {
+                        errors.push(
+                            `${r.name}: ${error.message}`
+                        );
+                    }
+                }
+
+                // Hiển thị tất cả môn sau khi nhập
+                $("academicYear").value = "";
+                $("termNo").value = "";
+
+                await loadDashboard();
+                renderImportPreview();
+
+                const message =
+                    `Đã lưu ${saved} môn.\n` +
+                    `Bỏ qua ${skipped} môn trùng/đã lưu.` +
+                    (errors.length
+                        ? `\nCó ${errors.length} môn lỗi:\n` +
+                          errors.slice(0, 5).join("\n")
+                        : "");
+
+                showMessage(
+                    message,
+                    errors.length ? "error" : "success"
+                );
+
+            } catch (error) {
+                showMessage(error.message);
+            } finally {
+                $("saveImportBtn").disabled = false;
+            }
+}
+
+// ===================================
+// SỰ KIỆN
+// ===================================
+
+$("refreshBtn").addEventListener(
+            "click", loadDashboard
+);
+
+$("academicYear").addEventListener(
+            "change", loadDashboard
+);
+
+$("termNo").addEventListener(
+            "change", loadDashboard
+);
+
+$("search").addEventListener(
+            "input", renderTable
+);
+
+$("statusFilter").addEventListener(
+            "change", renderTable
+);
+
+$("addBtn").addEventListener(
+            "click", openForm
+);
+
+$("cancelBtn").addEventListener(
+            "click", closeForm
+);
+
+$("gradeForm").addEventListener(
+            "submit", saveCourse
+);
+
+$("importBtn").addEventListener(
+            "click", openImport
+);
+
+$("parseBtn").addEventListener(
+            "click", analyzeImport
+);
+
+$("cancelImportBtn").addEventListener(
+            "click", closeImport
+);
+
+$("saveImportBtn").addEventListener(
+            "click", saveImportedGrades
+);
+
+// ===================================
+// KHỞI ĐỘNG
+// ===================================
+
+// [Tích hợp HoTroSinhVien] script module không tạo biến toàn cục -> gắn 2 hàm cho onclick trong bảng
+window.editCourse = editCourse;
+window.deleteCourse = deleteCourse;
+
+async function init() {
+            if (!canUsePage) return;
+            startPresence();
+            try {
+                await loadSemesters();
+                await loadDashboard();
+            } catch (error) {
+                showMessage(error.message);
+            }
+}
+
+init();
+    </script>
+</body>
+</html>

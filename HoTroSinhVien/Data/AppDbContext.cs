@@ -22,6 +22,8 @@ public class AppDbContext : DbContext
     // ===== Nhóm D: thời khoá biểu =====
     public DbSet<Semester> Semesters => Set<Semester>();
     public DbSet<Course> Courses => Set<Course>();
+    public DbSet<GradeConversion> GradeConversions => Set<GradeConversion>();
+    public DbSet<StudentCourse> StudentCourses => Set<StudentCourse>();
     // ===== Nhật ký & thống kê =====
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();
