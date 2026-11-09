@@ -17,6 +17,9 @@ public class CourseSectionConfiguration : IEntityTypeConfiguration<CourseSection
                 $"capacity IS NULL OR capacity BETWEEN 1 AND {SectionRules.MaxCapacity}");
         });
 
+        // Lớp đã có trước D4.4 đều do Admin nhập -> mặc định ADMIN
+        builder.Property(s => s.Source).HasMaxLength(10).IsUnicode(false).HasDefaultValue(SectionRules.Sources.Admin);
+
         builder.HasKey(s => s.SectionId);
         builder.Property(s => s.SectionCode).HasMaxLength(SectionRules.CodeMaxLength);
         builder.Property(s => s.LecturerName).HasMaxLength(SectionRules.LecturerMaxLength);

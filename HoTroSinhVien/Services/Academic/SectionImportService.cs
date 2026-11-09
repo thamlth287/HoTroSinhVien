@@ -221,6 +221,7 @@ public partial class SectionImportService : ISectionImportService
             }
 
             section.Course = courses[p.CourseCode];
+            section.Source = SectionRules.Sources.Admin;   // file của phòng Đào tạo do Admin nhập: lớp thuộc quản lý của Admin
             section.CohortGroup = p.Sheet.Length <= SectionRules.CohortGroupMaxLength ? p.Sheet.ToUpperInvariant() : null;
             if (p.Lecturer is not null)
             {
@@ -463,7 +464,7 @@ public partial class SectionImportService : ISectionImportService
         value is null ? null : SectionRules.Normalize(value) is var v && v.Length > max ? v[..max] : SectionRules.Normalize(value);
 
     /// <summary>Buổi giống nhau (thứ, tiết, phòng, loại) ở các tuần liền nhau -> một buổi. VD tuần 1-4 + tuần 5-8 -> tuần 1-8.</summary>
-    private static void MergeConsecutiveWeeks(List<SectionSession> sessions)
+    internal static void MergeConsecutiveWeeks(List<SectionSession> sessions)
     {
         var ordered = sessions
             .OrderBy(s => s.DayOfWeek).ThenBy(s => s.StartPeriod).ThenBy(s => s.EndPeriod)
@@ -488,7 +489,7 @@ public partial class SectionImportService : ISectionImportService
         sessions.AddRange(merged);
     }
 
-    private static bool Overlaps(SectionSession a, SectionSession b) =>
+    internal static bool Overlaps(SectionSession a, SectionSession b) =>
         a.DayOfWeek == b.DayOfWeek
         && a.StartPeriod <= b.EndPeriod && b.StartPeriod <= a.EndPeriod
         && a.StartWeek <= b.EndWeek && b.StartWeek <= a.EndWeek;

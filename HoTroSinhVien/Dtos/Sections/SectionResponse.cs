@@ -2,6 +2,7 @@ namespace HoTroSinhVien.Dtos.Sections;
 
 /// <param name="SectionCode">Tên lớp học phần.</param>
 /// <param name="Status">PLANNED | CANCELLED.</param>
+/// <param name="Source">ADMIN (Admin nhập) | QLDT (lấy từ QLĐT khi sinh viên đồng bộ).</param>
 public record SectionResponse(
     int Id,
     int SemesterId,
@@ -16,6 +17,7 @@ public record SectionResponse(
     string Status,
     string? CohortGroup,
     string? Note,
+    string Source,
     IReadOnlyList<SessionResponse> Sessions);
 
 /// <param name="DayName">"Thứ 2" ... "Chủ nhật".</param>

@@ -289,7 +289,9 @@ if (requireLogin() && requireAdmin()) {
       box.append(actionButton("Sửa", () => startEdit(s)), actionButton("Xoá", () => remove(s), "danger"));
       actions.append(box);
 
-      const sub = [s.lecturerName, s.capacity ? `${s.capacity} SV` : null].filter(Boolean).join(" · ");
+      // D4.4: lớp tự lấy từ QLĐT khi sinh viên đồng bộ. Admin sửa lớp này thì lớp thành của Admin.
+      const sub = [s.lecturerName, s.capacity ? `${s.capacity} SV` : null, s.source === "QLDT" ? "Lấy từ QLĐT" : null]
+        .filter(Boolean).join(" · ");
       tr.append(stacked(s.courseCode, s.courseName), stacked(s.sectionCode, sub), schedule,
         cell(s.cohortGroup ?? "—"), status, actions);
       return tr;

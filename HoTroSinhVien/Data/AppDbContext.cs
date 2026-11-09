@@ -31,6 +31,7 @@ public class AppDbContext : DbContext
     public DbSet<PlanSection> PlanSections => Set<PlanSection>();
     public DbSet<PlanCustomCourse> PlanCustomCourses => Set<PlanCustomCourse>();
     public DbSet<PlanCustomSession> PlanCustomSessions => Set<PlanCustomSession>();
+    public DbSet<StudentRegistrationCourse> StudentRegistrationCourses => Set<StudentRegistrationCourse>();
     // ===== Nhật ký & thống kê =====
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();

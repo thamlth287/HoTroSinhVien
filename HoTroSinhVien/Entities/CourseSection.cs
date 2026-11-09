@@ -28,6 +28,12 @@ public class CourseSection
 
     public string? Note { get; set; }
 
+    /// <summary>
+    /// ADMIN (Admin nhập tay / từ file) | QLDT (tự lấy từ QLĐT khi sinh viên đồng bộ - D4.4).
+    /// Đồng bộ QLĐT chỉ thêm lớp mới và cập nhật lớp nguồn QLDT; KHÔNG ghi đè lớp do Admin nhập.
+    /// </summary>
+    public string Source { get; set; } = "ADMIN";
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }

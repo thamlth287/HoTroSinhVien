@@ -48,6 +48,11 @@ public class SectionService : ISectionService
             sections = sections.Where(s => s.CourseId == courseId);
         }
 
+        if (query.CourseIds is { Count: > 0 } courseIds)
+        {
+            sections = sections.Where(s => courseIds.Contains(s.CourseId));
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var keyword = query.Search.Trim();
@@ -161,6 +166,7 @@ public class SectionService : ISectionService
 
         var code = SectionRules.Normalize(request.SectionCode);
         var id = section.SectionId;
+        section.Source = SectionRules.Sources.Admin;   // Admin đã tạo/sửa -> đồng bộ QLĐT không ghi đè nữa
         if (await _db.CourseSections.AnyAsync(s => s.SemesterId == request.SemesterId && s.SectionCode == code && s.SectionId != id, cancellationToken))
         {
             throw new ConflictException($"Học kỳ {semester.Name} đã có lớp {code}.");
@@ -247,7 +253,7 @@ public class SectionService : ISectionService
 
     private static SectionResponse ToResponse(CourseSection s, IReadOnlyDictionary<byte, ClassPeriod> periods) =>
         new(s.SectionId, s.SemesterId, s.Semester.Name, s.CourseId, s.Course.Code, s.Course.Name, s.Course.Credits,
-            s.SectionCode, s.LecturerName, s.Capacity, s.Status, s.CohortGroup, s.Note,
+            s.SectionCode, s.LecturerName, s.Capacity, s.Status, s.CohortGroup, s.Note, s.Source,
             s.Sessions
                 .OrderBy(x => x.StartWeek).ThenBy(x => x.DayOfWeek).ThenBy(x => x.StartPeriod)
                 .Select(x => new SessionResponse(

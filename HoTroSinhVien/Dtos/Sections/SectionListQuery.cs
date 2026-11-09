@@ -11,6 +11,10 @@ public class SectionListQuery
     [Range(1, int.MaxValue, ErrorMessage = "courseId không hợp lệ.")]
     public int? CourseId { get; set; }
 
+    /// <summary>D4.3 - Chỉ lớp của các môn này (VD các môn được đăng ký lấy từ QLĐT): ?courseIds=1&amp;courseIds=5.</summary>
+    [MaxLength(30, ErrorMessage = "Tối đa 30 môn trong một lần lọc.")]
+    public List<int>? CourseIds { get; set; }
+
     /// <summary>Tìm theo mã HP, tên môn, tên lớp học phần hoặc giảng viên.</summary>
     [StringLength(100, ErrorMessage = "Từ khoá tìm kiếm tối đa 100 ký tự.")]
     public string? Search { get; set; }

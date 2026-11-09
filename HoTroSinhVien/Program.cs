@@ -1,3 +1,4 @@
+using HoTroSinhVien.Services.Qldt;
 using HoTroSinhVien.Services.Planning;
 using HoTroSinhVien.Services.Grades;
 using HoTroSinhVien.Common;
@@ -139,8 +140,19 @@ builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<ISectionService, SectionService>();
 builder.Services.AddScoped<ISectionImportService, SectionImportService>();
 builder.Services.AddScoped<IPlanService, PlanService>();
+
+// D4.2 - Kết nối QLĐT (mật khẩu QLĐT không lưu; mục "Qldt" trong appsettings là tuỳ chọn)
+builder.Services.Configure<QldtOptions>(builder.Configuration.GetSection(QldtOptions.SectionName));
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
+builder.Services.AddScoped<IQldtService, QldtService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
+
+builder.Services.Configure<QldtOptions>(builder.Configuration.GetSection(QldtOptions.SectionName));
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
+builder.Services.AddScoped<IQldtService, QldtService>();
 
 builder.Services.AddScoped<ICourseImportService, CourseImportService>();
 

@@ -1234,3 +1234,75 @@ details summary {
 .table .row-actions .button-link {
   white-space: nowrap;
 }
+
+/* Môn được đăng ký lấy từ QLĐT (D4.3) */
+.qldt-box {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.qldt-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.qldt-head h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.qldt-head .hint {
+  margin: 2px 0 0;
+}
+
+.qldt-box .plan-edit {
+  background: var(--surface);
+}
+
+.qldt-courses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-2);
+}
+
+.qldt-course {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.qldt-course span {
+  color: var(--ink-soft);
+}
+
+.qldt-course.is-missing {
+  border-left-color: var(--red);
+}
+
+.qldt-course.is-missing span {
+  color: var(--red-dark);
+}
+
+.qldt-course .qldt-registered {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+#find-form {
+  margin-top: var(--space-3);
+}

@@ -152,12 +152,49 @@
 
     <section class="panel" aria-labelledby="find-title" id="find-panel" hidden>
       <h2 id="find-title">Tìm lớp học phần</h2>
+
+      <div class="qldt-box" aria-labelledby="qldt-title">
+        <div class="qldt-head">
+          <div>
+            <h3 id="qldt-title">Môn được đăng ký trên QLĐT</h3>
+            <p class="hint" id="qldt-status" aria-live="polite"></p>
+          </div>
+          <button class="button button-secondary button-small" type="button" id="qldt-open">Lấy môn từ QLĐT</button>
+        </div>
+        <form class="form form-grid plan-edit" id="qldt-form" novalidate hidden aria-labelledby="qldt-title">
+          <p class="hint field-wide">Đăng nhập QLĐT để lấy các môn bạn được đăng ký ở học kỳ QLĐT đang mở. Mật khẩu chỉ dùng cho lần này, hệ thống <strong>không lưu</strong>.</p>
+          <div class="field">
+            <label for="qldt-code">Mã sinh viên</label>
+            <input id="qldt-code" name="studentCode" maxlength="20" autocomplete="username" spellcheck="false" placeholder="VD: CT080248" aria-describedby="qldt-code-error">
+            <p class="field-error" id="qldt-code-error"></p>
+          </div>
+          <div class="field">
+            <label for="qldt-password">Mật khẩu QLĐT</label>
+            <input id="qldt-password" name="password" type="password" maxlength="100" autocomplete="current-password" aria-describedby="qldt-password-error">
+            <p class="field-error" id="qldt-password-error"></p>
+          </div>
+          <div class="actions field-wide">
+            <button class="button button-primary" type="submit" id="qldt-submit">Lấy danh sách</button>
+            <button class="button button-secondary" type="button" id="qldt-cancel">Huỷ</button>
+          </div>
+        </form>
+        <ul class="qldt-courses" id="qldt-courses"></ul>
+      </div>
+
       <form class="toolbar" id="find-form" role="search">
+        <div class="field">
+          <label for="scope">Phạm vi</label>
+          <select id="scope">
+            <option value="qldt">Môn được đăng ký (QLĐT)</option>
+            <option value="cohort">Theo khóa</option>
+            <option value="all">Tất cả lớp</option>
+          </select>
+        </div>
         <div class="field toolbar-grow">
           <label for="search">Tìm theo mã HP, tên môn, tên lớp, giảng viên</label>
           <input id="search" type="search" maxlength="100">
         </div>
-        <div class="field">
+        <div class="field" id="cohort-field">
           <label for="cohort">Khóa</label>
           <input id="cohort" maxlength="20" placeholder="VD: CT8" spellcheck="false">
         </div>

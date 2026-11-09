@@ -391,6 +391,15 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("int")
                         .HasColumnName("semester_id");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("ADMIN")
+                        .HasColumnName("source");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1104,6 +1113,72 @@ namespace HoTroSinhVien.Migrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.StudentRegistrationCourse", b =>
+                {
+                    b.Property<int>("RegistrationCourseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("registration_course_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RegistrationCourseId"));
+
+                    b.Property<int?>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("CourseName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("course_name");
+
+                    b.Property<byte?>("Credits")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("credits");
+
+                    b.Property<string>("QldtValue")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("qldt_value");
+
+                    b.Property<string>("RegisteredSectionCode")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("registered_section_code");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime>("SyncedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("synced_at");
+
+                    b.HasKey("RegistrationCourseId")
+                        .HasName("pk_student_registration_courses");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_student_registration_courses_course_id");
+
+                    b.HasIndex("SemesterId")
+                        .HasDatabaseName("ix_student_registration_courses_semester_id");
+
+                    b.HasIndex("StudentId", "SemesterId", "CourseName")
+                        .IsUnique()
+                        .HasDatabaseName("uq_student_registration_courses_student_id_semester_id_course_name");
+
+                    b.ToTable("student_registration_courses", (string)null);
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.User", b =>
                 {
                     b.Property<string>("UserId")
@@ -1555,6 +1630,35 @@ namespace HoTroSinhVien.Migrations
                         .HasConstraintName("fk_student_profiles_user_id");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.StudentRegistrationCourse", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_student_registration_courses_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_registration_courses_semester_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_registration_courses_student_id");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Semester");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.VerificationCode", b =>

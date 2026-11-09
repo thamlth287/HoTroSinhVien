@@ -34,6 +34,13 @@ public static class SectionRules
         public const string Pattern = "^(?i:PLANNED|CANCELLED)$";
     }
 
+    /// <summary>Nguồn của lớp (D4.4): Admin nhập (tay/file) hay hệ thống tự lấy từ QLĐT khi sinh viên đồng bộ.</summary>
+    public static class Sources
+    {
+        public const string Admin = "ADMIN";
+        public const string Qldt = "QLDT";
+    }
+
     public static class SessionTypes
     {
         public const string Theory = "THEORY";
