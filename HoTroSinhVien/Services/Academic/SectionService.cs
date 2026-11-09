@@ -86,6 +86,24 @@ public class SectionService : ISectionService
         return ToResponse(section, await LoadPeriodsAsync(cancellationToken));
     }
 
+    public async Task<IReadOnlyList<SectionResponse>> GetManyAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var sections = await _db.CourseSections.AsNoTracking()
+            .Where(s => ids.Contains(s.SectionId))
+            .Include(s => s.Course).Include(s => s.Semester).Include(s => s.Sessions)
+            .AsSplitQuery()
+            .OrderBy(s => s.Course.Code).ThenBy(s => s.SectionCode)
+            .ToListAsync(cancellationToken);
+
+        var periods = await LoadPeriodsAsync(cancellationToken);
+        return sections.Select(s => ToResponse(s, periods)).ToList();
+    }
+
     public async Task<SectionResponse> CreateAsync(string actorId, SectionRequest request, CancellationToken cancellationToken = default)
     {
         var section = new CourseSection();
@@ -122,7 +140,7 @@ public class SectionService : ISectionService
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         {
-            // 547: lớp đã nằm trong thời khoá biểu của sinh viên (bước sau)
+            // 547: lớp đã nằm trong phương án thời khoá biểu của sinh viên (plan_sections - D4)
             throw new ConflictException($"Lớp {section.SectionCode} đang được dùng trong thời khoá biểu, không xoá được. Hãy đổi trạng thái sang Huỷ.");
         }
 

@@ -607,6 +607,195 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanCustomCourse", b =>
+                {
+                    b.Property<int>("CustomCourseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("custom_course_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomCourseId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int")
+                        .HasColumnName("plan_id");
+
+                    b.HasKey("CustomCourseId")
+                        .HasName("pk_plan_custom_courses");
+
+                    b.HasIndex("PlanId")
+                        .HasDatabaseName("ix_plan_custom_courses_plan_id");
+
+                    b.ToTable("plan_custom_courses", (string)null);
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanCustomSession", b =>
+                {
+                    b.Property<int>("CustomSessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("custom_session_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CustomSessionId"));
+
+                    b.Property<int>("CustomCourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("custom_course_id");
+
+                    b.Property<byte>("DayOfWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<byte>("EndPeriod")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("end_period");
+
+                    b.Property<byte>("EndWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("end_week");
+
+                    b.Property<string>("Room")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("room");
+
+                    b.Property<byte>("StartPeriod")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("start_period");
+
+                    b.Property<byte>("StartWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("start_week");
+
+                    b.HasKey("CustomSessionId")
+                        .HasName("pk_plan_custom_sessions");
+
+                    b.HasIndex("CustomCourseId")
+                        .HasDatabaseName("ix_plan_custom_sessions_custom_course_id");
+
+                    b.HasIndex("EndPeriod")
+                        .HasDatabaseName("ix_plan_custom_sessions_end_period");
+
+                    b.HasIndex("StartPeriod")
+                        .HasDatabaseName("ix_plan_custom_sessions_start_period");
+
+                    b.ToTable("plan_custom_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_plan_custom_sessions_day", "day_of_week BETWEEN 2 AND 8");
+
+                            t.HasCheckConstraint("chk_plan_custom_sessions_period", "end_period >= start_period");
+
+                            t.HasCheckConstraint("chk_plan_custom_sessions_week", "start_week >= 1 AND end_week >= start_week AND end_week <= 30");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanSection", b =>
+                {
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int")
+                        .HasColumnName("plan_id");
+
+                    b.Property<int>("SectionId")
+                        .HasColumnType("int")
+                        .HasColumnName("section_id");
+
+                    b.Property<DateTime>("AddedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("added_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("PlanId", "SectionId")
+                        .HasName("pk_plan_sections");
+
+                    b.HasIndex("SectionId")
+                        .HasDatabaseName("ix_plan_sections_section_id");
+
+                    b.ToTable("plan_sections", (string)null);
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SchedulePlan", b =>
+                {
+                    b.Property<int>("PlanId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("plan_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PlanId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_primary");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("PlanId")
+                        .HasName("pk_schedule_plans");
+
+                    b.HasIndex("SemesterId")
+                        .HasDatabaseName("ix_schedule_plans_semester_id");
+
+                    b.HasIndex("StudentId", "SemesterId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_schedule_plans_student_id_semester_id")
+                        .HasFilter("is_primary = 1");
+
+                    b.HasIndex("StudentId", "SemesterId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("uq_schedule_plans_student_id_semester_id_name");
+
+                    b.ToTable("schedule_plans", (string)null);
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.SectionSession", b =>
                 {
                     b.Property<int>("SessionId")
@@ -1221,6 +1410,86 @@ namespace HoTroSinhVien.Migrations
                         .HasConstraintName("fk_login_histories_user_id");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanCustomCourse", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.SchedulePlan", "Plan")
+                        .WithMany("CustomCourses")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_custom_courses_plan_id");
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanCustomSession", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.PlanCustomCourse", "CustomCourse")
+                        .WithMany("Sessions")
+                        .HasForeignKey("CustomCourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_custom_sessions_custom_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.ClassPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("EndPeriod")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_custom_sessions_end_period");
+
+                    b.HasOne("HoTroSinhVien.Entities.ClassPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("StartPeriod")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_custom_sessions_start_period");
+
+                    b.Navigation("CustomCourse");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanSection", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.SchedulePlan", "Plan")
+                        .WithMany("Sections")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_sections_plan_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.CourseSection", "Section")
+                        .WithMany()
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_plan_sections_section_id");
+
+                    b.Navigation("Plan");
+
+                    b.Navigation("Section");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SchedulePlan", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_schedule_plans_semester_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_schedule_plans_student_id");
+
+                    b.Navigation("Semester");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.SectionSession", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.ClassPeriod", null)
@@ -1312,6 +1581,18 @@ namespace HoTroSinhVien.Migrations
             modelBuilder.Entity("HoTroSinhVien.Entities.CourseSection", b =>
                 {
                     b.Navigation("Sessions");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.PlanCustomCourse", b =>
+                {
+                    b.Navigation("Sessions");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SchedulePlan", b =>
+                {
+                    b.Navigation("CustomCourses");
+
+                    b.Navigation("Sections");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.User", b =>

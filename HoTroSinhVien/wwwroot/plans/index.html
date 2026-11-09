@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Lập lịch học - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main app-main-wide">
+    <div>
+      <h1>Lập lịch học</h1>
+      <p class="lead">Thử ghép các lớp học phần thành thời khoá biểu trước khi đăng ký. Tạo nhiều phương án để so sánh, hệ thống báo chỗ trùng lịch.</p>
+    </div>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="plans-title">
+      <h2 id="plans-title">Phương án</h2>
+      <div class="toolbar">
+        <div class="field">
+          <label for="semester">Học kỳ</label>
+          <select id="semester"></select>
+        </div>
+        <form class="plan-new" id="new-plan-form" novalidate>
+          <div class="field toolbar-grow">
+            <label for="new-plan-name">Phương án mới</label>
+            <input id="new-plan-name" name="name" maxlength="100" placeholder="VD: Phương án A - học buổi sáng" aria-describedby="new-plan-name-error">
+            <p class="field-error" id="new-plan-name-error"></p>
+          </div>
+          <button class="button button-primary" type="submit" id="new-plan-submit">Tạo phương án</button>
+        </form>
+      </div>
+      <p class="lead" id="plans-empty" hidden>Học kỳ này bạn chưa có phương án nào. Đặt tên rồi bấm "Tạo phương án" để bắt đầu.</p>
+      <div class="plan-tabs" id="plan-tabs" role="group" aria-label="Chọn phương án"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="plan-name" id="plan-panel" hidden>
+      <div class="plan-head">
+        <div>
+          <h2 id="plan-name"></h2>
+          <p class="lead" id="plan-summary" aria-live="polite"></p>
+          <p class="lead" id="plan-note" hidden></p>
+        </div>
+        <div class="actions">
+          <button class="button button-secondary" type="button" id="set-primary">Đặt làm phương án chính</button>
+          <button class="button button-secondary" type="button" id="rename">Đổi tên</button>
+          <button class="button button-secondary" type="button" id="copy">Sao chép</button>
+          <button class="button button-link danger" type="button" id="delete">Xoá</button>
+        </div>
+      </div>
+
+      <form class="form form-grid plan-edit" id="edit-form" novalidate hidden>
+        <div class="field">
+          <label for="edit-name" id="edit-name-label">Tên phương án</label>
+          <input id="edit-name" name="name" maxlength="100" required aria-describedby="edit-name-error">
+          <p class="field-error" id="edit-name-error"></p>
+        </div>
+        <div class="field" id="edit-note-field">
+          <label for="edit-note">Ghi chú</label>
+          <input id="edit-note" name="note" maxlength="255" aria-describedby="edit-note-error">
+          <p class="field-error" id="edit-note-error"></p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="edit-submit">Lưu</button>
+          <button class="button button-secondary" type="button" id="edit-cancel">Huỷ</button>
+        </div>
+      </form>
+
+      <div class="alert alert-error" id="conflicts-box" role="alert" hidden>
+        <strong id="conflicts-title"></strong>
+        <ul class="conflict-list" id="conflicts"></ul>
+      </div>
+
+      <div class="toolbar tt-toolbar">
+        <div class="field">
+          <label for="week">Xem tuần</label>
+          <select id="week"></select>
+        </div>
+        <p class="hint tt-legend"><span class="tt-swatch" aria-hidden="true"></span> Viền đỏ: trùng lịch <span class="tt-swatch tt-swatch-custom" aria-hidden="true"></span> Viền nét đứt: môn cá nhân</p>
+      </div>
+      <div class="tt-wrap">
+        <div class="tt-grid" id="timetable" role="img" aria-labelledby="tt-caption"></div>
+      </div>
+      <p class="visually-hidden" id="tt-caption">Thời khoá biểu theo tuần. Danh sách lớp đầy đủ ở bảng bên dưới.</p>
+
+      <div class="plan-items-head">
+        <h3>Lớp đã chọn và môn cá nhân</h3>
+        <button class="button button-secondary button-small" type="button" id="add-custom">+ Thêm môn cá nhân</button>
+      </div>
+
+      <form class="form form-grid plan-edit" id="custom-form" novalidate hidden aria-labelledby="custom-form-title">
+        <h4 class="field-wide" id="custom-form-title">Thêm môn cá nhân</h4>
+        <p class="hint field-wide">Việc riêng muốn xem cùng thời khoá biểu: học thêm ở trung tâm, câu lạc bộ, làm thêm... Không tính tín chỉ.</p>
+        <div class="field">
+          <label for="custom-name">Tên môn</label>
+          <input id="custom-name" name="name" maxlength="150" required placeholder="VD: Tiếng Anh ở trung tâm" aria-describedby="custom-name-error">
+          <p class="field-error" id="custom-name-error"></p>
+        </div>
+        <div class="field">
+          <label for="custom-note">Ghi chú</label>
+          <input id="custom-note" name="note" maxlength="255" aria-describedby="custom-note-error">
+          <p class="field-error" id="custom-note-error"></p>
+        </div>
+        <fieldset class="field-wide sessions">
+          <legend>Buổi hằng tuần</legend>
+          <p class="hint" id="custom-weeks-hint"></p>
+          <div id="custom-sessions" class="session-rows"></div>
+          <button class="button button-secondary" type="button" id="custom-add-session">+ Thêm buổi</button>
+        </fieldset>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="custom-submit">Thêm vào phương án</button>
+          <button class="button button-secondary" type="button" id="custom-cancel">Huỷ</button>
+        </div>
+      </form>
+
+      <p class="lead" id="chosen-empty">Chưa có gì. Tìm lớp ở khung bên dưới rồi bấm "Thêm", hoặc thêm môn cá nhân.</p>
+      <div class="table-wrap">
+        <table class="table" id="chosen-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Môn</th>
+              <th scope="col">Lớp học phần</th>
+              <th scope="col">Lịch học</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="chosen-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="find-title" id="find-panel" hidden>
+      <h2 id="find-title">Tìm lớp học phần</h2>
+      <form class="toolbar" id="find-form" role="search">
+        <div class="field toolbar-grow">
+          <label for="search">Tìm theo mã HP, tên môn, tên lớp, giảng viên</label>
+          <input id="search" type="search" maxlength="100">
+        </div>
+        <div class="field">
+          <label for="cohort">Khóa</label>
+          <input id="cohort" maxlength="20" placeholder="VD: CT8" spellcheck="false">
+        </div>
+      </form>
+      <p class="lead" id="find-summary" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="table" id="find-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Môn</th>
+              <th scope="col">Lớp học phần</th>
+              <th scope="col">Lịch học</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="find-rows"></tbody>
+        </table>
+      </div>
+      <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+        <button class="button button-secondary" type="button" id="prev">Trang trước</button>
+        <span id="page-info"></span>
+        <button class="button button-secondary" type="button" id="next">Trang sau</button>
+      </nav>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/plans.js"></script>
+</body>
+</html>

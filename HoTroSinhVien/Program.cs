@@ -1,3 +1,4 @@
+using HoTroSinhVien.Services.Planning;
 using HoTroSinhVien.Services.Grades;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
@@ -137,6 +138,7 @@ builder.Services.AddScoped<ISemesterService, SemesterService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<ISectionService, SectionService>();
 builder.Services.AddScoped<ISectionImportService, SectionImportService>();
+builder.Services.AddScoped<IPlanService, PlanService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
 

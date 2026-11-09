@@ -12,6 +12,9 @@ public interface ISectionService
 
     Task<SectionResponse> GetAsync(int id, CancellationToken cancellationToken = default);
 
+    /// <summary>D4 - Nhiều lớp theo danh sách mã (kèm buổi học), giữ thứ tự theo mã môn rồi tên lớp.</summary>
+    Task<IReadOnlyList<SectionResponse>> GetManyAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken = default);
+
     Task<SectionResponse> CreateAsync(string actorId, SectionRequest request, CancellationToken cancellationToken = default);
 
     Task<SectionResponse> UpdateAsync(string actorId, int id, SectionRequest request, CancellationToken cancellationToken = default);
