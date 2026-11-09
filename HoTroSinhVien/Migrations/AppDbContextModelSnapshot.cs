@@ -161,6 +161,129 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.ClassPeriod", b =>
+                {
+                    b.Property<byte>("PeriodNo")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("period_no");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("end_time");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("start_time");
+
+                    b.HasKey("PeriodNo")
+                        .HasName("pk_class_periods");
+
+                    b.ToTable("class_periods", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_class_periods_no", "period_no BETWEEN 1 AND 16");
+
+                            t.HasCheckConstraint("chk_class_periods_time", "end_time > start_time");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            PeriodNo = (byte)1,
+                            EndTime = new TimeOnly(7, 50, 0),
+                            StartTime = new TimeOnly(7, 0, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)2,
+                            EndTime = new TimeOnly(8, 45, 0),
+                            StartTime = new TimeOnly(7, 55, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)3,
+                            EndTime = new TimeOnly(9, 40, 0),
+                            StartTime = new TimeOnly(8, 50, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)4,
+                            EndTime = new TimeOnly(10, 40, 0),
+                            StartTime = new TimeOnly(9, 50, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)5,
+                            EndTime = new TimeOnly(11, 35, 0),
+                            StartTime = new TimeOnly(10, 45, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)6,
+                            EndTime = new TimeOnly(12, 30, 0),
+                            StartTime = new TimeOnly(11, 40, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)7,
+                            EndTime = new TimeOnly(13, 35, 0),
+                            StartTime = new TimeOnly(12, 45, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)8,
+                            EndTime = new TimeOnly(14, 30, 0),
+                            StartTime = new TimeOnly(13, 40, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)9,
+                            EndTime = new TimeOnly(15, 25, 0),
+                            StartTime = new TimeOnly(14, 35, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)10,
+                            EndTime = new TimeOnly(16, 25, 0),
+                            StartTime = new TimeOnly(15, 35, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)11,
+                            EndTime = new TimeOnly(17, 20, 0),
+                            StartTime = new TimeOnly(16, 30, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)12,
+                            EndTime = new TimeOnly(18, 15, 0),
+                            StartTime = new TimeOnly(17, 25, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)13,
+                            EndTime = new TimeOnly(19, 20, 0),
+                            StartTime = new TimeOnly(18, 30, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)14,
+                            EndTime = new TimeOnly(20, 15, 0),
+                            StartTime = new TimeOnly(19, 25, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)15,
+                            EndTime = new TimeOnly(21, 10, 0),
+                            StartTime = new TimeOnly(20, 20, 0)
+                        },
+                        new
+                        {
+                            PeriodNo = (byte)16,
+                            EndTime = new TimeOnly(22, 5, 0),
+                            StartTime = new TimeOnly(21, 15, 0)
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.Course", b =>
                 {
                     b.Property<int>("CourseId")
@@ -217,6 +340,93 @@ namespace HoTroSinhVien.Migrations
                             t.HasCheckConstraint("chk_courses_code_upper", "code COLLATE Latin1_General_BIN2 = UPPER(code) COLLATE Latin1_General_BIN2");
 
                             t.HasCheckConstraint("chk_courses_credits", "credits IS NULL OR credits BETWEEN 1 AND 15");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.CourseSection", b =>
+                {
+                    b.Property<int>("SectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("section_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SectionId"));
+
+                    b.Property<short?>("Capacity")
+                        .HasColumnType("smallint")
+                        .HasColumnName("capacity");
+
+                    b.Property<string>("CohortGroup")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("cohort_group");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("LecturerName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("lecturer_name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("SectionCode")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("section_code");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("PLANNED")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("SectionId")
+                        .HasName("pk_course_sections");
+
+                    b.HasIndex("LecturerName")
+                        .HasDatabaseName("ix_course_sections_lecturer_name");
+
+                    b.HasIndex("CourseId", "SemesterId")
+                        .HasDatabaseName("ix_course_sections_course_id_semester_id");
+
+                    b.HasIndex("SemesterId", "CohortGroup")
+                        .HasDatabaseName("ix_course_sections_semester_id_cohort_group");
+
+                    b.HasIndex("SemesterId", "SectionCode")
+                        .IsUnique()
+                        .HasDatabaseName("uq_course_sections_semester_id_section_code");
+
+                    b.ToTable("course_sections", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_course_sections_capacity", "capacity IS NULL OR capacity BETWEEN 1 AND 1000");
+
+                            t.HasCheckConstraint("chk_course_sections_status", "status IN ('PLANNED','CANCELLED')");
                         });
                 });
 
@@ -394,6 +604,80 @@ namespace HoTroSinhVien.Migrations
                     b.ToTable("login_histories", null, t =>
                         {
                             t.HasCheckConstraint("chk_login_histories_reason", "(is_success = 1 AND failure_reason IS NULL) OR (is_success = 0 AND failure_reason IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SectionSession", b =>
+                {
+                    b.Property<int>("SessionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("session_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionId"));
+
+                    b.Property<byte>("DayOfWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<byte>("EndPeriod")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("end_period");
+
+                    b.Property<byte>("EndWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("end_week");
+
+                    b.Property<string>("Room")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("room");
+
+                    b.Property<int>("SectionId")
+                        .HasColumnType("int")
+                        .HasColumnName("section_id");
+
+                    b.Property<string>("SessionType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("THEORY")
+                        .HasColumnName("session_type");
+
+                    b.Property<byte>("StartPeriod")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("start_period");
+
+                    b.Property<byte>("StartWeek")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("start_week");
+
+                    b.HasKey("SessionId")
+                        .HasName("pk_section_sessions");
+
+                    b.HasIndex("EndPeriod")
+                        .HasDatabaseName("ix_section_sessions_end_period");
+
+                    b.HasIndex("SectionId")
+                        .HasDatabaseName("ix_section_sessions_section_id");
+
+                    b.HasIndex("StartPeriod")
+                        .HasDatabaseName("ix_section_sessions_start_period");
+
+                    b.HasIndex("DayOfWeek", "StartPeriod", "EndPeriod")
+                        .HasDatabaseName("ix_section_sessions_day_of_week_start_period_end_period");
+
+                    b.ToTable("section_sessions", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_section_sessions_day", "day_of_week BETWEEN 2 AND 8");
+
+                            t.HasCheckConstraint("chk_section_sessions_period", "end_period >= start_period");
+
+                            t.HasCheckConstraint("chk_section_sessions_type", "session_type IN ('THEORY','PRACTICE')");
+
+                            t.HasCheckConstraint("chk_section_sessions_week", "start_week >= 1 AND end_week >= start_week AND end_week <= 30");
                         });
                 });
 
@@ -907,6 +1191,27 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.CourseSection", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_course_sections_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_course_sections_semester_id");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Semester");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.LoginHistory", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.User", null)
@@ -914,6 +1219,32 @@ namespace HoTroSinhVien.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_login_histories_user_id");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SectionSession", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.ClassPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("EndPeriod")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_section_sessions_end_period");
+
+                    b.HasOne("HoTroSinhVien.Entities.CourseSection", "Section")
+                        .WithMany("Sessions")
+                        .HasForeignKey("SectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_section_sessions_section_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.ClassPeriod", null)
+                        .WithMany()
+                        .HasForeignKey("StartPeriod")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_section_sessions_start_period");
+
+                    b.Navigation("Section");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentCourse", b =>
@@ -976,6 +1307,11 @@ namespace HoTroSinhVien.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_visitor_presences_user_id");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.CourseSection", b =>
+                {
+                    b.Navigation("Sessions");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.User", b =>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Lớp học phần - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Lớp học phần</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="import-title">
+      <h2 id="import-title">Nhập từ file lịch học toàn khóa</h2>
+      <p class="lead">Tải lên file Excel phòng Đào tạo công bố (VD <em>TKB-ACD-K1-26.27.xls</em>, mỗi sheet một nhóm khóa). Học kỳ lấy từ dòng tiêu đề của file và phải có sẵn ở trang Học kỳ. Lớp đã có sẽ được cập nhật lịch, môn chưa có sẽ được thêm vào danh mục; không lớp nào bị xoá.</p>
+      <form class="toolbar" id="import-form" novalidate>
+        <div class="field toolbar-grow">
+          <label for="import-file">File Excel (.xls, .xlsx, tối đa 2 MB)</label>
+          <input id="import-file" type="file" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        </div>
+        <button class="button button-secondary" type="submit" id="import-check">Kiểm tra file</button>
+      </form>
+      <div class="alert" id="import-alert"></div>
+      <div id="import-result" hidden>
+        <p class="import-summary" id="import-summary" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Sheet (nhóm khóa)</th>
+                <th scope="col" class="num">Số lớp</th>
+                <th scope="col" class="num">Số buổi</th>
+              </tr>
+            </thead>
+            <tbody id="import-sheets"></tbody>
+          </table>
+        </div>
+        <div id="import-errors-box" hidden>
+          <h3>Lỗi cần sửa trong file</h3>
+          <div class="table-wrap table-scroll">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Sheet</th>
+                  <th scope="col" class="num">Dòng</th>
+                  <th scope="col">Lỗi</th>
+                </tr>
+              </thead>
+              <tbody id="import-errors"></tbody>
+            </table>
+          </div>
+        </div>
+        <ul class="import-notes" id="import-warnings"></ul>
+        <details id="import-courses-box" hidden>
+          <summary id="import-courses-title"></summary>
+          <ul class="import-notes" id="import-courses"></ul>
+        </details>
+        <div class="actions">
+          <button class="button button-primary" type="button" id="import-save" hidden>Lưu vào hệ thống</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Thêm lớp học phần</h2>
+      <form class="form form-grid" id="section-form" novalidate>
+        <div class="field">
+          <label for="semesterId">Học kỳ</label>
+          <select id="semesterId" name="semesterId" required aria-describedby="semesterId-error"></select>
+          <p class="field-error" id="semesterId-error"></p>
+        </div>
+        <div class="field">
+          <label for="courseCode">Mã học phần</label>
+          <input id="courseCode" name="courseCode" list="course-options" required maxlength="20" placeholder="VD: ATCBMM1" spellcheck="false" autocomplete="off" aria-describedby="courseCode-hint courseCode-error">
+          <datalist id="course-options"></datalist>
+          <p class="hint" id="courseCode-hint">Gõ mã hoặc tên để chọn môn trong danh mục.</p>
+          <p class="field-error" id="courseCode-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="sectionCode">Tên lớp học phần</label>
+          <input id="sectionCode" name="sectionCode" required maxlength="150" placeholder="VD: Cơ sở lý thuyết mật mã-1-26 (A21C902)" aria-describedby="sectionCode-hint sectionCode-error">
+          <p class="hint" id="sectionCode-hint">Ghi đúng như cột "Lớp học phần" trên lịch học của trường.</p>
+          <p class="field-error" id="sectionCode-error"></p>
+        </div>
+        <div class="field">
+          <label for="lecturerName">Giảng viên</label>
+          <input id="lecturerName" name="lecturerName" maxlength="100" aria-describedby="lecturerName-error">
+          <p class="field-error" id="lecturerName-error"></p>
+        </div>
+        <div class="field">
+          <label for="cohortGroup">Nhóm khóa</label>
+          <input id="cohortGroup" name="cohortGroup" maxlength="50" placeholder="VD: AT21-CT9-DT8" spellcheck="false" aria-describedby="cohortGroup-hint cohortGroup-error">
+          <p class="hint" id="cohortGroup-hint">Tên sheet trong file lịch toàn khóa. Để trống nếu lớp chung.</p>
+          <p class="field-error" id="cohortGroup-error"></p>
+        </div>
+        <div class="field">
+          <label for="capacity">Sĩ số tối đa</label>
+          <input id="capacity" name="capacity" type="number" min="1" max="1000" step="1" inputmode="numeric" aria-describedby="capacity-error">
+          <p class="field-error" id="capacity-error"></p>
+        </div>
+        <div class="field">
+          <label for="status">Trạng thái</label>
+          <select id="status" name="status">
+            <option value="PLANNED">Dự kiến mở</option>
+            <option value="CANCELLED">Huỷ</option>
+          </select>
+        </div>
+        <div class="field field-wide">
+          <label for="note">Ghi chú</label>
+          <input id="note" name="note" maxlength="255" aria-describedby="note-error">
+          <p class="field-error" id="note-error"></p>
+        </div>
+
+        <fieldset class="field-wide sessions">
+          <legend>Buổi học hằng tuần</legend>
+          <p class="hint" id="weeks-hint"></p>
+          <div id="session-rows" class="session-rows"></div>
+          <button class="button button-secondary" type="button" id="add-session">+ Thêm buổi</button>
+        </fieldset>
+
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="submit">Thêm lớp học phần</button>
+          <button class="button button-secondary" type="button" id="cancel-edit" hidden>Huỷ sửa</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Danh sách lớp học phần</h2>
+      <form class="toolbar" id="filter-form" role="search">
+        <div class="field">
+          <label for="filter-semester">Học kỳ</label>
+          <select id="filter-semester"></select>
+        </div>
+        <div class="field toolbar-grow">
+          <label for="search">Tìm theo mã HP, tên môn, tên lớp, giảng viên</label>
+          <input id="search" type="search" maxlength="100">
+        </div>
+        <div class="field">
+          <label for="filter-cohort">Khóa</label>
+          <input id="filter-cohort" maxlength="20" placeholder="VD: CT8" spellcheck="false">
+        </div>
+      </form>
+      <p class="lead" id="summary" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="table" id="section-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Môn</th>
+              <th scope="col">Lớp học phần</th>
+              <th scope="col">Lịch học</th>
+              <th scope="col">Khóa</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="section-rows"></tbody>
+        </table>
+      </div>
+      <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+        <button class="button button-secondary" type="button" id="prev">Trang trước</button>
+        <span id="page-info"></span>
+        <button class="button button-secondary" type="button" id="next">Trang sau</button>
+      </nav>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-sections.js"></script>
+</body>
+</html>

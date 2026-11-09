@@ -24,6 +24,9 @@ public class AppDbContext : DbContext
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<GradeConversion> GradeConversions => Set<GradeConversion>();
     public DbSet<StudentCourse> StudentCourses => Set<StudentCourse>();
+    public DbSet<ClassPeriod> ClassPeriods => Set<ClassPeriod>();
+    public DbSet<CourseSection> CourseSections => Set<CourseSection>();
+    public DbSet<SectionSession> SectionSessions => Set<SectionSession>();
     // ===== Nhật ký & thống kê =====
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();

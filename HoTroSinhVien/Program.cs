@@ -135,6 +135,8 @@ builder.Services.AddScoped<IStatsService, StatsService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<ISemesterService, SemesterService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<ISectionService, SectionService>();
+builder.Services.AddScoped<ISectionImportService, SectionImportService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
 

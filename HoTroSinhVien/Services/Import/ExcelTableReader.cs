@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using ExcelDataReader;
 using HoTroSinhVien.Exceptions;
@@ -22,6 +22,19 @@ public static class ExcelTableReader
     /// </summary>
     public static async Task<List<string?[]>> ReadFirstSheetAsync(IFormFile? file, int maxRows, CancellationToken cancellationToken)
     {
+        var sheets = await ReadSheetsAsync(file, maxRows, firstOnly: true, cancellationToken);
+        return sheets.Count > 0 ? sheets[0].Rows : new List<string?[]>();
+    }
+
+    /// <summary>
+    /// Đọc MỌI sheet (VD lịch học toàn khóa: mỗi sheet một nhóm khóa).
+    /// <paramref name="maxRows"/> áp dụng cho từng sheet.
+    /// </summary>
+    public static Task<List<ExcelSheet>> ReadAllSheetsAsync(IFormFile? file, int maxRows, CancellationToken cancellationToken) =>
+        ReadSheetsAsync(file, maxRows, firstOnly: false, cancellationToken);
+
+    private static async Task<List<ExcelSheet>> ReadSheetsAsync(IFormFile? file, int maxRows, bool firstOnly, CancellationToken cancellationToken)
+    {
         if (file is null || file.Length == 0)
         {
             throw new BusinessRuleException("Vui lòng chọn file Excel (.xlsx hoặc .xls).");
@@ -43,24 +56,31 @@ public static class ExcelTableReader
         await file.CopyToAsync(buffer, cancellationToken);
         buffer.Position = 0;
 
-        var rows = new List<string?[]>();
+        var sheets = new List<ExcelSheet>();
         try
         {
             using var reader = ExcelReaderFactory.CreateReader(buffer);
-            while (reader.Read())
+            do
             {
-                if (rows.Count >= maxRows)
+                var rows = new List<string?[]>();
+                while (reader.Read())
                 {
-                    throw new BusinessRuleException($"File có quá nhiều dòng, tối đa {maxRows} dòng mỗi lần nhập.");
+                    if (rows.Count >= maxRows)
+                    {
+                        throw new BusinessRuleException($"Sheet \"{reader.Name}\" có quá nhiều dòng, tối đa {maxRows} dòng.");
+                    }
+
+                    var cells = new string?[reader.FieldCount];
+                    for (var i = 0; i < reader.FieldCount; i++)
+                    {
+                        cells[i] = CellToString(reader.GetValue(i));
+                    }
+                    rows.Add(cells);
                 }
 
-                var cells = new string?[reader.FieldCount];
-                for (var i = 0; i < reader.FieldCount; i++)
-                {
-                    cells[i] = CellToString(reader.GetValue(i));
-                }
-                rows.Add(cells);
+                sheets.Add(new ExcelSheet(reader.Name, rows));
             }
+            while (!firstOnly && reader.NextResult());
         }
         catch (AppException)
         {
@@ -72,7 +92,7 @@ public static class ExcelTableReader
             throw new BusinessRuleException("Không đọc được file. Hãy mở bằng Excel rồi lưu lại dạng .xlsx và thử lại.");
         }
 
-        return rows;
+        return sheets;
     }
 
     /// <summary>Số 3.0 -> "3", ngày -> "yyyy-MM-dd", chữ -> bỏ khoảng trắng hai đầu.</summary>
@@ -86,7 +106,9 @@ public static class ExcelTableReader
             bool b => b ? "TRUE" : "FALSE",
             _ => Convert.ToString(value, CultureInfo.InvariantCulture)
         };
-        text = text?.Trim();
+        // Chuẩn hoá chữ tiếng Việt về dạng dựng sẵn (NFC): file của trường có ô lưu kiểu tách dấu,
+        // nếu không chuẩn hoá thì "Hệ" (tách dấu) và "Hệ" (dựng sẵn) bị coi là khác nhau.
+        text = text?.Normalize(NormalizationForm.FormC).Trim();
         return string.IsNullOrEmpty(text) ? null : text;
     }
 
@@ -113,3 +135,6 @@ public static class ExcelTableReader
         return builder.ToString();
     }
 }
+
+/// <summary>Một sheet đã đọc: tên sheet + các dòng ô.</summary>
+public record ExcelSheet(string Name, List<string?[]> Rows);
