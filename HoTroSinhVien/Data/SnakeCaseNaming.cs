@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Data;
@@ -42,6 +42,14 @@ public static class SnakeCaseNaming
 
             foreach (var index in entity.GetIndexes())
             {
+                // Index được đặt tên riêng (HasIndex(..., "ten")) giữ nguyên tên đó:
+                // cần khi có 2 index trên CÙNG cột nhưng khác điều kiện lọc (VD schedule_plans - D4.5).
+                if (index.Name is not null)
+                {
+                    index.SetDatabaseName(index.Name);
+                    continue;
+                }
+
                 var columns = string.Join("_", index.Properties.Select(p => p.GetColumnName()));
                 index.SetDatabaseName(index.IsUnique ? $"uq_{tableName}_{columns}" : $"ix_{tableName}_{columns}");
             }

@@ -17,13 +17,16 @@ public record PlanSummaryResponse(
     int CustomCourseCount,
     int TotalCredits,
     int ConflictCount,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string Source,
+    DateTime? SyncedAt);
 
 /// <summary>Chi tiết phương án: lớp đã chọn, môn cá nhân, các chỗ trùng lịch.</summary>
 /// <param name="SemesterStartDate">Ngày bắt đầu học kỳ (thứ Hai tuần 1) - để giao diện tính ngày của từng tuần.</param>
 /// <param name="Weeks">Số tuần của học kỳ.</param>
 /// <param name="CurrentWeek">Tuần hiện tại nếu học kỳ đang diễn ra, ngược lại null.</param>
 /// <param name="Conflicts">Trùng lịch chỉ là CẢNH BÁO, phương án vẫn được lưu.</param>
+/// <param name="Source">MANUAL | QLDT (tạo từ lớp đã đăng ký trên QLĐT, không thêm/bỏ lớp được).</param>
 public record PlanDetailResponse(
     int Id,
     int SemesterId,
@@ -39,7 +42,9 @@ public record PlanDetailResponse(
     IReadOnlyList<SectionResponse> Sections,
     IReadOnlyList<CustomCourseResponse> CustomCourses,
     IReadOnlyList<PlanConflictResponse> Conflicts,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string Source,
+    DateTime? SyncedAt);
 
 /// <summary>Môn cá nhân (D4b).</summary>
 public record CustomCourseResponse(

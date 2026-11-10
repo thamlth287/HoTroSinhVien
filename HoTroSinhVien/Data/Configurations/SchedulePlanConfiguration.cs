@@ -33,12 +33,21 @@ public class SchedulePlanConfiguration : IEntityTypeConfiguration<SchedulePlan>
         // Tên phương án không trùng trong một học kỳ của một SV
         builder.HasIndex(p => new { p.StudentId, p.SemesterId, p.Name }).IsUnique();
 
-        // Tối đa MỘT phương án chính / SV / học kỳ (filtered unique index)
-        builder.HasIndex(p => new { p.StudentId, p.SemesterId })
+        // Tối đa MỘT phương án chính / SV / học kỳ (filtered unique index).
+        // Đặt tên riêng vì cùng cột với index phương án QLĐT bên dưới (không đặt tên thì EF gộp làm một).
+        builder.HasIndex(p => new { p.StudentId, p.SemesterId }, "ux_schedule_plans_primary")
             .IsUnique()
-            .HasFilter("is_primary = 1")
-            .HasDatabaseName("ux_schedule_plans_primary");
+            .HasFilter("is_primary = 1");
 
         builder.HasIndex(p => p.SemesterId);
+
+        // D4.5 - Phương án đã có đều do SV tự lập -> mặc định MANUAL
+        builder.Property(p => p.Source).HasMaxLength(10).IsUnicode(false).HasDefaultValue(PlanRules.Sources.Manual);
+        builder.Property(p => p.SyncedAt).HasColumnType("datetime2(0)");
+
+        // Tối đa MỘT phương án QLĐT / SV / học kỳ
+        builder.HasIndex(p => new { p.StudentId, p.SemesterId }, "ux_schedule_plans_qldt")
+            .IsUnique()
+            .HasFilter("source = 'QLDT'");
     }
 }

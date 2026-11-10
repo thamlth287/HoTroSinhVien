@@ -774,12 +774,25 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("int")
                         .HasColumnName("semester_id");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("MANUAL")
+                        .HasColumnName("source");
+
                     b.Property<string>("StudentId")
                         .IsRequired()
                         .HasMaxLength(50)
                         .IsUnicode(false)
                         .HasColumnType("varchar(50)")
                         .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("SyncedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("synced_at");
 
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -793,14 +806,19 @@ namespace HoTroSinhVien.Migrations
                     b.HasIndex("SemesterId")
                         .HasDatabaseName("ix_schedule_plans_semester_id");
 
-                    b.HasIndex("StudentId", "SemesterId")
-                        .IsUnique()
-                        .HasDatabaseName("uq_schedule_plans_student_id_semester_id")
-                        .HasFilter("is_primary = 1");
-
                     b.HasIndex("StudentId", "SemesterId", "Name")
                         .IsUnique()
                         .HasDatabaseName("uq_schedule_plans_student_id_semester_id_name");
+
+                    b.HasIndex(new[] { "StudentId", "SemesterId" }, "ux_schedule_plans_primary")
+                        .IsUnique()
+                        .HasDatabaseName("ux_schedule_plans_primary")
+                        .HasFilter("is_primary = 1");
+
+                    b.HasIndex(new[] { "StudentId", "SemesterId" }, "ux_schedule_plans_qldt")
+                        .IsUnique()
+                        .HasDatabaseName("ux_schedule_plans_qldt")
+                        .HasFilter("source = 'QLDT'");
 
                     b.ToTable("schedule_plans", (string)null);
                 });

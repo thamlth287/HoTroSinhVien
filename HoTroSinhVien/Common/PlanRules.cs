@@ -21,6 +21,16 @@ public static class PlanRules
     /// <summary>Một môn cá nhân tối đa 10 buổi/tuần khác nhau.</summary>
     public const int MaxCustomSessions = 10;
 
+    /// <summary>Nguồn phương án (D4.5): sinh viên tự lập, hay hệ thống tạo từ các lớp ĐÃ đăng ký trên QLĐT.</summary>
+    public static class Sources
+    {
+        public const string Manual = "MANUAL";
+        public const string Qldt = "QLDT";
+    }
+
+    /// <summary>Tên phương án tạo từ QLĐT.</summary>
+    public const string QldtPlanName = "Đã đăng ký trên QLĐT";
+
     public static class ItemKinds
     {
         public const string Section = "SECTION";   // lớp học phần của trường

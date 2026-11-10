@@ -52,6 +52,7 @@
         </form>
       </div>
       <p class="lead" id="plans-empty" hidden>Học kỳ này bạn chưa có phương án nào. Đặt tên rồi bấm "Tạo phương án" để bắt đầu.</p>
+      <p class="lead" id="plans-registered" hidden>Bạn đã đăng ký lớp trên QLĐT cho học kỳ này, nên không tạo phương án thử nữa. Lịch của bạn là "Đã đăng ký trên QLĐT".</p>
       <div class="plan-tabs" id="plan-tabs" role="group" aria-label="Chọn phương án"></div>
     </section>
 
@@ -163,6 +164,7 @@
         </div>
         <form class="form form-grid plan-edit" id="qldt-form" novalidate hidden aria-labelledby="qldt-title">
           <p class="hint field-wide">Đăng nhập QLĐT để lấy các môn bạn được đăng ký ở học kỳ QLĐT đang mở. Mật khẩu chỉ dùng cho lần này, hệ thống <strong>không lưu</strong>.</p>
+          <p class="hint field-wide">Nếu QLĐT ghi nhận bạn <strong>đã đăng ký lớp</strong>, hệ thống tạo lịch "Đã đăng ký trên QLĐT" và <strong>xoá các phương án thử</strong> của học kỳ đó (môn cá nhân của phương án chính được giữ lại).</p>
           <div class="field">
             <label for="qldt-code">Mã sinh viên</label>
             <input id="qldt-code" name="studentCode" maxlength="20" autocomplete="username" spellcheck="false" placeholder="VD: CT080248" aria-describedby="qldt-code-error">

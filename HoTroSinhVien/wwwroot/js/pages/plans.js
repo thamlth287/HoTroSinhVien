@@ -173,6 +173,10 @@ function start() {
 
   function renderTabs() {
     plansEmpty.hidden = plans.length > 0;
+    // Đã có lịch đăng ký thật trên QLĐT -> hết giai đoạn thử: ẩn ô tạo phương án
+    const registered = plans.some((p) => p.source === "QLDT");
+    newForm.hidden = registered;
+    document.getElementById("plans-registered").hidden = !registered;
     tabs.replaceChildren(...plans.map((p) => {
       const button = el("button", "plan-tab");
       button.type = "button";
@@ -182,6 +186,7 @@ function start() {
         const star = el("span", "badge badge-active", "Chính");
         title.append(" ", star);
       }
+      if (p.source === "QLDT") title.append(" ", el("span", "badge badge-qldt", "QLĐT"));
       const facts = [`${p.sectionCount} lớp`, `${p.totalCredits} TC`];
       if (p.customCourseCount > 0) facts.push(`${p.customCourseCount} môn cá nhân`);
       if (p.conflictCount > 0) facts.push(`${p.conflictCount} chỗ trùng`);
@@ -238,10 +243,13 @@ function start() {
     }
     planSummary.textContent = `${plan.semesterDisplayName} · ${plan.sections.length} lớp · ${plan.totalCredits} tín chỉ`
       + (plan.customCourses.length > 0 ? ` · ${plan.customCourses.length} môn cá nhân` : "")
-      + (plan.conflicts.length > 0 ? ` · ${plan.conflicts.length} chỗ trùng lịch` : " · không trùng lịch");
+      + (plan.conflicts.length > 0 ? ` · ${plan.conflicts.length} chỗ trùng lịch` : " · không trùng lịch")
+      + (isQldtPlan() && plan.syncedAt ? ` · đồng bộ QLĐT lúc ${formatTime(plan.syncedAt)}` : "");
     planNote.hidden = !plan.note;
     planNote.textContent = plan.note ? `Ghi chú: ${plan.note}` : "";
-    setPrimaryButton.hidden = plan.isPrimary;
+    setPrimaryButton.hidden = plan.isPrimary || isQldtPlan();
+    copyButton.hidden = isQldtPlan();      // đăng ký xong không tạo phương án thử nữa
+    deleteButton.hidden = isQldtPlan();    // lịch thật chỉ đổi khi đồng bộ lại
 
     renderWeekOptions(resetWeek);
     renderConflicts();
@@ -279,6 +287,8 @@ function start() {
       })),
     ];
   }
+
+  const isQldtPlan = () => plan?.source === "QLDT";
 
   function renderConflicts() {
     const list = plan.conflicts;
@@ -416,7 +426,7 @@ function start() {
       remove.type = "button";
       remove.setAttribute("aria-label", `Bỏ lớp ${s.sectionCode}`);
       remove.addEventListener("click", () => removeSection(s));
-      box.append(remove);
+      if (!isQldtPlan()) box.append(remove);   // phương án QLĐT: lớp chỉ đổi khi đồng bộ lại
       actions.append(box);
 
       tr.append(course, sectionCell, scheduleCell(s), actions);
@@ -503,7 +513,8 @@ function start() {
     if (!plan) return;
     const { items, totalCount, totalPages } = findResult;
     findTable.hidden = items.length === 0;
-    findSummary.textContent = findSummaryText(totalCount);
+    findSummary.textContent = findSummaryText(totalCount)
+      + (isQldtPlan() ? " Đây là lịch đã đăng ký trên QLĐT nên không thêm/đổi lớp ở đây được: hãy đổi trên QLĐT (trong đợt đăng ký) rồi đồng bộ lại." : "");
 
     findRows.replaceChildren(...items.map((s) => {
       const tr = el("tr");
@@ -526,6 +537,10 @@ function start() {
       if (chosen) {
         button.textContent = "Đã chọn";
         button.disabled = true;
+      } else if (isQldtPlan()) {
+        button.textContent = "Chỉ xem";
+        button.disabled = true;
+        button.title = "Lịch đã đăng ký trên QLĐT không đổi lớp ở đây được.";
       } else if (s.status === "CANCELLED") {
         button.textContent = "Đã huỷ";
         button.disabled = true;
@@ -704,6 +719,14 @@ function start() {
         const skipped = data.sync?.warnings ?? [];
         showAlert(alertBox, skipped.length ? "info" : "success",
           skipped.length ? `${data.message} ${skipped.length} ghi chú: ${skipped.slice(0, 3).join(" ")}` : data.message);
+        // D4.5: phương án "Đã đăng ký trên QLĐT" vừa tạo -> mở nó; đã có -> tải lại để thấy lớp mới
+        const qldtPlanId = data.sync?.registeredPlanId;
+        if (qldtPlanId) {   // phương án thử đã bị xoá -> mở lịch đã đăng ký
+          plan = { ...plan, id: -1 };   // buộc tải lại chi tiết
+          loadPlans(qldtPlanId);
+        } else {
+          loadPlans(plan.id);
+        }
       } else {
         showAlert(alertBox, "info",
           `${data.message} Danh sách này thuộc ${data.semesterDisplayName}, khác học kỳ của phương án đang xem - chọn học kỳ đó ở trên để dùng.`);

@@ -1306,3 +1306,9 @@ details summary {
 #find-form {
   margin-top: var(--space-3);
 }
+
+/* Phương án lấy từ QLĐT (D4.5) */
+.badge-qldt {
+  background: #e3ecfb;
+  color: #1d4ea8;
+}

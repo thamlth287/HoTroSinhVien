@@ -21,6 +21,15 @@ public class SchedulePlan
 
     public string? Note { get; set; }
 
+    /// <summary>
+    /// MANUAL (sinh viên tự lập) | QLDT (hệ thống tạo từ các lớp đã đăng ký trên QLĐT - D4.5).
+    /// Phương án QLDT: mỗi SV tối đa 1 cái / học kỳ; lớp do QLĐT quyết định nên sinh viên không thêm/bỏ lớp.
+    /// </summary>
+    public string Source { get; set; } = "MANUAL";
+
+    /// <summary>Lần đồng bộ QLĐT gần nhất (chỉ phương án QLDT).</summary>
+    public DateTime? SyncedAt { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }

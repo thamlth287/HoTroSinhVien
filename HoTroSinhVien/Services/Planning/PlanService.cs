@@ -63,7 +63,8 @@ public class PlanService : IPlanService
                 var customs = ToCustomResponses(p.CustomCourses, semester.StartDate, periods);
                 return new PlanSummaryResponse(
                     p.PlanId, p.SemesterId, p.Name, p.Note, p.IsPrimary, chosen.Count, customs.Count,
-                    PlanConflictFinder.TotalCredits(chosen), PlanConflictFinder.Find(chosen, customs).Count, p.UpdatedAt);
+                    PlanConflictFinder.TotalCredits(chosen), PlanConflictFinder.Find(chosen, customs).Count, p.UpdatedAt,
+                    p.Source, p.SyncedAt);
             })
             .ToList();
     }
@@ -89,7 +90,7 @@ public class PlanService : IPlanService
             SemesterRules.WeekOf(semester.StartDate, semester.EndDate, today),
             plan.Name, plan.Note, plan.IsPrimary,
             PlanConflictFinder.TotalCredits(sections), sections, customs,
-            PlanConflictFinder.Find(sections, customs), plan.UpdatedAt);
+            PlanConflictFinder.Find(sections, customs), plan.UpdatedAt, plan.Source, plan.SyncedAt);
     }
 
     // ===================== Phương án =====================
@@ -186,6 +187,10 @@ public class PlanService : IPlanService
     public async Task<MessageResponse> DeleteAsync(string studentId, int planId, CancellationToken cancellationToken = default)
     {
         var plan = await FindOwnedAsync(studentId, planId, cancellationToken);
+        if (plan.Source == PlanRules.Sources.Qldt)
+        {
+            throw new BusinessRuleException("Lịch đã đăng ký trên QLĐT không xoá được. Đồng bộ lại QLĐT để cập nhật.");
+        }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         _db.SchedulePlans.Remove(plan);   // các lớp đã chọn xoá theo (CASCADE)
@@ -247,6 +252,7 @@ public class PlanService : IPlanService
                        .FirstOrDefaultAsync(p => p.PlanId == planId && p.StudentId == studentId, cancellationToken)
                    ?? throw PlanNotFound(planId);
 
+        EnsureEditableSections(plan);
         var sectionId = request.SectionId!.Value;
         var section = await _db.CourseSections.AsNoTracking().Include(s => s.Course)
                           .FirstOrDefaultAsync(s => s.SectionId == sectionId, cancellationToken)
@@ -304,6 +310,7 @@ public class PlanService : IPlanService
                        .FirstOrDefaultAsync(p => p.PlanId == planId && p.StudentId == studentId, cancellationToken)
                    ?? throw PlanNotFound(planId);
 
+        EnsureEditableSections(plan);
         var item = plan.Sections.FirstOrDefault(ps => ps.SectionId == sectionId)
                    ?? throw new NotFoundException("Lớp này không có trong phương án.");
         plan.Sections.Remove(item);
@@ -432,8 +439,26 @@ public class PlanService : IPlanService
 
     // ===================== Hàm dùng chung =====================
 
+    /// <summary>Phương án QLĐT phản ánh lớp đã đăng ký thật: chỉ đồng bộ mới đổi lớp (môn cá nhân vẫn thêm được).</summary>
+    private static void EnsureEditableSections(SchedulePlan plan)
+    {
+        if (plan.Source == PlanRules.Sources.Qldt)
+        {
+            throw new BusinessRuleException(
+                "Lịch đã đăng ký trên QLĐT chỉ thay đổi khi đồng bộ lại. Muốn đổi lớp, hãy đổi trên QLĐT (trong đợt đăng ký) rồi đồng bộ.");
+        }
+    }
+
     private async Task EnsureCanAddPlanAsync(string studentId, int semesterId, string name, CancellationToken cancellationToken)
     {
+        // Đã đăng ký thật trên QLĐT -> hết giai đoạn thử, học kỳ chỉ còn lịch đã đăng ký (người dùng chốt 09/11/2026)
+        if (await _db.SchedulePlans.AnyAsync(p => p.StudentId == studentId && p.SemesterId == semesterId
+                                                  && p.Source == PlanRules.Sources.Qldt, cancellationToken))
+        {
+            throw new BusinessRuleException(
+                $"Bạn đã đăng ký lớp trên QLĐT cho học kỳ này nên không tạo phương án thử nữa. Lịch của bạn là \"{PlanRules.QldtPlanName}\".");
+        }
+
         var names = await _db.SchedulePlans
             .Where(p => p.StudentId == studentId && p.SemesterId == semesterId)
             .Select(p => p.Name)

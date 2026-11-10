@@ -222,7 +222,8 @@ public partial class QldtService : IQldtService
         // ---- 3. Lớp học phần: thêm lớp mới (nguồn QLDT), cập nhật lớp nguồn QLDT, KHÔNG ghi đè lớp Admin ----
         var summary = await UpsertSectionsAsync(semester, page.Courses, courseOfOption, classesByOption, registeredRows, warnings, now, cancellationToken);
 
-        // ---- 4. Danh sách môn được đăng ký của SV: thay toàn bộ ----
+        // ---- 4. Danh sách môn được đăng ký của SV: thay toàn bộ (+ D4.5 phương án lớp đã đăng ký) ----
+        (int? Id, bool Created, int Count, int Deleted, int Moved) plan = (null, false, 0, 0, 0);
         var rows = page.Courses.Select(option =>
         {
             var registered = RegisteredOf(option, registeredRows);
@@ -251,6 +252,7 @@ public partial class QldtService : IQldtService
             try
             {
                 await _db.SaveChangesAsync(cancellationToken);   // môn mới + lớp + danh sách: 1 lần lưu
+                plan = await UpsertRegisteredPlanAsync(studentId, semester, registeredRows, warnings, now, cancellationToken);
             }
             catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
             {
@@ -272,12 +274,145 @@ public partial class QldtService : IQldtService
                           ? $" QLĐT không hiển thị lớp cho {summary.CoursesWithoutClasses.Count} môn (có thể ngoài đợt đăng ký)."
                           : "")
                       + (noSections > 0 ? $" {noSections} môn vẫn chưa có lớp nào." : "")
-                      + (page.RegistrationPeriod is { } period ? $" Hạn đăng ký trên QLĐT: {period}." : "");
+                      + (page.RegistrationPeriod is { } period ? $" Hạn đăng ký trên QLĐT: {period}." : "")
+            + (plan.Id is null
+                ? " QLĐT chưa ghi nhận lớp nào bạn đã đăng ký."
+                : plan.Created
+                    ? $" Đã tạo phương án \"{PlanRules.QldtPlanName}\" ({plan.Count} lớp) và đặt làm phương án chính."
+                    : $" Phương án \"{PlanRules.QldtPlanName}\" đã cập nhật ({plan.Count} lớp).")
+            + (plan.Deleted > 0
+                ? $" Đã xoá {plan.Deleted} phương án thử vì bạn đã đăng ký thật"
+                  + (plan.Moved > 0 ? $" (chuyển {plan.Moved} môn cá nhân sang lịch đã đăng ký)." : ".")
+                : "");
         return result with
         {
             Message = message,
-            Sync = summary with { CoursesCreated = coursesCreated, Warnings = warnings.Distinct().Take(30).ToList() }
+            Sync = summary with
+            {
+                CoursesCreated = coursesCreated,
+                Warnings = warnings.Distinct().Take(30).ToList(),
+                RegisteredPlanId = plan.Id,
+                RegisteredPlanCreated = plan.Created,
+                RegisteredSections = plan.Count,
+                DeletedPlans = plan.Deleted,
+                MovedCustomCourses = plan.Moved
+            }
         };
+    }
+
+    /// <summary>
+    /// D4.5 - Phương án "Đã đăng ký trên QLĐT" = đúng các lớp QLĐT ghi nhận bạn đã đăng ký.
+    /// Người dùng chốt (09/11/2026): trước khi đăng ký được tạo nhiều phương án thử; đăng ký xong thì
+    /// học kỳ CHỈ CÒN lịch đã đăng ký:
+    /// - Tạo/cập nhật phương án QLĐT (giữ môn cá nhân của nó), luôn là phương án chính.
+    /// - Xoá mọi phương án thử của học kỳ; môn cá nhân của phương án thử đang là chính được chuyển sang
+    ///   (bỏ môn trùng tên, tối đa theo PlanRules).
+    /// - QLĐT không có lớp đã đăng ký nào: không tạo/không đổi/không xoá gì (tránh xoá nhầm khi QLĐT trả trang thiếu).
+    /// Chạy trong giao dịch của lần đồng bộ.
+    /// </summary>
+    private async Task<(int? Id, bool Created, int Count, int Deleted, int Moved)> UpsertRegisteredPlanAsync(
+        string studentId, Semester semester, IReadOnlyList<QldtStudyRegisterPage.ClassRow> registeredRows,
+        List<string> warnings, DateTime now, CancellationToken cancellationToken)
+    {
+        var codes = registeredRows.Select(r => SectionRules.Normalize(r.SectionCode)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (codes.Count == 0)
+        {
+            return (null, false, 0, 0, 0);
+        }
+
+        var sectionIds = await _db.CourseSections
+            .Where(s => s.SemesterId == semester.SemesterId && codes.Contains(s.SectionCode))
+            .Select(s => new { s.SectionId, s.SectionCode })
+            .ToListAsync(cancellationToken);
+        foreach (var missing in codes.Where(c => !sectionIds.Any(s => string.Equals(s.SectionCode, c, StringComparison.OrdinalIgnoreCase))))
+        {
+            warnings.Add($"Lớp đã đăng ký {missing} không đọc được lịch nên chưa có trong phương án.");
+        }
+
+        var plan = await _db.SchedulePlans.Include(p => p.Sections).Include(p => p.CustomCourses)
+            .FirstOrDefaultAsync(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId
+                                      && p.Source == PlanRules.Sources.Qldt, cancellationToken);
+        var created = plan is null;
+        if (plan is null)
+        {
+            // Tên không trùng phương án SV tự đặt
+            var names = await _db.SchedulePlans
+                .Where(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId)
+                .Select(p => p.Name).ToListAsync(cancellationToken);
+            var name = PlanRules.QldtPlanName;
+            for (var i = 2; names.Contains(name, StringComparer.CurrentCultureIgnoreCase); i++)
+            {
+                name = $"{PlanRules.QldtPlanName} ({i})";
+            }
+
+            plan = new SchedulePlan
+            {
+                StudentId = studentId,
+                SemesterId = semester.SemesterId,
+                Name = name,
+                Source = PlanRules.Sources.Qldt,
+                Note = "Tự tạo từ các lớp đã đăng ký trên QLĐT. Đồng bộ lại để cập nhật.",
+                IsPrimary = false,
+                CreatedAt = now
+            };
+            _db.SchedulePlans.Add(plan);
+        }
+
+        // Thay danh sách lớp theo kiểu so sánh (không xoá rồi thêm lại cùng khoá)
+        var wanted = sectionIds.Select(s => s.SectionId).ToHashSet();
+        plan.Sections.RemoveAll(ps => !wanted.Contains(ps.SectionId));
+        foreach (var id in wanted.Where(id => plan.Sections.All(ps => ps.SectionId != id)))
+        {
+            plan.Sections.Add(new PlanSection { SectionId = id, AddedAt = now });
+        }
+        plan.SyncedAt = now;
+        plan.UpdatedAt = now;
+
+        // Phương án thử của học kỳ: chuyển môn cá nhân của phương án đang là chính, rồi xoá hết
+        var trials = await _db.SchedulePlans
+            .Include(p => p.CustomCourses).ThenInclude(c => c.Sessions)
+            .Where(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId && p.Source != PlanRules.Sources.Qldt)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        var moved = 0;
+        var donor = trials.FirstOrDefault(p => p.IsPrimary) ?? trials.OrderByDescending(p => p.UpdatedAt).FirstOrDefault();
+        if (donor is not null)
+        {
+            foreach (var custom in donor.CustomCourses.OrderBy(c => c.CreatedAt))
+            {
+                if (plan.CustomCourses.Count >= PlanRules.MaxCustomCoursesPerPlan
+                    || plan.CustomCourses.Any(c => string.Equals(c.Name, custom.Name, StringComparison.CurrentCultureIgnoreCase)))
+                {
+                    continue;
+                }
+                plan.CustomCourses.Add(new PlanCustomCourse
+                {
+                    Name = custom.Name,
+                    Note = custom.Note,
+                    CreatedAt = now,
+                    Sessions = custom.Sessions.Select(x => new PlanCustomSession
+                    {
+                        DayOfWeek = x.DayOfWeek, StartPeriod = x.StartPeriod, EndPeriod = x.EndPeriod,
+                        Room = x.Room, StartWeek = x.StartWeek, EndWeek = x.EndWeek
+                    }).ToList()
+                });
+                moved++;
+            }
+        }
+
+        _db.SchedulePlans.RemoveRange(trials);   // lớp đã chọn + môn cá nhân của chúng xoá theo (CASCADE)
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // Phương án thử (có thể là chính cũ) đã xoá ở lần lưu trên -> giờ mới đặt phương án QLĐT làm chính,
+        // không vi phạm ux_schedule_plans_primary
+        if (!plan.IsPrimary)
+        {
+            plan.IsPrimary = true;
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        return (plan.PlanId, created, wanted.Count, trials.Count, moved);
     }
 
     /// <summary>Với mỗi môn: chọn môn ở ô "Chọn học phần" rồi bấm "Hiển thị lớp" (một lần gửi form ASP.NET).</summary>

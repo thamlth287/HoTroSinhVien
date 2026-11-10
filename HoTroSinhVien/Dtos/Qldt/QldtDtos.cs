@@ -54,6 +54,11 @@ public record RegistrationCoursesResponse(
 /// <param name="CoursesWithoutClasses">Môn mà QLĐT không hiển thị lớp (thường do ngoài đợt đăng ký).</param>
 /// <param name="CoursesCreated">Môn mới thêm vào danh mục.</param>
 /// <param name="Warnings">Lớp bị bỏ qua và lý do.</param>
+/// <param name="RegisteredPlanId">Phương án "Đã đăng ký trên QLĐT" (D4.5); null = QLĐT chưa ghi nhận lớp nào bạn đã đăng ký.</param>
+/// <param name="RegisteredPlanCreated">true = phương án vừa được tạo lần đầu (và được đặt làm phương án chính).</param>
+/// <param name="RegisteredSections">Số lớp trong phương án đó.</param>
+/// <param name="DeletedPlans">Số phương án thử bị xoá vì đã đăng ký thật trên QLĐT.</param>
+/// <param name="MovedCustomCourses">Số môn cá nhân chuyển từ phương án thử sang lịch đã đăng ký.</param>
 public record SectionSyncSummary(
     int ClassesRead,
     int Created,
@@ -61,4 +66,9 @@ public record SectionSyncSummary(
     int Kept,
     IReadOnlyList<string> CoursesWithoutClasses,
     IReadOnlyList<string> CoursesCreated,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    int? RegisteredPlanId = null,
+    bool RegisteredPlanCreated = false,
+    int RegisteredSections = 0,
+    int DeletedPlans = 0,
+    int MovedCustomCourses = 0);
