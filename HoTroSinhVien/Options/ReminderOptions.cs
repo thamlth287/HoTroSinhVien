@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Options;
 
-/// <summary>Cấu hình nhắc lịch (mục "Reminder") - D6, UC17. Không có thông tin bí mật.</summary>
+/// <summary>Cấu hình nhắc lịch (mục "Reminder") - UC17.</summary>
 public class ReminderOptions
 {
     public const string SectionName = "Reminder";
@@ -10,7 +10,7 @@ public class ReminderOptions
     /// <summary>false = tắt dịch vụ nền nhắc lịch (VD khi chạy nhiều bản app chung CSDL).</summary>
     public bool SchedulerEnabled { get; set; } = true;
 
-    /// <summary>Dịch vụ nền quét bao lâu một lần (giây). Thiết kế v3: 5 phút.</summary>
+    /// <summary>Dịch vụ nền quét bao lâu một lần (giây).</summary>
     [Range(5, 3600)]
     public int ScanIntervalSeconds { get; set; } = 300;
 

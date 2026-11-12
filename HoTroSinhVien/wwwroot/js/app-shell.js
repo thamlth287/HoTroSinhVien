@@ -10,10 +10,12 @@ export function initAppShell() {
     nameEl.textContent = user?.fullName ?? "";
   }
 
-  // Hiện mục menu theo vai trò. CHỈ để gọn giao diện - quyền thật được kiểm tra ở API.
+  // Hiện mục menu theo vai trò.
   for (const link of document.querySelectorAll(".app-nav [data-role]")) {
     link.hidden = link.dataset.role !== user?.role;
   }
+
+  buildSideMenu(user);
 
   // Đánh dấu trang đang mở
   for (const link of document.querySelectorAll(".app-nav a")) {
@@ -27,7 +29,67 @@ export function initAppShell() {
   startNotificationBadge();
 }
 
-// ---- D6: nút "Thông báo" + số chưa đọc trên đầu mọi trang sau đăng nhập ----
+// Menu bên trái chia theo nhóm + nút "Menu" trên điện thoại
+function buildSideMenu(user) {
+  const nav = document.querySelector(".app-nav");
+  if (!nav || nav.dataset.built) return;
+  nav.dataset.built = "1";
+  nav.id = "app-nav";
+
+  const group = (text) => {
+    const p = document.createElement("p");
+    p.className = "nav-group";
+    p.textContent = text;
+    return p;
+  };
+  const first = (role) => nav.querySelector(`a[data-role="${role}"]:not([hidden])`);
+
+  nav.prepend(group("Chung"));
+  if (first("STUDENT")) first("STUDENT").before(group("Học tập"));
+  if (first("ADMIN")) first("ADMIN").before(group("Quản trị"));
+
+  nav.append(group("Tài khoản"));
+  for (const [href, text] of [["/notifications.html", "Thông báo"], ["/profile.html", "Thông tin cá nhân"], ["/change-password.html", "Đổi mật khẩu"]]) {
+    const a = document.createElement("a");
+    a.href = href;
+    a.textContent = text;
+    nav.append(a);
+  }
+
+  const chip = document.querySelector(".app-header .user-chip");
+  if (!chip) return;
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "button button-secondary nav-toggle";
+  toggle.textContent = "Menu";
+  toggle.setAttribute("aria-controls", "app-nav");
+  toggle.setAttribute("aria-expanded", "false");
+  chip.prepend(toggle);
+
+  // Lớp phủ sau menu trên điện thoại: bấm ra ngoài để đóng
+  const backdrop = document.createElement("div");
+  backdrop.className = "nav-backdrop";
+  nav.after(backdrop);
+
+  const setOpen = (open) => {
+    document.body.classList.toggle("nav-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => setOpen(!document.body.classList.contains("nav-open")));
+  backdrop.addEventListener("click", () => setOpen(false));
+  nav.addEventListener("click", (e) => {
+    if (e.target.closest("a")) setOpen(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("nav-open")) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+}
+
+// nút "Thông báo" + số chưa đọc trên đầu mọi trang sau đăng nhập
 const BADGE_INTERVAL_MS = 60_000;
 let badgeTimer = null;
 
@@ -69,7 +131,7 @@ function startNotificationBadge() {
   schedule();
 }
 
-/** Cập nhật số chưa đọc (trang Thông báo gọi sau khi đánh dấu đã đọc). */
+// Cập nhật số chưa đọc (trang Thông báo gọi sau khi đánh dấu đã đọc).
 export function setNotificationBadge(count) {
   const link = document.getElementById("notif-link");
   if (!link) return;
@@ -79,7 +141,7 @@ export function setNotificationBadge(count) {
   link.setAttribute("aria-label", count ? `Thông báo, ${count} chưa đọc` : "Thông báo");
 }
 
-/** Trang chỉ dành cho Admin: người khác bị chuyển về trang chính. */
+// Trang chỉ dành cho Admin: người khác bị chuyển về trang chính.
 export function requireAdmin() {
   if (session.user?.role !== "ADMIN") {
     window.location.replace("/home.html");
@@ -88,7 +150,7 @@ export function requireAdmin() {
   return true;
 }
 
-/** Đăng xuất phiên hiện tại: báo máy chủ thu hồi refresh token rồi xoá token trong trình duyệt. */
+// Đăng xuất phiên hiện tại: báo máy chủ thu hồi refresh token rồi xoá token trong trình duyệt.
 export async function logout() {
   const refreshToken = session.refreshToken;
   if (refreshToken) {

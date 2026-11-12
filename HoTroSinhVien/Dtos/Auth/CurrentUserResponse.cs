@@ -1,8 +1,8 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 
 namespace HoTroSinhVien.Dtos.Auth;
 
-/// <summary>Thông tin tài khoản đang đăng nhập (A3). KHÔNG có mật khẩu băm.</summary>
+/// <summary>Thông tin tài khoản đang đăng nhập (A3).</summary>
 public record CurrentUserResponse(
     string UserId,
     string FullName,

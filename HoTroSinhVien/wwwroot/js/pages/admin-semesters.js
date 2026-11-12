@@ -19,7 +19,7 @@ if (requireLogin() && requireAdmin()) {
   let semesters = [];
   let editingId = null;
 
-  // ---------------------------------------------------------------- Xem trước số tuần
+  // Xem trước số tuần
 
   function updatePreview() {
     const start = form.startDate.value;
@@ -42,7 +42,7 @@ if (requireLogin() && requireAdmin()) {
   form.startDate.addEventListener("change", updatePreview);
   form.endDate.addEventListener("change", updatePreview);
 
-  // ---------------------------------------------------------------- Danh sách
+  // Danh sách
 
   function cell(text, className) {
     const td = document.createElement("td");
@@ -115,7 +115,7 @@ if (requireLogin() && requireAdmin()) {
     }
   }
 
-  // ---------------------------------------------------------------- Thêm / sửa
+  // Thêm / sửa
 
   function startEdit(semester) {
     editingId = semester.id;
@@ -170,7 +170,7 @@ if (requireLogin() && requireAdmin()) {
     }
   });
 
-  // ---------------------------------------------------------------- Xoá
+  // Xoá
 
   async function remove(semester) {
     if (!window.confirm(`Xoá học kỳ ${semester.name} (${semester.displayName})? Thao tác này không hoàn tác được.`)) return;

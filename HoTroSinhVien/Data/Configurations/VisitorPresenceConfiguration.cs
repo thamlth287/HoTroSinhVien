@@ -1,12 +1,10 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng visitor_presences (người đang mở trang - H6).
-/// </summary>
+/// <summary>Cấu hình bảng visitor_presences (người đang mở trang - H6).</summary>
 public class VisitorPresenceConfiguration : IEntityTypeConfiguration<VisitorPresence>
 {
     public void Configure(EntityTypeBuilder<VisitorPresence> builder)
@@ -19,7 +17,8 @@ public class VisitorPresenceConfiguration : IEntityTypeConfiguration<VisitorPres
         // Khóa chính do trình duyệt sinh (GUID), không phải cột tự tăng
         builder.HasKey(v => v.VisitorId);
         builder.Property(v => v.UserId).HasMaxLength(50).IsUnicode(false);
-        
+        builder.Property(v => v.VisitorId).ValueGeneratedNever();
+
         builder.Property(v => v.UserAgent).HasMaxLength(255);
         builder.Property(v => v.FirstSeenAt).HasColumnType("datetime2(0)").HasDefaultValueSql(SqlDefaults.VietnamNow);
         builder.Property(v => v.LastSeenAt).HasColumnType("datetime2(0)").HasDefaultValueSql(SqlDefaults.VietnamNow);

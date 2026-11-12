@@ -1,11 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Dtos.Admin.Stats;
 
-/// <summary>
-/// Khoảng ngày thống kê (giờ Việt Nam), VD ?from=2026-11-01&amp;to=2026-11-07.
-/// Bỏ trống -> 7 ngày gần nhất tính tới hôm nay. Tối đa 90 ngày (nhật ký chỉ giữ 90 ngày - BR-25).
-/// </summary>
+/// <summary>Khoảng ngày thống kê (giờ Việt Nam), VD ?from=2026-11-01&amp;to=2026-11-07.</summary>
 public class StatsRangeQuery : IValidatableObject
 {
     public const int MaxDays = 90;

@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Auth;
@@ -10,10 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Auth;
 
-/// <summary>
-/// Phiên đăng nhập. Mỗi lần đăng nhập = 1 dòng auth_sessions.
-/// CSDL chỉ giữ BẢN BĂM của refresh token; token gốc chỉ client giữ.
-/// </summary>
+/// <summary>Phiên đăng nhập.</summary>
 public class SessionService : ISessionService
 {
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
@@ -87,7 +84,6 @@ public class SessionService : ISessionService
             if (session.RevokedReason == SessionRevokeReasons.Rotated)
             {
                 // Refresh token ĐÃ được đổi lấy token mới mà vẫn bị gửi lại -> có thể đã bị đánh cắp.
-                // An toàn nhất: thu hồi mọi phiên của tài khoản, buộc đăng nhập lại.
                 var revoked = await RevokeAllAsync(session.UserId, SessionRevokeReasons.ReuseDetected,
                     cancellationToken: cancellationToken);
                 _logger.LogWarning(

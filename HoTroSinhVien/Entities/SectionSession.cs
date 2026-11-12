@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>Một buổi học lặp lại hằng tuần của lớp học phần (bảng section_sessions) - D3.</summary>
+/// <summary>Một buổi học lặp lại hằng tuần của lớp học phần (bảng section_sessions).</summary>
 public class SectionSession
 {
     public int SessionId { get; set; }
@@ -10,7 +10,7 @@ public class SectionSession
     /// <summary>THEORY | PRACTICE.</summary>
     public string SessionType { get; set; } = "THEORY";
 
-    /// <summary>2 = Thứ Hai ... 7 = Thứ Bảy, 8 = Chủ nhật.</summary>
+    /// <summary>2 = Thứ Hai … 7 = Thứ Bảy, 8 = Chủ nhật.</summary>
     public byte DayOfWeek { get; set; }
 
     public byte StartPeriod { get; set; }

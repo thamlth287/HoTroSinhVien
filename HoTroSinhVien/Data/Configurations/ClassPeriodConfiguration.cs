@@ -5,12 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng class_periods (D3). Giờ tiết 1-12 theo Bảng 2.34 của tài liệu thiết kế (giả định):
-/// mỗi tiết 50 phút, sáng 07:00-12:00, nghỉ trưa 12:00-12:30, chiều 12:30-17:30.
-/// Tiết 13-16 KHÔNG có trong Bảng 2.34 nhưng thời khoá biểu KMA có buổi "13->16" (VD Đồ án tốt nghiệp)
-/// -> giữ lại, nối tiếp buổi tối từ 18:00 cùng kiểu 50 phút (giả định, cần bổ sung vào bảng 2.34).
-/// </summary>
+/// <summary>Cấu hình bảng class_periods.</summary>
 public class ClassPeriodConfiguration : IEntityTypeConfiguration<ClassPeriod>
 {
     public void Configure(EntityTypeBuilder<ClassPeriod> builder)

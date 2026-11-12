@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
@@ -10,10 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Auth;
 
-/// <summary>
-/// Cấp và kiểm tra mã xác thực 6 số (BR-26, BR-27).
-/// CSDL chỉ lưu HMAC-SHA256(khoá bí mật, "userId:purpose:mã") - lộ CSDL cũng không suy ra được mã.
-/// </summary>
+/// <summary>Cấp và kiểm tra mã xác thực 6 số (BR-26, BR-27).</summary>
 public class VerificationCodeService : IVerificationCodeService
 {
     private readonly AppDbContext _db;
@@ -79,7 +76,6 @@ public class VerificationCodeService : IVerificationCodeService
         if (_environment.IsDevelopment())
         {
             // CHỈ KHI PHÁT TRIỂN: in mã ra log để test với mã SV không có hộp thư thật.
-            // Môi trường khác tuyệt đối không ghi mã (BR-25).
             _logger.LogWarning("[DEV] Mã {Purpose} của {Username}: {Code}", purpose, user.UserId, code);
         }
 

@@ -1,13 +1,11 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng verification_codes (thay cho password_reset_codes, thêm cột purpose).
-/// </summary>
+/// <summary>Cấu hình bảng verification_codes (thay cho password_reset_codes, thêm cột purpose).</summary>
 public class VerificationCodeConfiguration : IEntityTypeConfiguration<VerificationCode>
 {
     public void Configure(EntityTypeBuilder<VerificationCode> builder)
@@ -22,7 +20,6 @@ public class VerificationCodeConfiguration : IEntityTypeConfiguration<Verificati
         });
 
         builder.HasKey(c => c.VerificationCodeId);
-        
         builder.Property(c => c.UserId).HasMaxLength(50).IsUnicode(false);
 
         builder.Property(c => c.Purpose).HasMaxLength(20).IsUnicode(false);

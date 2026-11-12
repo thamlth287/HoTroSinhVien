@@ -9,12 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>
-/// Quy tắc:
-/// - Tên lớp học phần không trùng trong một học kỳ.
-/// - Tuần kết thúc của buổi học không vượt quá số tuần của học kỳ.
-/// - Các buổi của CÙNG một lớp không chồng nhau (cùng thứ, tiết giao nhau, tuần giao nhau).
-/// </summary>
 public class SectionService : ISectionService
 {
     private readonly AppDbContext _db;
@@ -63,7 +57,7 @@ public class SectionService : ISectionService
 
         if (!string.IsNullOrWhiteSpace(query.CohortGroup))
         {
-            // "CT8" khớp "CT8-DT7" và "AT20-CT8"; không khớp nhầm "CT80" vì so theo từng phần ngăn bởi dấu -
+            // "CT8" khớp "CT8-DT7" và "AT20-CT8"; không khớp nhầm "CT80" vì so theo từng phần ngăn bởi dấu
             var cohort = query.CohortGroup.Trim();
             sections = sections.Where(s => s.CohortGroup != null &&
                 ("-" + s.CohortGroup + "-").Contains("-" + cohort + "-"));
@@ -145,7 +139,7 @@ public class SectionService : ISectionService
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         {
-            // 547: lớp đã nằm trong phương án (plan_sections - D4) hoặc thời khoá biểu của sinh viên (student_timetable_sections - D5)
+            // 547: lớp đã nằm trong phương án
             throw new ConflictException($"Lớp {section.SectionCode} đang được dùng trong thời khoá biểu, không xoá được. Hãy đổi trạng thái sang Huỷ.");
         }
 
@@ -153,7 +147,7 @@ public class SectionService : ISectionService
         return new MessageResponse($"Đã xoá lớp {section.SectionCode}.");
     }
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
     private async Task ApplyAsync(CourseSection section, SectionRequest request, CancellationToken cancellationToken)
     {
@@ -172,7 +166,7 @@ public class SectionService : ISectionService
             throw new ConflictException($"Học kỳ {semester.Name} đã có lớp {code}.");
         }
 
-        // ---- Buổi học: tuần trong học kỳ + không chồng nhau ----
+        // Buổi học: tuần trong học kỳ + không chồng nhau
         var weeks = SemesterRules.WeeksBetween(semester.StartDate, semester.EndDate);
         var sessions = request.Sessions;
         for (var i = 0; i < sessions.Count; i++)

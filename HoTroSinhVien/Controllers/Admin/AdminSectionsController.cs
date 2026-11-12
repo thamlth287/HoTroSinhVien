@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers.Admin;
 
-/// <summary>D3 - Admin thêm, sửa, xoá lớp học phần.</summary>
+/// <summary>Admin thêm, sửa, xoá lớp học phần.</summary>
 [ApiController]
 [Route("api/admin/sections")]
 [Authorize(Roles = UserRoles.Admin)]
@@ -52,10 +52,7 @@ public class AdminSectionsController : ControllerBase
     public async Task<ActionResult<MessageResponse>> Delete(int id, CancellationToken cancellationToken)
         => Ok(await _sectionService.DeleteAsync(User.GetUserId(), id, cancellationToken));
 
-    /// <summary>
-    /// Nhập lớp học phần từ file "Lịch học toàn khóa" (.xls/.xlsx, mọi sheet). dryRun=true (mặc định): chỉ kiểm tra.
-    /// Lớp cùng học kỳ + tên lớp -> cập nhật; chưa có -> thêm; môn chưa có trong danh mục -> thêm. Còn lỗi thì không lưu gì.
-    /// </summary>
+    /// <summary>Nhập lớp học phần từ file "Lịch học toàn khóa" (.xls/.xlsx, mọi sheet).</summary>
     [HttpPost("import")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ImportRequestLimit)]

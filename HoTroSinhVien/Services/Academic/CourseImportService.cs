@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
@@ -11,13 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>
-/// Quy tắc nhập:
-/// - Tìm dòng tiêu đề trong 20 dòng đầu; bắt buộc có cột Mã HP và Tên học phần, cột Số TC và Tính GPA không bắt buộc.
-/// - Mã đã có -> cập nhật; mã chưa có -> thêm mới. Không xoá môn nào.
-/// - Ô Số TC / Tính GPA để trống: môn mới = chưa rõ tín chỉ, có tính GPA; môn đã có = giữ nguyên giá trị cũ.
-/// - "Tất cả hoặc không": còn 1 dòng lỗi thì không lưu dòng nào.
-/// </summary>
+/// <summary>Quy tắc nhập.</summary>
 public class CourseImportService : ICourseImportService
 {
     /// <summary>Số dòng tối đa của file (kể cả tiêu đề).</summary>
@@ -49,7 +43,7 @@ public class CourseImportService : ICourseImportService
         var table = await ExcelTableReader.ReadFirstSheetAsync(file, MaxRows, cancellationToken);
         var columns = FindHeader(table);
 
-        // ---- 1. Đọc và kiểm tra từng dòng ----
+        // 1.
         var parsed = new List<ParsedRow>();
         var errors = new List<CourseImportError>();
         var firstRowOfCode = new Dictionary<string, int>();
@@ -86,10 +80,10 @@ public class CourseImportService : ICourseImportService
             throw new BusinessRuleException("File không có dòng dữ liệu nào bên dưới dòng tiêu đề.");
         }
 
-        // ---- 2. So với CSDL: thêm mới / cập nhật / giữ nguyên ----
+        // 2.
         var codes = parsed.Select(r => r.Code).ToList();
         var existing = await _db.Courses
-            .Where(c => codes.Contains(c.Code)) // EF Core gửi danh sách dạng 1 tham số JSON -> không vượt giới hạn 2100 tham số
+            .Where(c => codes.Contains(c.Code))
             .ToDictionaryAsync(c => c.Code, cancellationToken);
 
         var now = _timeProvider.GetVietnamNow();
@@ -144,7 +138,7 @@ public class CourseImportService : ICourseImportService
         }
         resultRows.Sort((a, b) => a.RowNumber.CompareTo(b.RowNumber));
 
-        // ---- 3. Lưu (một lần SaveChanges = một transaction: lỗi giữa chừng thì không lưu gì) ----
+        // 3.
         var saved = false;
         if (!dryRun && errors.Count == 0 && created + updated > 0)
         {
@@ -164,7 +158,7 @@ public class CourseImportService : ICourseImportService
         return new CourseImportResponse(saved, totalRows, created, updated, unchanged, resultRows, errors);
     }
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
     private sealed record Columns(int HeaderIndex, int Code, int Name, int? Credits, int? Gpa);
 

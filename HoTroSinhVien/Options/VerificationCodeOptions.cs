@@ -1,11 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Options;
 
-/// <summary>
-/// Cấu hình mã xác thực 6 số (mục "VerificationCode") - BR-26, BR-27.
-/// HmacSecret là BÍ MẬT: chỉ đặt trong user-secrets / biến môi trường.
-/// </summary>
+/// <summary>Cấu hình mã xác thực 6 số (mục "VerificationCode") - BR-26, BR-27.</summary>
 public class VerificationCodeOptions
 {
     public const string SectionName = "VerificationCode";

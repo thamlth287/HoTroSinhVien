@@ -1,12 +1,9 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Bảng quy đổi điểm số (hệ 10) sang điểm chữ và hệ 4 (bảng grade_conversions).
-/// Dữ liệu nạp sẵn trong migration, giống bản GPA-Nhaphockma.
-/// </summary>
+/// <summary>Bảng quy đổi điểm số (hệ 10) sang điểm chữ và hệ 4 (bảng grade_conversions).</summary>
 public class GradeConversion
 {
-    /// <summary>A+, A, B+, ..., F.</summary>
+    /// <summary>A+, A, B+, …, F.</summary>
     public string LetterGrade { get; set; } = string.Empty;
 
     public decimal MinScore { get; set; }

@@ -1,5 +1,4 @@
-// D4 (UC07) - Lập lịch học ảo: sinh viên tạo phương án thời khoá biểu, chọn lớp học phần, xem chỗ trùng lịch.
-// Mọi dữ liệu gán bằng textContent (không innerHTML). Quyền thật kiểm tra ở API (chỉ STUDENT, chỉ phương án của mình).
+// Lập lịch học ảo: sinh viên tạo phương án thời khoá biểu, chọn lớp học phần, xem chỗ trùng lịch.
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
 import { setupCustomCourseForm } from "../custom-course-form.js";
@@ -8,7 +7,7 @@ import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../
 const DAYS = [2, 3, 4, 5, 6, 7, 8];
 const FIND_PAGE_SIZE = 10;
 const COLORS = 8;                              // số màu khối lớp trong CSS (.tt-c0 ... .tt-c7)
-const STORE_KEY = "htsv.plans.last";           // nhớ học kỳ/phương án đang xem (chỉ để tiện, mất cũng không sao)
+const STORE_KEY = "htsv.plans.last";
 
 const dayName = (d) => (d === 8 ? "Chủ nhật" : `Thứ ${d}`);
 const hhmm = (t) => t.slice(0, 5);
@@ -20,7 +19,7 @@ function dateOf(semesterStart, week, day) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Hai buổi trùng: cùng thứ, tiết giao nhau, tuần giao nhau. */
+// Hai buổi trùng: cùng thứ, tiết giao nhau, tuần giao nhau.
 const sessionsOverlap = (a, b) =>
   a.dayOfWeek === b.dayOfWeek &&
   a.startPeriod <= b.endPeriod && b.startPeriod <= a.endPeriod &&
@@ -60,8 +59,8 @@ function option(value, text, selected = false) {
 
 function sessionLine(x) {
   return `${x.dayName}, tiết ${x.startPeriod}–${x.endPeriod} (${hhmm(x.startTime)}–${hhmm(x.endTime)})`
-    + `${x.room ? ` · ${x.room}` : ""}${x.sessionType === "PRACTICE" ? " · TH" : ""}`
-    + ` · tuần ${x.startWeek}–${x.endWeek} (${ddmm(x.firstDate)}–${ddmm(x.lastDate)})`;
+    + `${x.room ? `, ${x.room}` : ""}${x.sessionType === "PRACTICE" ? ", TH" : ""}`
+    + `, tuần ${x.startWeek}–${x.endWeek} (${ddmm(x.firstDate)}–${ddmm(x.lastDate)})`;
 }
 
 function scheduleCell(section) {
@@ -140,7 +139,7 @@ function start() {
   let plan = null;           // chi tiết phương án đang xem
   let editMode = null;       // "rename" | "copy"
   let findPage = 1;
-  let regCourses = null;     // D4.3 - môn được đăng ký (QLĐT) của học kỳ đang xem
+  let regCourses = null;     // môn được đăng ký (QLĐT) của học kỳ đang xem
   let regRequest = 0;
   let findResult = { items: [], totalCount: 0, totalPages: 0 };
   let listRequest = 0;
@@ -148,7 +147,7 @@ function start() {
   let findRequest = 0;
   let busy = false;          // đang gửi thêm/bỏ lớp -> chặn bấm liên tiếp
 
-  // ---------------------------------------------------------------- Danh sách phương án
+  // Danh sách phương án
 
   async function loadPlans(selectId) {
     const requestNo = ++listRequest;
@@ -191,7 +190,7 @@ function start() {
       const facts = [`${p.sectionCount} lớp`, `${p.totalCredits} TC`];
       if (p.customCourseCount > 0) facts.push(`${p.customCourseCount} môn cá nhân`);
       if (p.conflictCount > 0) facts.push(`${p.conflictCount} chỗ trùng`);
-      const sub = el("span", p.conflictCount > 0 ? "plan-tab-sub is-warning" : "plan-tab-sub", facts.join(" · "));
+      const sub = el("span", p.conflictCount > 0 ? "plan-tab-sub is-warning" : "plan-tab-sub", facts.join(", "));
       button.append(title, sub);
       button.addEventListener("click", () => {
         if (p.id !== plan?.id) loadPlan(p.id);
@@ -200,7 +199,7 @@ function start() {
     }));
   }
 
-  // ---------------------------------------------------------------- Một phương án
+  // Một phương án
 
   async function loadPlan(id) {
     const requestNo = ++planRequest;
@@ -242,10 +241,10 @@ function start() {
     if (plan.isPrimary) {
       planName.append(" ", el("span", "badge badge-active", "Phương án chính"));
     }
-    planSummary.textContent = `${plan.semesterDisplayName} · ${plan.sections.length} lớp · ${plan.totalCredits} tín chỉ`
-      + (plan.customCourses.length > 0 ? ` · ${plan.customCourses.length} môn cá nhân` : "")
-      + (plan.conflicts.length > 0 ? ` · ${plan.conflicts.length} chỗ trùng lịch` : " · không trùng lịch")
-      + (isQldtPlan() && plan.syncedAt ? ` · đồng bộ QLĐT lúc ${formatTime(plan.syncedAt)}` : "");
+    planSummary.textContent = `${plan.semesterDisplayName}, ${plan.sections.length} lớp, ${plan.totalCredits} tín chỉ`
+      + (plan.customCourses.length > 0 ? `, ${plan.customCourses.length} môn cá nhân` : "")
+      + (plan.conflicts.length > 0 ? `, ${plan.conflicts.length} chỗ trùng lịch` : ", không trùng lịch")
+      + (isQldtPlan() && plan.syncedAt ? `, đồng bộ QLĐT lúc ${formatTime(plan.syncedAt)}` : "");
     planNote.hidden = !plan.note;
     planNote.textContent = plan.note ? `Ghi chú: ${plan.note}` : "";
     setPrimaryButton.hidden = plan.isPrimary || isQldtPlan();
@@ -266,7 +265,7 @@ function start() {
     const options = [option(0, "Cả học kỳ", selected === 0)];
     for (let w = 1; w <= plan.weeks; w++) {
       const label = `Tuần ${w} (${ddmm(dateOf(plan.semesterStartDate, w, 2))}–${ddmm(dateOf(plan.semesterStartDate, w, 8))})`
-        + (w === plan.currentWeek ? " · tuần này" : "");
+        + (w === plan.currentWeek ? " (tuần này)" : "");
       options.push(option(w, label, w === selected));
     }
     weekSelect.replaceChildren(...options);
@@ -275,7 +274,7 @@ function start() {
   const itemLabel = (ref) => (ref.kind === "CUSTOM" ? `${ref.name} (môn cá nhân)` : ref.name);
   const itemKey = (kind, id) => `${kind}:${id}`;
 
-  /** Mọi mục của phương án (lớp của trường + môn cá nhân) dưới cùng một dạng để vẽ lưới và kiểm tra trùng. */
+  // Mọi mục của phương án (lớp của trường + môn cá nhân) dưới cùng một dạng để vẽ lưới và kiểm tra trùng.
   function planItems() {
     return [
       ...plan.sections.map((s, index) => ({
@@ -300,7 +299,7 @@ function start() {
       + `${itemLabel(c.first)} trùng ${itemLabel(c.second)}`)));
   }
 
-  // ---------------------------------------------------------------- Lưới thời khoá biểu
+  // Lưới thời khoá biểu
 
   function renderTimetable() {
     const week = Number(weekSelect.value);
@@ -329,7 +328,6 @@ function start() {
     }
 
     // Các buổi hiển thị trong tuần đang xem (0 = cả học kỳ).
-    // Cùng lớp, cùng thứ, cùng tiết nhưng nhiều đợt tuần (VD tuần 1–3 và 5–9) -> gộp thành 1 khối.
     const groups = new Map();
     for (const item of planItems()) {
       for (const x of item.sessions) {
@@ -388,7 +386,7 @@ function start() {
       block.title = [v.item.title, v.item.subtitle, ...v.sessions.map(sessionLine)]
         .concat(conflict ? ["TRÙNG LỊCH"] : []).join("\n");
       block.append(el("strong", "tt-block-name", `${conflict ? "⚠ " : ""}${v.item.title}`));
-      block.append(el("span", null, `T${v.startPeriod}–${v.endPeriod}${rooms ? ` · ${rooms}` : ""}`));
+      block.append(el("span", null, `T${v.startPeriod}–${v.endPeriod}${rooms ? `, ${rooms}` : ""}`));
       if (week === 0) block.append(el("span", null, `Tuần ${weekRanges(v.sessions)}`));
       nodes.push(block);
     }
@@ -401,7 +399,7 @@ function start() {
 
   weekSelect.addEventListener("change", renderTimetable);
 
-  // ---------------------------------------------------------------- Bảng lớp đã chọn
+  // Bảng lớp đã chọn
 
   function renderChosen() {
     const total = plan.sections.length + plan.customCourses.length;
@@ -478,7 +476,7 @@ function start() {
     }
   }
 
-  // ---------------------------------------------------------------- Tìm và thêm lớp
+  // Tìm và thêm lớp
 
   async function loadFind() {
     if (!plan) return;
@@ -622,7 +620,7 @@ function start() {
   prev.addEventListener("click", () => { findPage -= 1; loadFind(); });
   next.addEventListener("click", () => { findPage += 1; loadFind(); });
 
-  // ---------------------------------------------------------------- Môn được đăng ký từ QLĐT (D4.3)
+  // Môn được đăng ký từ QLĐT
 
   const scopeSelect = document.getElementById("scope");
   const cohortField = document.getElementById("cohort-field");
@@ -668,13 +666,13 @@ function start() {
       return;
     }
     const credits = list.reduce((sum, c) => sum + (c.credits ?? 0), 0);
-    qldtStatus.textContent = `${list.length} môn · ${credits} tín chỉ · lấy lúc ${formatTime(regCourses.syncedAt)}`;
+    qldtStatus.textContent = `${list.length} môn, ${credits} tín chỉ, lấy lúc ${formatTime(regCourses.syncedAt)}`;
     qldtList.replaceChildren(...list.map((c) => {
       const li = el("li", c.sectionCount > 0 ? "qldt-course" : "qldt-course is-missing");
       li.append(el("strong", null, c.name));
       const facts = [c.credits ? `${c.credits} TC` : null, c.courseCode,
         c.sectionCount > 0 ? `${c.sectionCount} lớp` : "chưa có lớp trong hệ thống"];
-      li.append(el("span", null, facts.filter(Boolean).join(" · ")));
+      li.append(el("span", null, facts.filter(Boolean).join(", ")));
       if (c.registeredSectionCode) li.append(el("span", "qldt-registered", `Đã đăng ký: ${c.registeredSectionCode}`));
       return li;
     }));
@@ -720,7 +718,7 @@ function start() {
         const skipped = data.sync?.warnings ?? [];
         showAlert(alertBox, skipped.length ? "info" : "success",
           skipped.length ? `${data.message} ${skipped.length} ghi chú: ${skipped.slice(0, 3).join(" ")}` : data.message);
-        // D4.5: phương án "Đã đăng ký trên QLĐT" vừa tạo -> mở nó; đã có -> tải lại để thấy lớp mới
+        // phương án "Đã đăng ký trên QLĐT" vừa tạo -> mở nó; đã có -> tải lại để thấy lớp mới
         const qldtPlanId = data.sync?.registeredPlanId;
         if (qldtPlanId) {   // phương án thử đã bị xoá -> mở lịch đã đăng ký
           plan = { ...plan, id: -1 };   // buộc tải lại chi tiết
@@ -740,7 +738,7 @@ function start() {
     }
   });
 
-  // ---------------------------------------------------------------- Môn cá nhân (D4b)
+  // Môn cá nhân
 
   // Form dùng chung với trang Lịch học (js/custom-course-form.js)
   const customForm = setupCustomCourseForm({
@@ -795,7 +793,7 @@ function start() {
     }
   }
 
-  // ---------------------------------------------------------------- Tạo, đổi tên, sao chép, đặt chính, xoá
+  // Tạo, đổi tên, sao chép, đặt chính, xoá
 
   newForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -891,7 +889,7 @@ function start() {
     }
   });
 
-  // ---------------------------------------------------------------- Học kỳ
+  // Học kỳ
 
   semesterSelect.addEventListener("change", () => {
     plan = null;
@@ -903,7 +901,7 @@ function start() {
     loadPlans();
   });
 
-  /** Học kỳ mặc định: lần trước xem -> đang diễn ra -> sắp tới gần nhất -> mới nhất. */
+  // Học kỳ mặc định: lần trước xem -> đang diễn ra -> sắp tới gần nhất -> mới nhất.
   function defaultSemester(stored) {
     if (semesters.some((s) => s.id === stored.semesterId)) return stored.semesterId;
     const current = semesters.find((s) => s.isCurrent);

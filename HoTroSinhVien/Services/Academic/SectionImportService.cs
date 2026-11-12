@@ -11,17 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>
-/// Đọc file "Lịch học toàn khóa" của phòng Đào tạo KMA (VD TKB-ACD-K1-26.27.xls):
-/// - Tiêu đề: "... HỌC KỲ 1 NĂM HỌC 2026_2027" -> học kỳ 2026_2027_1 (phải có sẵn trong hệ thống).
-/// - Mỗi sheet là một nhóm khóa (AT21-CT9-DT8...) -> cohort_group.
-/// - Cột: TT | Mã HP | Số TC | LL | Lớp học phần | Hình thức học | ST/tuần | Thứ | Tiết học | Phòng học | Ngày BĐ | Ngày KT | Giáo Viên.
-/// - Một lớp chiếm nhiều dòng: dòng có Mã HP mở lớp mới; dòng có Ngày BĐ mở khoảng ngày mới; dòng có Thứ là một buổi.
-/// Ngày -> tuần: tuần = (ngày - ngày đầu học kỳ) / 7 + 1. Các buổi giống nhau ở các tuần liền nhau được gộp.
-/// Lớp đã có (cùng học kỳ + tên lớp) -> cập nhật và thay toàn bộ buổi học; chưa có -> thêm. Không xoá lớp nào.
-/// Mã HP chưa có trong danh mục -> thêm môn (tên tách từ tên lớp, VD "Kiến trúc máy tính-1-26 (A21C901)" -> "Kiến trúc máy tính").
-/// Còn 1 lỗi thì không lưu gì.
-/// </summary>
+/// <summary>Đọc file "Lịch học toàn khóa" của phòng Đào tạo KMA (VD TKB-ACD-K1-26.27.xls).</summary>
 public partial class SectionImportService : ISectionImportService
 {
     private const int MaxRowsPerSheet = 3000;
@@ -72,7 +62,7 @@ public partial class SectionImportService : ISectionImportService
         var errors = new List<SectionImportError>();
         var warnings = new List<string>();
 
-        // ---- 1. Học kỳ từ tiêu đề ----
+        // 1.
         var semesterName = sheets
             .SelectMany(s => s.Rows.Take(HeaderSearchRows))
             .SelectMany(r => r)
@@ -86,7 +76,7 @@ public partial class SectionImportService : ISectionImportService
                        ?? throw new BusinessRuleException($"Chưa có học kỳ {semesterName} ({SemesterRules.DisplayNameOf(semesterName)}). Tạo học kỳ ở trang Học kỳ trước.");
         var weeks = SemesterRules.WeeksBetween(semester.StartDate, semester.EndDate);
 
-        // ---- 2. Đọc từng sheet ----
+        // 2.
         var parsed = new List<ParsedSection>();
         var sheetSummaries = new List<SheetSummary>();
         foreach (var sheet in sheets)
@@ -112,7 +102,7 @@ public partial class SectionImportService : ISectionImportService
             throw new BusinessRuleException("File không có lớp học phần nào.");
         }
 
-        // ---- 3. Kiểm tra từng lớp: trùng tên giữa các sheet, số buổi, buổi chồng nhau ----
+        // 3.
         var byCode = new Dictionary<string, ParsedSection>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in parsed)
         {
@@ -150,7 +140,7 @@ public partial class SectionImportService : ISectionImportService
             }
         }
 
-        // ---- 4. Môn học: thêm môn chưa có, điền tín chỉ còn trống ----
+        // 4.
         var codes = byCode.Values.Select(p => p.CourseCode).Distinct().ToList();
         var courses = await _db.Courses.Where(c => codes.Contains(c.Code)).ToDictionaryAsync(c => c.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
         var coursesCreated = new List<ImportedCourse>();
@@ -193,7 +183,7 @@ public partial class SectionImportService : ISectionImportService
             coursesCreated.Add(new ImportedCourse(course.Code, course.Name, course.Credits));
         }
 
-        // ---- 5. Lớp học phần: thêm / cập nhật ----
+        // 5.
         var existingSections = await _db.CourseSections
             .Include(s => s.Sessions)
             .Where(s => s.SemesterId == semester.SemesterId)
@@ -221,7 +211,7 @@ public partial class SectionImportService : ISectionImportService
             }
 
             section.Course = courses[p.CourseCode];
-            section.Source = SectionRules.Sources.Admin;   // file của phòng Đào tạo do Admin nhập: lớp thuộc quản lý của Admin
+            section.Source = SectionRules.Sources.Admin;
             section.CohortGroup = p.Sheet.Length <= SectionRules.CohortGroupMaxLength ? p.Sheet.ToUpperInvariant() : null;
             if (p.Lecturer is not null)
             {
@@ -238,7 +228,7 @@ public partial class SectionImportService : ISectionImportService
             warnings.Add($"{notInFile} lớp của học kỳ {semesterName} có trong hệ thống nhưng không có trong file - giữ nguyên, không xoá.");
         }
 
-        // ---- 6. Lưu: một lần SaveChanges = một transaction ----
+        // 6.
         var saved = false;
         if (!dryRun && errors.Count == 0)
         {
@@ -260,7 +250,7 @@ public partial class SectionImportService : ISectionImportService
             errors.OrderBy(e => e.Sheet).ThenBy(e => e.RowNumber).ToList());
     }
 
-    // ===================== Đọc sheet =====================
+    // Đọc sheet
 
     private static Columns? FindHeader(ExcelSheet sheet)
     {
@@ -463,7 +453,7 @@ public partial class SectionImportService : ISectionImportService
     private static string? Truncate(string? value, int max) =>
         value is null ? null : SectionRules.Normalize(value) is var v && v.Length > max ? v[..max] : SectionRules.Normalize(value);
 
-    /// <summary>Buổi giống nhau (thứ, tiết, phòng, loại) ở các tuần liền nhau -> một buổi. VD tuần 1-4 + tuần 5-8 -> tuần 1-8.</summary>
+    /// <summary>Buổi giống nhau (thứ, tiết, phòng, loại) ở các tuần liền nhau -> một buổi.</summary>
     internal static void MergeConsecutiveWeeks(List<SectionSession> sessions)
     {
         var ordered = sessions

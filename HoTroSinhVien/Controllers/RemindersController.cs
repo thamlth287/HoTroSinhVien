@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>D6 - UC09 Quản lý nhắc lịch. Chỉ sinh viên; chỉ cấu hình của chính mình (mã lấy từ token).</summary>
+/// <summary>UC09 Quản lý nhắc lịch.</summary>
 [ApiController]
 [Route("api/reminders")]
 [Authorize(Roles = UserRoles.Student)]
@@ -35,7 +35,7 @@ public class RemindersController : ControllerBase
         [FromBody] UpdateReminderSettingsRequest request, CancellationToken cancellationToken)
         => Ok(await _reminderService.UpdateSettingsAsync(User.GetUserId(), request, cancellationToken));
 
-    /// <summary>Gửi ngay một thông báo thử theo kênh đã lưu. Tối đa 3 lần / 10 phút.</summary>
+    /// <summary>Gửi ngay một thông báo thử theo kênh đã lưu.</summary>
     [HttpPost("test")]
     [ProducesResponseType<ReminderTestResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]

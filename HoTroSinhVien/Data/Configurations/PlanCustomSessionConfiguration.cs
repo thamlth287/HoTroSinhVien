@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng plan_custom_sessions (D4b) - cùng ràng buộc với section_sessions.</summary>
+/// <summary>Cấu hình bảng plan_custom_sessions - cùng ràng buộc với section_sessions.</summary>
 public class PlanCustomSessionConfiguration : IEntityTypeConfiguration<PlanCustomSession>
 {
     public void Configure(EntityTypeBuilder<PlanCustomSession> builder)

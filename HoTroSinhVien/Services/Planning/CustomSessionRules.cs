@@ -4,10 +4,6 @@ using HoTroSinhVien.Exceptions;
 
 namespace HoTroSinhVien.Services.Planning;
 
-/// <summary>
-/// Kiểm tra các buổi hằng tuần do sinh viên tự nhập - dùng chung cho môn cá nhân của phương án (D4b)
-/// và lịch cá nhân của Lịch học (D5.1). Hai chức năng lưu ở bảng riêng, chỉ chung quy tắc.
-/// </summary>
 public static class CustomSessionRules
 {
     /// <summary>Tuần không vượt quá học kỳ; các buổi của cùng một mục không chồng nhau.</summary>

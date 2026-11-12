@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos.Presence;
 using HoTroSinhVien.Entities;
@@ -9,10 +9,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Monitoring;
 
-/// <summary>
-/// Mỗi trình duyệt = 1 dòng visitor_presences (khoá chính = VisitorId).
-/// Heartbeat chỉ cập nhật last_seen_at -> bảng không phình theo số lần gọi.
-/// </summary>
+/// <summary>Mỗi trình duyệt = 1 dòng visitor_presences (khoá chính = VisitorId).</summary>
 public class PresenceService : IPresenceService
 {
     private const int MaxListedUsers = 100;

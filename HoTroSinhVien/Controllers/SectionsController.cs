@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>D3 - Xem lớp học phần và khung giờ tiết (mọi người đã đăng nhập).</summary>
+/// <summary>Xem lớp học phần và khung giờ tiết (mọi người đã đăng nhập).</summary>
 [ApiController]
 [Authorize]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]

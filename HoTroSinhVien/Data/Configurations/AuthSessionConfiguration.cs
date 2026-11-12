@@ -1,12 +1,10 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng auth_sessions (thiết kế v3 + cột revoked_reason).
-/// </summary>
+/// <summary>Cấu hình bảng auth_sessions (giữ nguyên thiết kế v3).</summary>
 public class AuthSessionConfiguration : IEntityTypeConfiguration<AuthSession>
 {
     public void Configure(EntityTypeBuilder<AuthSession> builder)

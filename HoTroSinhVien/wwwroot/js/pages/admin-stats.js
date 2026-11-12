@@ -1,11 +1,11 @@
-// D7.2 - Trang thống kê cho Admin. API (đã có): /api/admin/stats/overview | logins/daily | logins | endpoints | requests.
+// Trang thống kê cho Admin.
 import { api, requireLogin } from "../api.js";
 import { initAppShell, requireAdmin } from "../app-shell.js";
 import { columnChart, lineChart } from "../charts.js";
 import { hideAlert, showAlert } from "../ui.js";
 
 const OK_COLOR = "#2a78d6";     // dãy 1 - Thành công
-const FAIL_COLOR = "#eb6834";   // dãy 2 - Thất bại (không dùng màu đỏ "lỗi" để tránh nhầm trạng thái)
+const FAIL_COLOR = "#eb6834";
 const LOG_PAGE_SIZE = 20;
 const REASONS = {
   USER_NOT_FOUND: "Không có tài khoản",
@@ -34,7 +34,7 @@ function addDays(iso, n) {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-/** Rút gọn User-Agent thành "Edge 140", "Chrome 153", "Firefox 130", "Safari 18"…; không đoán được thì lấy từ đầu tiên. */
+// Rút gọn User-Agent thành "Edge 140", "Chrome 153", "Firefox 130", "Safari 18"…
 function shortAgent(ua) {
   if (!ua) return "";
   for (const [re, name] of [[/Edg\/(\d+)/, "Edge"], [/OPR\/(\d+)/, "Opera"], [/Firefox\/(\d+)/, "Firefox"],
@@ -67,7 +67,7 @@ function start() {
 
   const range = () => `from=${from.value}&to=${to.value}`;
 
-  // ---------------- Tổng quan ----------------
+  // Tổng quan
   async function loadOverview() {
     const o = await api(`/api/admin/stats/overview?${range()}`);
     document.getElementById("k-login-ok").textContent = fmt(o.logins.success);
@@ -82,7 +82,7 @@ function start() {
     document.getElementById("k-ms-sub").textContent = `lâu nhất ${fmt(o.requests.maxDurationMs)} ms`;
   }
 
-  // ---------------- Đăng nhập theo ngày ----------------
+  // Đăng nhập theo ngày
   async function loadLogins() {
     const d = await api(`/api/admin/stats/logins/daily?${range()}`);
     lineChart(document.getElementById("login-chart"), {
@@ -127,7 +127,7 @@ function start() {
     }
   }
 
-  // ---------------- Theo giờ ----------------
+  // Theo giờ
   async function loadHours() {
     const r = await api(`/api/admin/stats/requests?${range()}`);
     const totals = Array.from({ length: 24 }, (_, h) => r.hours.find((x) => x.hour === h)?.total ?? 0);
@@ -149,7 +149,7 @@ function start() {
     }));
   }
 
-  // ---------------- Chức năng ----------------
+  // Chức năng
   async function loadEndpoints() {
     const sort = document.getElementById("ep-sort").value;
     const items = await api(`/api/admin/stats/endpoints?${range()}&sort=${sort}&top=20`);
@@ -170,7 +170,7 @@ function start() {
     }));
   }
 
-  // ---------------- Nhật ký đăng nhập ----------------
+  // Nhật ký đăng nhập
   async function loadLog() {
     const params = new URLSearchParams({ from: from.value, to: to.value, page: String(logPage), pageSize: String(LOG_PAGE_SIZE) });
     const user = document.getElementById("log-user").value.trim();
@@ -206,7 +206,7 @@ function start() {
     document.getElementById("log-next").disabled = logPage >= pages;
   }
 
-  /** Kiểm tra khoảng ngày trước khi gọi API (máy chủ cũng kiểm tra lại: tối đa 90 ngày). */
+  // Kiểm tra khoảng ngày trước khi gọi API (máy chủ cũng kiểm tra lại: tối đa 90 ngày).
   function rangeError() {
     if (!from.value || !to.value) return "Chọn đủ ngày bắt đầu và ngày kết thúc.";
     if (from.value > to.value) return "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.";

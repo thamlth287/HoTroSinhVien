@@ -4,13 +4,7 @@ using HtmlAgilityPack;
 
 namespace HoTroSinhVien.Services.Qldt;
 
-/// <summary>
-/// Đọc trang Đăng ký học của QLĐT (StudyRegister/StudyRegister.aspx) - D4.3.
-/// - lblTitle: "Danh sách lớp học phần có thể đăng ký học kỳ 1 năm học 2026_2027 đợt học 1" -> học kỳ.
-/// - drpCourse: các môn sinh viên ĐƯỢC đăng ký, chữ dạng "Lập trình hợp ngữ (3 TC)", value là mã nội bộ (GUID) của QLĐT.
-/// - gridRegistered: các lớp sinh viên ĐÃ đăng ký (tên lớp, mã học phần...).
-/// Ngoài đợt đăng ký trang vẫn mở, chỉ hiện thông báo hết hạn.
-/// </summary>
+/// <summary>Đọc trang Đăng ký học của QLĐT (StudyRegister/StudyRegister.aspx).</summary>
 public static partial class QldtStudyRegisterPage
 {
     public const string Path = KmaQldtClient.Root + "/StudyRegister/StudyRegister.aspx";
@@ -82,9 +76,6 @@ public static partial class QldtStudyRegisterPage
     }
 
     /// <summary>Một dòng lớp trong bảng lớp của QLĐT (bảng lớp có thể đăng ký hoặc bảng lớp đã đăng ký).</summary>
-    /// <param name="TimeText">Cột Thời gian, mỗi dòng một ý: "Từ 10/08/2026 đến 30/08/2026: (1)", "Thứ 5 tiết 7,8,9 (LT)"...</param>
-    /// <param name="QldtCourseValue">Mã nội bộ của môn (ô ẩn hidRgsCourseId), chỉ có ở bảng lớp đã đăng ký.</param>
-    /// <param name="Credits">Cột "Số TC" (trang Thời khoá biểu - D5), nếu có.</param>
     public record ClassRow(
         string SectionCode,
         string CourseCode,
@@ -95,10 +86,7 @@ public static partial class QldtStudyRegisterPage
         string? QldtCourseValue,
         byte? Credits = null);
 
-    /// <summary>
-    /// Đọc bảng lớp (gridRegistration / gridRegistered) THEO TIÊU ĐỀ CỘT, không phụ thuộc id từng ô,
-    /// để chịu được việc QLĐT đổi id hay thêm/bớt cột.
-    /// </summary>
+    /// <summary>Đọc bảng lớp (gridRegistration / gridRegistered) THEO TIÊU ĐỀ CỘT</summary>
     public static List<ClassRow> ParseClassGrid(string html, string gridId)
     {
         var doc = KmaQldtClient.Load(html);
@@ -115,7 +103,7 @@ public static partial class QldtStudyRegisterPage
             return rows;
         }
 
-        // Tiêu đề cột. QLĐT viết lẫn "Đ" tiếng Việt (U+0110) và "Ð" Latin (U+00D0, VD "Ðịa điểm") -> quy về một chữ trước khi so
+        // Tiêu đề cột.
         var headers = trs[0].SelectNodes("./td|./th")?
             .Select(c => (Text(c) ?? "").Replace('Ð', 'Đ').Replace('ð', 'đ').ToLowerInvariant()).ToList() ?? [];
         int Col(Func<string, bool> match) => headers.FindIndex(h => match(h));

@@ -40,7 +40,7 @@ if (requireLogin() && requireAdmin()) {
     codeInput.setSelectionRange(selectionStart, selectionEnd);
   });
 
-  // ---------------------------------------------------------------- Danh sách
+  // Danh sách
 
   function cell(text, className) {
     const td = document.createElement("td");
@@ -138,7 +138,7 @@ if (requireLogin() && requireAdmin()) {
   prev.addEventListener("click", () => { page -= 1; load(); });
   next.addEventListener("click", () => { page += 1; load(); });
 
-  // ---------------------------------------------------------------- Thêm / sửa
+  // Thêm / sửa
 
   function startEdit(course) {
     editingId = course.id;
@@ -174,7 +174,6 @@ if (requireLogin() && requireAdmin()) {
     hideAlert(alertBox);
 
     // Ô number trả về "" khi gõ chữ hoặc để trống; số lẻ (2.5) sẽ bị bộ đọc JSON của máy chủ từ chối
-    // bằng thông báo tiếng Anh -> chặn ngay tại đây cho dễ hiểu.
     const creditsText = creditsInput.value.trim();
     if (creditsInput.validity.badInput || (creditsText !== "" && !Number.isInteger(Number(creditsText)))) {
       showFieldErrors(form, { credits: ["Số tín chỉ phải là số nguyên từ 1 đến 15."] });
@@ -203,7 +202,7 @@ if (requireLogin() && requireAdmin()) {
     }
   });
 
-  // ---------------------------------------------------------------- Xoá
+  // Xoá
 
   async function remove(course) {
     if (!window.confirm(`Xoá môn ${course.code} - ${course.name}? Thao tác này không hoàn tác được.`)) return;
@@ -218,7 +217,7 @@ if (requireLogin() && requireAdmin()) {
     }
   }
 
-  // ---------------------------------------------------------------- Nhập từ Excel
+  // Nhập từ Excel
 
   const importForm = document.getElementById("import-form");
   const importFile = document.getElementById("import-file");

@@ -1,6 +1,4 @@
-// D7 - UC13 Quản lý người dùng (chỉ Admin). API: /api/admin/users, /api/admin/admins, /api/admin/stats/overview, /api/admin/presence/online.
-// Mật khẩu tạm do Admin tự đặt và báo trực tiếp cho người dùng; API không bao giờ trả mật khẩu về,
-// trang này cũng không lưu mật khẩu ở đâu (xoá khỏi ô nhập ngay sau khi gửi).
+// UC13 Quản lý người dùng (chỉ Admin).
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell, requireAdmin } from "../app-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
@@ -18,7 +16,7 @@ if (requireLogin() && requireAdmin()) {
   start();
 }
 
-/** "2026-11-12T21:05:00" (giờ VN từ máy chủ) -> "21:05 12/11/2026". */
+// "2026-11-12T21:05:00" (giờ VN từ máy chủ) -> "21:05 12/11/2026".
 function formatDateTime(value) {
   if (!value) return "";
   const [date, time] = value.split("T");
@@ -26,12 +24,12 @@ function formatDateTime(value) {
   return `${time.slice(0, 5)} ${d}/${m}/${y}`;
 }
 
-/** Đang bị khoá tạm vì nhập sai mật khẩu nhiều lần? (LockedUntil còn hiệu lực) */
+// Đang bị khoá tạm vì nhập sai mật khẩu nhiều lần?
 function isTempLocked(u) {
   return Boolean(u.lockedUntil) && new Date(u.lockedUntil) > new Date();
 }
 
-/** Mật khẩu ngẫu nhiên 12 ký tự, chắc chắn có chữ và số; bỏ ký tự dễ nhầm (0/O, 1/l/I). */
+// Mật khẩu ngẫu nhiên 12 ký tự, chắc chắn có chữ và số; bỏ ký tự dễ nhầm (0/O, 1/l/I).
 function randomPassword() {
   const letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ";
   const digits = "23456789";
@@ -68,7 +66,7 @@ function start() {
   const pageInfo = document.getElementById("page-info");
   let page = 1;
 
-  // ---------------- Tổng quan ----------------
+  // Tổng quan
   async function loadStats() {
     try {
       const [o, online] = await Promise.all([api("/api/admin/stats/overview"), api("/api/admin/presence/online")]);
@@ -85,7 +83,7 @@ function start() {
     }
   }
 
-  // ---------------- Danh sách ----------------
+  // Danh sách
   function actionButton(text, onClick, extra = "", label = text) {
     const b = el("button", `button button-link ${extra}`.trim(), text);
     b.type = "button";
@@ -192,7 +190,7 @@ function start() {
   prev.addEventListener("click", () => { page -= 1; load(); });
   next.addEventListener("click", () => { page += 1; load(); });
 
-  // ---------------- Cấp mật khẩu tạm ----------------
+  // Cấp mật khẩu tạm
   const pwPanel = document.getElementById("pw-panel");
   const pwForm = document.getElementById("pw-form");
   const pwInput = document.getElementById("pw-password");
@@ -250,7 +248,7 @@ function start() {
     }
   });
 
-  // ---------------- Tạo quản trị viên ----------------
+  // Tạo quản trị viên
   const adminPanel = document.getElementById("admin-panel");
   const adminForm = document.getElementById("admin-form");
   const adminSubmit = document.getElementById("admin-submit");

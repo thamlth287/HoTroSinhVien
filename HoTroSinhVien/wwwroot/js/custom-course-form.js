@@ -1,5 +1,4 @@
 // Form "môn cá nhân / lịch cá nhân" (tên, ghi chú, các buổi hằng tuần) - dùng chung cho
-// trang Lập lịch học (D4b) và trang Lịch học (D5.1). Gán chữ bằng textContent, không innerHTML.
 import { clearErrors, handleFormError, setBusy } from "./ui.js";
 
 const DAYS = [2, 3, 4, 5, 6, 7, 8];
@@ -43,16 +42,7 @@ function numberSelect(from, to, selected, text) {
   return select;
 }
 
-/**
- * Gắn xử lý cho form có sẵn trong HTML.
- * @param {object} o
- * @param {string} o.prefix tiền tố id các ô: `${prefix}-form`, `${prefix}-form-title`, `${prefix}-name`, `${prefix}-note`,
- *   `${prefix}-sessions`, `${prefix}-weeks-hint`, `${prefix}-submit`, `${prefix}-add-session`, `${prefix}-cancel`.
- * @param {HTMLElement} o.alertBox khung thông báo lỗi chung.
- * @param {string} o.addText chữ trên nút khi thêm mới (VD "Thêm vào phương án").
- * @param {string} o.noun "môn cá nhân" / "lịch cá nhân" - dùng trong tiêu đề form.
- * @param {(body: object, editing: object|null) => Promise<void>} o.onSave gọi API; ném lỗi thì form hiện lỗi.
- */
+// Gắn xử lý cho form có sẵn trong HTML.
 export function setupCustomCourseForm({ prefix, alertBox, addText, noun, onSave }) {
   const $ = (suffix) => document.getElementById(`${prefix}-${suffix}`);
   const form = $("form");
@@ -74,7 +64,7 @@ export function setupCustomCourseForm({ prefix, alertBox, addText, noun, onSave 
     const row = el("div", "session-row");
     const day = el("select");
     for (const d of DAYS) day.append(option(d, dayName(d), d === (x.dayOfWeek ?? 2)));
-    const periodText = (n) => `${n} · ${hhmm(periods[n - 1].startTime)}`;
+    const periodText = (n) => `${n} (${hhmm(periods[n - 1].startTime)})`;
     const from = numberSelect(1, periods.length, x.startPeriod ?? 1, periodText);
     const to = numberSelect(1, periods.length, x.endPeriod ?? 3, periodText);
     const room = el("input");
@@ -122,7 +112,7 @@ export function setupCustomCourseForm({ prefix, alertBox, addText, noun, onSave 
     });
   }
 
-  /** Mở form. context: { weeks, semesterStartDate, semesterDisplayName, periods, defaultStartWeek? }. */
+  // Mở form.
   function open(context, course = null) {
     ctx = context;
     editing = course;

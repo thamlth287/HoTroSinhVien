@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>Cấu hình nhắc lịch của sinh viên (bảng reminder_settings, 1-1 với users) - D6, UC09.</summary>
+/// <summary>Cấu hình nhắc lịch của sinh viên (bảng reminder_settings, 1-1 với users) - UC09.</summary>
 public class ReminderSetting
 {
     public string StudentId { get; set; } = string.Empty;

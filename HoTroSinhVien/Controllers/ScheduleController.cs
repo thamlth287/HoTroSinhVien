@@ -7,10 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// D5 (UC08) - Lịch học: thời khoá biểu kỳ đang học (lấy từ QLĐT bằng POST /api/qldt/timetable/sync) + lịch cá nhân.
-/// Chỉ sinh viên; chỉ dữ liệu của chính mình (mã lấy từ token). Tách riêng với Lập lịch học (/api/plans).
-/// </summary>
+/// <summary>Lịch học: thời khoá biểu kỳ đang học (lấy từ QLĐT bằng POST /api/qldt/timetable/sync) + lịch cá nhân.</summary>
 [ApiController]
 [Route("api/schedule")]
 [Authorize(Roles = UserRoles.Student)]
@@ -25,7 +22,7 @@ public class ScheduleController : ControllerBase
         _scheduleService = scheduleService;
     }
 
-    /// <summary>Lịch tuần (thứ Hai -> Chủ nhật) chứa ngày <paramref name="date"/> (yyyy-MM-dd; bỏ trống = hôm nay).</summary>
+    /// <summary>Lịch tuần (thứ Hai -> Chủ nhật) chứa ngày date (yyyy-MM-dd; bỏ trống = hôm nay).</summary>
     [HttpGet("week")]
     [ProducesResponseType<ScheduleWeekResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -33,7 +30,7 @@ public class ScheduleController : ControllerBase
     public async Task<ActionResult<ScheduleWeekResponse>> GetWeek([FromQuery] DateOnly? date, CancellationToken cancellationToken)
         => Ok(await _scheduleService.GetWeekAsync(User.GetUserId(), date, cancellationToken));
 
-    /// <summary>D5.1 - Lịch cá nhân của một học kỳ (bỏ trống semesterId = học kỳ hiện tại) và chỗ trùng giờ.</summary>
+    /// <summary>Lịch cá nhân của một học kỳ (bỏ trống semesterId = học kỳ hiện tại) và chỗ trùng giờ.</summary>
     [HttpGet("personal")]
     [ProducesResponseType<PersonalEventsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -41,7 +38,7 @@ public class ScheduleController : ControllerBase
     public async Task<ActionResult<PersonalEventsResponse>> GetPersonal([FromQuery] int? semesterId, CancellationToken cancellationToken)
         => Ok(await _scheduleService.GetPersonalAsync(User.GetUserId(), semesterId, cancellationToken));
 
-    /// <summary>D5.1 - Thêm lịch cá nhân (VD học tiếng Anh ngoài). Trùng giờ với lớp chỉ cảnh báo (trong Conflicts).</summary>
+    /// <summary>Thêm lịch cá nhân (VD học tiếng Anh ngoài).</summary>
     [HttpPost("personal")]
     [ProducesResponseType<PersonalEventsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

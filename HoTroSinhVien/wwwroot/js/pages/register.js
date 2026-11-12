@@ -1,12 +1,11 @@
 import { api, session } from "../api.js";
-import { createIdCard, schoolEmailOf, STUDENT_CODE } from "../id-card.js";
+import { schoolEmailOf, STUDENT_CODE } from "../student-code.js";
 import { startPresence } from "../presence.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlertWithLink } from "../ui.js";
 
 const form = document.getElementById("register-form");
 const alertBox = document.getElementById("alert");
 const submit = form.querySelector('button[type="submit"]');
-const card = createIdCard(document.querySelector("[data-id-card]"));
 
 if (session.isLoggedIn) {
   window.location.replace("/home.html");
@@ -14,15 +13,14 @@ if (session.isLoggedIn) {
 
 startPresence();
 
-function syncCard() {
+// Email trường tự điền theo mã SV
+function fillEmail() {
   const code = form.studentCode.value;
   form.email.value = STUDENT_CODE.test(code.trim()) ? schoolEmailOf(code) : "";
-  card.update({ code, fullName: form.fullName.value });
 }
 
-form.studentCode.addEventListener("input", syncCard);
-form.fullName.addEventListener("input", syncCard);
-syncCard();
+form.studentCode.addEventListener("input", fillEmail);
+fillEmail();
 form.studentCode.focus();
 
 form.addEventListener("submit", async (event) => {

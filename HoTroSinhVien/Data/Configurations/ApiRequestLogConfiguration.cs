@@ -1,12 +1,10 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng api_request_logs (nhật ký gọi API - H5, H7).
-/// </summary>
+/// <summary>Cấu hình bảng api_request_logs (nhật ký gọi API - H5, H7).</summary>
 public class ApiRequestLogConfiguration : IEntityTypeConfiguration<ApiRequestLog>
 {
     public void Configure(EntityTypeBuilder<ApiRequestLog> builder)
@@ -18,7 +16,6 @@ public class ApiRequestLogConfiguration : IEntityTypeConfiguration<ApiRequestLog
         });
 
         builder.HasKey(l => l.ApiRequestLogId);
-        
         builder.Property(l => l.UserId).HasMaxLength(50).IsUnicode(false);
 
         builder.Property(l => l.HttpMethod).HasMaxLength(10).IsUnicode(false);

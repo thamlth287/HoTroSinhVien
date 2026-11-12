@@ -1,9 +1,9 @@
-﻿using HoTroSinhVien.Dtos;
+using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Courses;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>D2 - Môn học: mọi người đăng nhập được xem; chỉ Admin thêm/sửa/xoá.</summary>
+/// <summary>Môn học: mọi người đăng nhập được xem; chỉ Admin thêm/sửa/xoá.</summary>
 public interface ICourseService
 {
     Task<PagedResponse<CourseResponse>> GetPageAsync(CourseListQuery query, CancellationToken cancellationToken = default);

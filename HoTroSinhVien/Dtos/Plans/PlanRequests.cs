@@ -44,17 +44,11 @@ public class AddPlanSectionRequest
     [Range(1, int.MaxValue, ErrorMessage = "Lớp học phần không hợp lệ.")]
     public int? SectionId { get; set; }
 
-    /// <summary>
-    /// true: nếu phương án đã có lớp khác của cùng môn thì đổi sang lớp này.
-    /// false (mặc định): báo lỗi 409 để sinh viên quyết định.
-    /// </summary>
+    /// <summary>true: nếu phương án đã có lớp khác của cùng môn thì đổi sang lớp này.</summary>
     public bool ReplaceSameCourse { get; set; }
 }
 
-/// <summary>
-/// POST /api/plans/{id}/custom-courses, PUT .../custom-courses/{customId} - môn cá nhân (D4b).
-/// Sửa = gửi lại TOÀN BỘ danh sách buổi. Buổi dùng chung kiểu SessionRequest của lớp học phần (bỏ qua SessionType).
-/// </summary>
+/// <summary>POST /api/plans/{id}/custom-courses, PUT …/custom-courses/{customId} - môn cá nhân.</summary>
 public class CustomCourseRequest : IValidatableObject
 {
     [Required(ErrorMessage = "Nhập tên môn.")]

@@ -13,14 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Qldt;
 
-/// <summary>
-/// Quy tắc an toàn:
-/// - Tên đăng nhập QLĐT = mã SV trong token; sinh viên không kết nối được bằng tài khoản người khác.
-/// - Mật khẩu không lưu, không ghi log, không đưa vào thông báo lỗi.
-/// - Mỗi SV tối đa N lần / cửa sổ thời gian (mặc định 5 lần / 10 phút): tránh dò mật khẩu qua hệ thống mình
-///   và tránh làm QLĐT quá tải (QLĐT có thể khoá tài khoản khi sai nhiều lần).
-/// - Lỗi mạng/QLĐT -> 503, sai mật khẩu -> 422.
-/// </summary>
+/// <summary>Quy tắc an toàn.</summary>
 public partial class QldtService : IQldtService
 {
     private readonly AppDbContext _db;
@@ -49,14 +42,10 @@ public partial class QldtService : IQldtService
             $"Kết nối QLĐT thành công: {profile.StudentCode} - {profile.FullName}. Mật khẩu không được lưu.");
     }
 
-    /// <summary>
-    /// Đăng nhập QLĐT và xác nhận đúng tài khoản. Các bước đồng bộ sau (D4.3+) dùng lại session này
-    /// rồi Dispose ngay khi xong.
-    /// </summary>
+    /// <summary>Đăng nhập QLĐT và xác nhận đúng tài khoản.</summary>
     public async Task<QldtSession> OpenSessionAsync(string studentId, string studentCode, string password, CancellationToken cancellationToken)
     {
         // Mã SV gõ vào phải đúng tài khoản đang đăng nhập hệ thống: không cho kéo dữ liệu QLĐT của người khác
-        // về tài khoản mình (kể cả khi biết mật khẩu của họ). Kiểm tra TRƯỚC khi gửi gì tới QLĐT.
         if (!string.Equals(NormalizeCode(studentCode), studentId, StringComparison.OrdinalIgnoreCase))
         {
             throw new BusinessRuleException(
@@ -113,12 +102,12 @@ public partial class QldtService : IQldtService
         }
     }
 
-    // ===================== D4.3 - Môn được đăng ký =====================
+    // Môn được đăng ký
 
     public async Task<RegistrationCoursesResponse> SyncRegistrationCoursesAsync(
         string studentId, QldtLoginRequest request, CancellationToken cancellationToken = default)
     {
-        // ---- 1. Đọc QLĐT: trang Đăng ký học + bảng lớp của từng môn (D4.4) ----
+        // 1.
         QldtStudyRegisterPage.Result page;
         List<QldtStudyRegisterPage.ClassRow> registeredRows;
         var classesByOption = new Dictionary<string, List<QldtStudyRegisterPage.ClassRow>>();
@@ -167,7 +156,7 @@ public partial class QldtService : IQldtService
 
         var now = _timeProvider.GetVietnamNow();
 
-        // ---- 2. Mã học phần của từng môn: bảng lớp của môn -> bảng lớp đã đăng ký -> (sau cùng) theo tên ----
+        // 2.
         string? CodeOf(QldtStudyRegisterPage.CourseOption option)
         {
             if (classesByOption.TryGetValue(option.QldtValue, out var rows) && rows.Count > 0)
@@ -194,7 +183,7 @@ public partial class QldtService : IQldtService
                 }
                 if (System.Text.RegularExpressions.Regex.IsMatch(code, CourseRules.CodePattern))
                 {
-                    // Danh mục chưa có môn này -> thêm (giống D3b khi nhập file)
+                    // Danh mục chưa có môn này -> thêm ( khi nhập file)
                     var name = CourseRules.NormalizeName(option.Name);
                     var course = new Course
                     {
@@ -219,10 +208,10 @@ public partial class QldtService : IQldtService
 
         var courseOfOption = page.Courses.ToDictionary(o => o.QldtValue, ResolveCourse);
 
-        // ---- 3. Lớp học phần: thêm lớp mới (nguồn QLDT), cập nhật lớp nguồn QLDT, KHÔNG ghi đè lớp Admin ----
+        // 3.
         var summary = await UpsertSectionsAsync(semester, page.Courses, courseOfOption, classesByOption, registeredRows, warnings, now, cancellationToken);
 
-        // ---- 4. Danh sách môn được đăng ký của SV: thay toàn bộ (+ D4.5 phương án lớp đã đăng ký) ----
+        // 4.
         (int? Id, bool Created, int Count, int Deleted, int Moved) plan = (null, false, 0, 0, 0);
         var rows = page.Courses.Select(option =>
         {
@@ -300,16 +289,7 @@ public partial class QldtService : IQldtService
         };
     }
 
-    /// <summary>
-    /// D4.5 - Phương án "Đã đăng ký trên QLĐT" = đúng các lớp QLĐT ghi nhận bạn đã đăng ký.
-    /// Người dùng chốt (09/11/2026): trước khi đăng ký được tạo nhiều phương án thử; đăng ký xong thì
-    /// học kỳ CHỈ CÒN lịch đã đăng ký:
-    /// - Tạo/cập nhật phương án QLĐT (giữ môn cá nhân của nó), luôn là phương án chính.
-    /// - Xoá mọi phương án thử của học kỳ; môn cá nhân của phương án thử đang là chính được chuyển sang
-    ///   (bỏ môn trùng tên, tối đa theo PlanRules).
-    /// - QLĐT không có lớp đã đăng ký nào: không tạo/không đổi/không xoá gì (tránh xoá nhầm khi QLĐT trả trang thiếu).
-    /// Chạy trong giao dịch của lần đồng bộ.
-    /// </summary>
+    /// <summary>Phương án "Đã đăng ký trên QLĐT" = đúng các lớp QLĐT ghi nhận bạn đã đăng ký. Người dùng chốt (09/11/2026).</summary>
     private async Task<(int? Id, bool Created, int Count, int Deleted, int Moved)> UpsertRegisteredPlanAsync(
         string studentId, Semester semester, IReadOnlyList<QldtStudyRegisterPage.ClassRow> registeredRows,
         List<string> warnings, DateTime now, CancellationToken cancellationToken)
@@ -404,8 +384,7 @@ public partial class QldtService : IQldtService
         _db.SchedulePlans.RemoveRange(trials);   // lớp đã chọn + môn cá nhân của chúng xoá theo (CASCADE)
         await _db.SaveChangesAsync(cancellationToken);
 
-        // Phương án thử (có thể là chính cũ) đã xoá ở lần lưu trên -> giờ mới đặt phương án QLĐT làm chính,
-        // không vi phạm ux_schedule_plans_primary
+        // Phương án thử (có thể là chính cũ) đã xoá ở lần lưu trên -> giờ mới đặt phương án QLĐT làm chính
         if (!plan.IsPrimary)
         {
             plan.IsPrimary = true;
@@ -496,11 +475,7 @@ public partial class QldtService : IQldtService
         return new SectionSyncSummary(all.Count, created, updated, kept, withoutClasses, [], []);
     }
 
-    /// <summary>
-    /// Ghi các lớp đọc từ QLĐT vào course_sections (dùng chung D4.4 và D5):
-    /// thêm lớp mới (nguồn QLDT), cập nhật lịch lớp nguồn QLDT, KHÔNG ghi đè lịch lớp Admin đã nhập.
-    /// Chưa SaveChanges - người gọi lưu trong giao dịch của mình.
-    /// </summary>
+    /// <summary>Ghi các lớp đọc từ QLĐT vào course_sections</summary>
     private async Task<(int Created, int Updated, int Kept)> ApplyClassRowsAsync(
         Semester semester,
         IReadOnlyDictionary<string, (QldtStudyRegisterPage.ClassRow Row, Course Course)> all,
@@ -620,7 +595,7 @@ public partial class QldtService : IQldtService
             rows.Count > 0 ? rows.Max(r => r.SyncedAt) : null, items, null, null);
     }
 
-    /// <summary>"Kiến trúc máy tính-1-26 (A21C901)" -> "Kiến trúc máy tính" (cùng quy tắc D3b).</summary>
+    /// <summary>"Kiến trúc máy tính-1-26 (A21C901)" -> "Kiến trúc máy tính" (cùng quy tắc ).</summary>
     private static string CourseNameOfSection(string sectionCode)
     {
         var m = SectionNameRegex().Match(sectionCode);
@@ -663,7 +638,7 @@ public partial class QldtService : IQldtService
     }
 }
 
-/// <summary>Một phiên QLĐT đã đăng nhập. Dispose -> cookie QLĐT bị huỷ.</summary>
+/// <summary>Một phiên QLĐT đã đăng nhập.</summary>
 public sealed class QldtSession : IAsyncDisposable
 {
     public QldtSession(KmaQldtClient client, KmaQldtClient.Profile profile)

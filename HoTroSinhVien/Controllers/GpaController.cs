@@ -21,7 +21,7 @@ public class GpaController : ControllerBase
         _gpaService = gpaService;
     }
 
-    /// <summary>Bảng điểm + GPA. Lọc theo năm học (2025-2026) và/hoặc kỳ (1-3) nếu có.</summary>
+    /// <summary>Bảng điểm + GPA.</summary>
     [HttpGet("dashboard")]
     [ProducesResponseType<GpaDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

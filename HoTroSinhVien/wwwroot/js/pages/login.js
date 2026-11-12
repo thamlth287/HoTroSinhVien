@@ -1,12 +1,11 @@
 import { api, safeNextPath, session } from "../api.js";
-import { createIdCard, schoolEmailOf, STUDENT_CODE } from "../id-card.js";
+import { schoolEmailOf, STUDENT_CODE } from "../student-code.js";
 import { startPresence } from "../presence.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert, showAlertWithLink, queryParam } from "../ui.js";
 
 const form = document.getElementById("login-form");
 const alertBox = document.getElementById("alert");
 const submit = form.querySelector('button[type="submit"]');
-const card = createIdCard(document.querySelector("[data-id-card]"));
 
 // Đã đăng nhập rồi thì vào thẳng trang chính
 if (session.isLoggedIn) {
@@ -23,8 +22,6 @@ if (prefill) {
 } else {
   form.userId.focus();
 }
-card.update({ code: form.userId.value });
-form.userId.addEventListener("input", () => card.update({ code: form.userId.value }));
 
 if (queryParam("reason") === "verified") {
   showAlert(alertBox, "success", "Xác thực email thành công. Mời bạn đăng nhập.");

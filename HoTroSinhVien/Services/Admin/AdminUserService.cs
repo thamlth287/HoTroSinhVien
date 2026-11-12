@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Admin;
@@ -11,12 +11,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Admin;
 
-/// <summary>
-/// Quản trị tài khoản. Quy tắc an toàn:
-/// - Admin không khoá chính mình, không tự cấp mật khẩu tạm cho mình.
-/// - Luôn còn ít nhất 1 Admin ACTIVE (không khoá được Admin cuối cùng).
-/// - Không bao giờ ghi mật khẩu vào log hay trả về response.
-/// </summary>
+/// <summary>Quản trị tài khoản. Quy tắc an toàn.</summary>
 public class AdminUserService : IAdminUserService
 {
     private readonly AppDbContext _db;
@@ -39,7 +34,7 @@ public class AdminUserService : IAdminUserService
         _logger = logger;
     }
 
-    // ===================== DANH SÁCH =====================
+    // DANH SÁCH
 
     public async Task<PagedResponse<AdminUserResponse>> GetUsersAsync(UserListQuery query, CancellationToken cancellationToken = default)
     {
@@ -80,7 +75,7 @@ public class AdminUserService : IAdminUserService
         return new PagedResponse<AdminUserResponse>(items, query.Page, query.PageSize, totalCount);
     }
 
-    // ===================== TẠO ADMIN =====================
+    // TẠO ADMIN
 
     public async Task<AdminUserResponse> CreateAdminAsync(string actorId, CreateAdminRequest request, CancellationToken cancellationToken = default)
     {
@@ -123,7 +118,7 @@ public class AdminUserService : IAdminUserService
         return AdminUserResponse.From(admin);
     }
 
-    // ===================== KHOÁ / MỞ KHOÁ =====================
+    // KHOÁ / MỞ KHOÁ
 
     public async Task<MessageResponse> LockAsync(string actorId, string userId, CancellationToken cancellationToken = default)
     {
@@ -186,7 +181,7 @@ public class AdminUserService : IAdminUserService
         return new MessageResponse($"Đã mở khoá tài khoản {user.UserId}.");
     }
 
-    // ===================== MẬT KHẨU TẠM =====================
+    // MẬT KHẨU TẠM
 
     public async Task<MessageResponse> SetTemporaryPasswordAsync(string actorId, string userId, SetTemporaryPasswordRequest request,
         CancellationToken cancellationToken = default)
@@ -230,7 +225,7 @@ public class AdminUserService : IAdminUserService
             $"Đã cấp mật khẩu tạm cho {user.UserId}. Người dùng phải đổi mật khẩu ở lần đăng nhập kế tiếp.{lockedNote}");
     }
 
-    // ===================== Hàm dùng chung (private) =====================
+    // Hàm dùng chung (private)
 
     private async Task<User> FindUserAsync(string userId, CancellationToken cancellationToken)
     {

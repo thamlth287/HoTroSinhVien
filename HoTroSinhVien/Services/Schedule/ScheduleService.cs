@@ -10,18 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Schedule;
 
-/// <summary>
-/// Quy tắc:
-/// - Lịch học = thời khoá biểu HỌC KỲ ĐANG HỌC lấy từ QLĐT (student_timetables) + lịch cá nhân (personal_events).
-/// - TÁCH RIÊNG với Lập lịch học (D4, schedule_plans): không đọc/ghi phương án nào; phương án cũng không hiện ở đây.
-/// - Tuần tính từ thứ Hai đến Chủ nhật chứa ngày được hỏi; học kỳ là học kỳ chứa ngày đó.
-/// - Chỉ đọc/ghi dữ liệu của chính sinh viên (mã lấy từ token); lịch cá nhân của người khác -> 404.
-/// - Buổi chỉ hiện ở các tuần trong [tuần bắt đầu, tuần kết thúc] của buổi; lớp đã huỷ không hiện.
-/// - Lịch cá nhân: tối đa 10 mục / học kỳ, tên không trùng; trùng giờ với lớp trên trường chỉ CẢNH BÁO.
-/// </summary>
 public class ScheduleService : IScheduleService
 {
-    /// <summary>Chỉ cho xem trong khoảng hợp lý, tránh truy vấn ngày vô nghĩa (năm 0001...).</summary>
+    /// <summary>Chỉ cho xem trong khoảng hợp lý, tránh truy vấn ngày vô nghĩa (năm 0001…).</summary>
     private static readonly DateOnly MinDate = new(2000, 1, 1);
     private static readonly DateOnly MaxDate = new(2100, 12, 31);
 
@@ -40,7 +31,7 @@ public class ScheduleService : IScheduleService
 
     private DateOnly Today() => DateOnly.FromDateTime(_timeProvider.GetVietnamNow());
 
-    // ===================== Lịch tuần =====================
+    // Lịch tuần
 
     public async Task<ScheduleWeekResponse> GetWeekAsync(string studentId, DateOnly? date, CancellationToken cancellationToken = default)
     {
@@ -152,7 +143,7 @@ public class ScheduleService : IScheduleService
         return new ScheduleWeekResponse(target, today, weekStart, weekStart.AddDays(6), semester, weekNo, timetable, message, total, days);
     }
 
-    // ===================== Lịch cá nhân (D5.1) =====================
+    // Lịch cá nhân
 
     public async Task<PersonalEventsResponse> GetPersonalAsync(string studentId, int? semesterId, CancellationToken cancellationToken = default) =>
         await BuildPersonalAsync(studentId, await ResolveSemesterAsync(semesterId, cancellationToken), cancellationToken);
@@ -304,7 +295,7 @@ public class ScheduleService : IScheduleService
     /// <summary>Lịch cá nhân của người khác cũng báo "không tìm thấy" - không để lộ là nó có tồn tại.</summary>
     private static NotFoundException NotFound() => new("Không tìm thấy lịch cá nhân.");
 
-    /// <summary>System.DayOfWeek -> cách gọi của trường (Thứ Hai = 2 ... Chủ nhật = 8).</summary>
+    /// <summary>System.DayOfWeek -> cách gọi của trường (Thứ Hai = 2 … Chủ nhật = 8).</summary>
     private static int DayNo(DateOnly day) => day.DayOfWeek == DayOfWeek.Sunday ? 8 : (int)day.DayOfWeek + 1;
 
     private static TimeOnly? StartOf(IReadOnlyDictionary<byte, ClassPeriod> periods, byte period) =>

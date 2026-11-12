@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Auth;
@@ -13,9 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Auth;
 
-/// <summary>
-/// Xử lý nghiệp vụ tài khoản. Không biết gì về HTTP: nhận DTO, trả DTO, lỗi thì ném AppException.
-/// </summary>
+/// <summary>Xử lý nghiệp vụ tài khoản.</summary>
 public class AuthService : IAuthService
 {
     private readonly AppDbContext _db;
@@ -50,12 +48,11 @@ public class AuthService : IAuthService
         _logger = logger;
     }
 
-    // ===================== A1 - ĐĂNG KÝ =====================
+    // A1 - ĐĂNG KÝ
 
     public async Task<RegisterResponse> RegisterAsync(RegisterRequest request, string? requestIp, CancellationToken cancellationToken = default)
     {
-        // 1. Chuẩn hoá dữ liệu: bỏ khoảng trắng thừa; mã SV in hoa (BR-01);
-        //    email lưu theo dạng chuẩn của trường: <MÃ SV IN HOA>@actvn.edu.vn
+        // 1.
         var studentCode = request.StudentCode.Trim().ToUpperInvariant();
         var email = StudentAccountRules.SchoolEmailOf(studentCode);
         var fullName = request.FullName.Trim();
@@ -106,7 +103,7 @@ public class AuthService : IAuthService
             throw new ConflictException("Mã sinh viên hoặc email đã được đăng ký.");
         }
 
-        // 2. Cấp mã và gửi tới email trường. Gửi lỗi -> 503; tài khoản vẫn PENDING, SV dùng "gửi lại mã".
+        // 2.
         await SendVerificationEmailAsync(user, requestIp, cancellationToken);
 
         _logger.LogInformation("Sinh viên {StudentCode} đăng ký, chờ xác thực email", studentCode);
@@ -160,7 +157,7 @@ public class AuthService : IAuthService
             $"Đã gửi lại mã xác thực tới {user.Email}. Mã có hiệu lực trong {_codeOptions.LifetimeMinutes} phút.");
     }
 
-    // ===================== A2, A3 - ĐĂNG NHẬP =====================
+    // A2, A3 - ĐĂNG NHẬP
 
     public async Task<LoginResponse> LoginAsync(LoginRequest request, string? requestIp, string? userAgent, CancellationToken cancellationToken = default)
     {
@@ -171,7 +168,7 @@ public class AuthService : IAuthService
         // Collation CI: "ct080101" tìm được "CT080101"
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == loginName, cancellationToken);
 
-        // ---- Các trường hợp bị từ chối trước khi kiểm tra mật khẩu ----
+        // Các trường hợp bị từ chối trước khi kiểm tra mật khẩu
         if (user is null)
         {
             await RejectAsync(null, loginName, LoginFailureReasons.UserNotFound, requestIp, userAgent, now,
@@ -202,7 +199,7 @@ public class AuthService : IAuthService
                 cancellationToken);
         }
 
-        // ---- Kiểm tra mật khẩu ----
+        // Kiểm tra mật khẩu
         var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
         if (result == PasswordVerificationResult.Failed)
@@ -233,7 +230,7 @@ public class AuthService : IAuthService
             user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
         }
 
-        // ---- Thành công ----
+        // Thành công
         user.FailedLoginCount = 0;
         user.LockedUntil = null;
         user.LastLoginAt = now;
@@ -241,7 +238,7 @@ public class AuthService : IAuthService
 
         _db.LoginHistories.Add(NewLoginHistory(user.UserId, loginName, null, requestIp, userAgent, now));
 
-        // Tạo phiên + cấp token. Bên trong gọi SaveChanges MỘT lần cho cả users, login_histories, auth_sessions.
+        // Tạo phiên + cấp token.
         var response = await _sessionService.StartSessionAsync(user, requestIp, userAgent, cancellationToken);
 
         _logger.LogInformation("{UserId} đăng nhập thành công", user.UserId);
@@ -255,7 +252,7 @@ public class AuthService : IAuthService
         return CurrentUserResponse.From(user);
     }
 
-    // ===================== Hàm dùng chung (private) =====================
+    // Hàm dùng chung (private)
 
     /// <summary>Ghi nhật ký đăng nhập thất bại (H4), lưu thay đổi, rồi ném lỗi tương ứng.</summary>
     private async Task RejectAsync(string? userId, string loginName, string reason, string? requestIp, string? userAgent,
@@ -306,7 +303,7 @@ public class AuthService : IAuthService
         var info = StudentAccountRules.Parse(studentCode);
         return new StudentProfile { Major = info.MajorName, Cohort = info.Cohort, ClassName = info.ClassName };
     }
-    
+
     /// <summary>SQL Server báo lỗi 2601/2627 khi vi phạm UNIQUE index/constraint.</summary>
     private static bool IsUniqueViolation(DbUpdateException ex) =>
         ex.InnerException is SqlException { Number: 2601 or 2627 };

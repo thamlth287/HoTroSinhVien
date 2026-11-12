@@ -1,4 +1,4 @@
-﻿using System.Text.RegularExpressions;
+using System.Text.RegularExpressions;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Entities;
 using HoTroSinhVien.Options;
@@ -8,11 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Data.Seed;
 
-/// <summary>
-/// Tạo tài khoản Admin đầu tiên (BR-03: Admin không tự đăng ký được).
-/// Chạy MỖI lần khởi động nhưng chỉ tạo khi chưa có -> chạy lại nhiều lần không sao (idempotent).
-/// KHÔNG bao giờ ghi đè mật khẩu của Admin đã tồn tại.
-/// </summary>
+/// <summary>Tạo tài khoản Admin đầu tiên (BR-03: Admin không tự đăng ký được).</summary>
 public static class AdminSeeder
 {
     private const string AdminIdPattern = AdminAccountRules.AdminIdPattern;

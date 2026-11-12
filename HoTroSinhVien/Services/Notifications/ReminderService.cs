@@ -13,16 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Notifications;
 
-/// <summary>
-/// Quy tắc nhắc lịch (D6):
-/// - Nguồn buổi học: Lịch học (D5) = thời khoá biểu QLĐT + lịch cá nhân; lớp bị huỷ không nhắc.
-/// - Một buổi được nhắc khi: bây giờ &gt;= giờ bắt đầu - số phút nhắc trước VÀ buổi chưa bắt đầu.
-///   App tắt một lúc rồi bật lại vẫn nhắc các buổi chưa diễn ra; buổi đã qua thì bỏ.
-/// - Mỗi SV - mỗi mục - mỗi giờ bắt đầu chỉ một thông báo (index ux_notifications_reminder_once).
-/// - Kênh WEB: chỉ vào hộp thông báo. EMAIL/BOTH: gửi email tới email trường của SV, lỗi thì thử lại
-///   tối đa 5 lần ở các lượt quét sau, đã qua giờ học thì thôi.
-/// - Không ghi nội dung email hay địa chỉ email vào log, chỉ ghi mã thông báo.
-/// </summary>
+/// <summary>Quy tắc nhắc lịch.</summary>
 public class ReminderService : IReminderService
 {
     private readonly AppDbContext _db;
@@ -45,7 +36,7 @@ public class ReminderService : IReminderService
         _logger = logger;
     }
 
-    // ===================== UC09 - Cấu hình =====================
+    // UC09 - Cấu hình
 
     public async Task<ReminderSettingsResponse> GetSettingsAsync(string studentId, CancellationToken cancellationToken = default)
     {
@@ -116,7 +107,7 @@ public class ReminderService : IReminderService
         return new ReminderTestResponse(message, NotificationService.ToResponse(n));
     }
 
-    // ===================== UC17 - Dịch vụ nền =====================
+    // UC17 - Dịch vụ nền
 
     public async Task<(int Created, int EmailsSent)> RunOnceAsync(CancellationToken cancellationToken = default)
     {
@@ -242,7 +233,7 @@ public class ReminderService : IReminderService
         return added;
     }
 
-    /// <summary>"Sắp học: Lập trình hợp ngữ" + "Thứ 3 11/08 · Tiết 10–12 (15:00–17:30) · Phòng 601-TA1 · Lớp ...".</summary>
+    /// <summary>"Sắp học: Lập trình hợp ngữ" + "Thứ 3 11/08, Tiết 10–12 (15:00–17:30), Phòng 601-TA1, Lớp …".</summary>
     private static (string Title, string Content) Describe(ScheduleDayResponse day, ScheduleItemResponse item)
     {
         var personal = item.Kind == ScheduleItemKinds.Personal;
@@ -265,7 +256,7 @@ public class ReminderService : IReminderService
         {
             parts.Add($"GV {item.LecturerName}");
         }
-        return (title, Cut(string.Join(" · ", parts), ReminderRules.ContentMaxLength));
+        return (title, Cut(string.Join(", ", parts), ReminderRules.ContentMaxLength));
     }
 
     private async Task<int> DispatchEmailsAsync(DateTime now, CancellationToken cancellationToken)

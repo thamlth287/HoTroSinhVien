@@ -1,11 +1,11 @@
-﻿using HoTroSinhVien.Dtos.Semesters;
+using HoTroSinhVien.Dtos.Semesters;
 using HoTroSinhVien.Services.Academic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>D1 - Xem học kỳ (mọi người đã đăng nhập).</summary>
+/// <summary>Xem học kỳ (mọi người đã đăng nhập).</summary>
 [ApiController]
 [Route("api/semesters")]
 [Authorize]

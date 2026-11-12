@@ -3,10 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Data;
 
-/// <summary>
-/// Cầu nối giữa C# và SQL Server. Mỗi DbSet tương ứng một bảng.
-/// Đăng ký vào DI (Scoped) trong Program.cs - mỗi request HTTP dùng một AppDbContext riêng.
-/// </summary>
+/// <summary>Cầu nối giữa C# và SQL Server.</summary>
 public class AppDbContext : DbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options)
@@ -14,12 +11,12 @@ public class AppDbContext : DbContext
     {
     }
 
-    // ===== Nhóm A: tài khoản =====
+    // Nhóm A: tài khoản
     public DbSet<User> Users => Set<User>();
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
     public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
     public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
-    // ===== Nhóm D: thời khoá biểu =====
+    // Nhóm D: thời khoá biểu
     public DbSet<Semester> Semesters => Set<Semester>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<GradeConversion> GradeConversions => Set<GradeConversion>();
@@ -38,7 +35,7 @@ public class AppDbContext : DbContext
     public DbSet<PersonalEventSession> PersonalEventSessions => Set<PersonalEventSession>();
     public DbSet<ReminderSetting> ReminderSettings => Set<ReminderSetting>();
     public DbSet<Notification> Notifications => Set<Notification>();
-    // ===== Nhật ký & thống kê =====
+    // Nhật ký & thống kê
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();
     public DbSet<VisitorPresence> VisitorPresences => Set<VisitorPresence>();

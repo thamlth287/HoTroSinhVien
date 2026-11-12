@@ -3,7 +3,7 @@ using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Notifications;
 
-/// <summary>Cấu hình nhắc lịch hiện tại. Email = địa chỉ nhận nhắc (email trường của chính SV).</summary>
+/// <summary>Cấu hình nhắc lịch hiện tại.</summary>
 public record ReminderSettingsResponse(bool IsEnabled, int MinutesBefore, string Channel, string Email, DateTime? UpdatedAt);
 
 public class UpdateReminderSettingsRequest
@@ -20,7 +20,6 @@ public class UpdateReminderSettingsRequest
 }
 
 /// <summary>Một thông báo trong hộp thông báo.</summary>
-/// <param name="DeliveryStatus">NOT_REQUIRED (chỉ web) | PENDING | SENT | FAILED (trạng thái gửi email).</param>
 public record NotificationResponse(
     long Id,
     string Type,

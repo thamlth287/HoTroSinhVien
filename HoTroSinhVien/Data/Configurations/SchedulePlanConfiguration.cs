@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng schedule_plans (D4).</summary>
+/// <summary>Cấu hình bảng schedule_plans.</summary>
 public class SchedulePlanConfiguration : IEntityTypeConfiguration<SchedulePlan>
 {
     public void Configure(EntityTypeBuilder<SchedulePlan> builder)
@@ -34,14 +34,13 @@ public class SchedulePlanConfiguration : IEntityTypeConfiguration<SchedulePlan>
         builder.HasIndex(p => new { p.StudentId, p.SemesterId, p.Name }).IsUnique();
 
         // Tối đa MỘT phương án chính / SV / học kỳ (filtered unique index).
-        // Đặt tên riêng vì cùng cột với index phương án QLĐT bên dưới (không đặt tên thì EF gộp làm một).
         builder.HasIndex(p => new { p.StudentId, p.SemesterId }, "ux_schedule_plans_primary")
             .IsUnique()
             .HasFilter("is_primary = 1");
 
         builder.HasIndex(p => p.SemesterId);
 
-        // D4.5 - Phương án đã có đều do SV tự lập -> mặc định MANUAL
+        // Phương án đã có đều do SV tự lập -> mặc định MANUAL
         builder.Property(p => p.Source).HasMaxLength(10).IsUnicode(false).HasDefaultValue(PlanRules.Sources.Manual);
         builder.Property(p => p.SyncedAt).HasColumnType("datetime2(0)");
 

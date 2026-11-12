@@ -1,12 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Dtos.Presence;
 
-/// <summary>
-/// Tín hiệu "tôi vẫn đang mở trang" (POST /api/presence/heartbeat).
-/// VisitorId: mã ngẫu nhiên do trình duyệt tự sinh một lần (crypto.randomUUID()) và lưu trong localStorage.
-/// Không chứa thông tin cá nhân nào.
-/// </summary>
+/// <summary>Tín hiệu "tôi vẫn đang mở trang" (POST /api/presence/heartbeat).</summary>
 public class HeartbeatRequest : IValidatableObject
 {
     [Required(ErrorMessage = "Thiếu visitorId.")]

@@ -1,9 +1,6 @@
-﻿namespace HoTroSinhVien.Options;
+namespace HoTroSinhVien.Options;
 
-/// <summary>
-/// Tài khoản Admin đầu tiên, tạo tự động khi khởi động nếu chưa có (mục "AdminSeed").
-/// Email và Password đặt trong user-secrets (Development) / biến môi trường (Production).
-/// </summary>
+/// <summary>Tài khoản Admin đầu tiên, tạo tự động khi khởi động nếu chưa có (mục "AdminSeed").</summary>
 public class AdminSeedOptions
 {
     public const string SectionName = "AdminSeed";

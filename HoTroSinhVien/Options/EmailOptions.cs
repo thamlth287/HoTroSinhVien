@@ -1,11 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Options;
 
-/// <summary>
-/// Cấu hình gửi email qua SMTP (đọc từ mục "Email" của cấu hình).
-/// Phần không bí mật nằm trong appsettings.json; Username/Password nằm trong user-secrets.
-/// </summary>
+/// <summary>Cấu hình gửi email qua SMTP (đọc từ mục "Email" của cấu hình).</summary>
 public class EmailOptions
 {
     public const string SectionName = "Email";

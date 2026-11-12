@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>Khung giờ của một tiết học (bảng class_periods) - D3. Nạp sẵn 16 tiết trong migration.</summary>
+/// <summary>Khung giờ của một tiết học (bảng class_periods).</summary>
 public class ClassPeriod
 {
     /// <summary>Tiết 1..16.</summary>

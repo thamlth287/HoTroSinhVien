@@ -1,16 +1,11 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Tài khoản đăng nhập (bảng users). Dùng chung cho sinh viên và quản trị viên.
-/// </summary>
+/// <summary>Tài khoản đăng nhập (bảng users).</summary>
 public class User
 {
-    /// <summary>
-    /// KHÓA CHÍNH. Sinh viên: mã sinh viên (VD CT080101, in hoa). Admin: tên đăng nhập tự đặt.
-    /// Đồng thời là tên đăng nhập.
-    /// </summary>
+    /// <summary>KHÓA CHÍNH.</summary>
     public string UserId { get; set; } = string.Empty;
 
     public string Email { get; set; } = string.Empty;
@@ -50,9 +45,9 @@ public class User
 
     public DateTime UpdatedAt { get; set; }
 
-    // ===== Navigation property (quan hệ) =====
+    // Navigation property (quan hệ)
 
-    /// <summary>Hồ sơ sinh viên (1-1). Null với tài khoản Admin.</summary>
+    /// <summary>Hồ sơ sinh viên (1-1).</summary>
     public StudentProfile? StudentProfile { get; set; }
 
     /// <summary>Các phiên đăng nhập (1-n).</summary>

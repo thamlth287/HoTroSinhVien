@@ -1,13 +1,10 @@
-﻿using HoTroSinhVien.Dtos.Dev;
+using HoTroSinhVien.Dtos.Dev;
 using HoTroSinhVien.Services.Email;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// Công cụ CHỈ DÙNG KHI PHÁT TRIỂN (Development). Môi trường khác trả 404.
-/// Sẽ xoá ở Giai đoạn 10.
-/// </summary>
+/// <summary>Công cụ CHỈ DÙNG KHI PHÁT TRIỂN (Development).</summary>
 [ApiController]
 [Route("api/dev")]
 public class DevController : ControllerBase
@@ -32,10 +29,10 @@ public class DevController : ControllerBase
 
         var sentAt = DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm:ss");
         var body = $"""
-                    <p>Xin chào,</p>
-                    <p>Đây là email thử từ <b>Hệ thống hỗ trợ sinh viên</b>, gửi lúc {sentAt}.</p>
-                    <p>Nếu bạn nhận được email này, cấu hình SMTP đã hoạt động.</p>
-                    """;
+            <p>Xin chào,</p>
+            <p>Đây là email thử từ <b>Hệ thống hỗ trợ sinh viên</b>, gửi lúc {sentAt}.</p>
+            <p>Nếu bạn nhận được email này, cấu hình SMTP đã hoạt động.</p>
+            """;
 
         await _emailService.SendAsync(request.To, "[HoTroSinhVien] Email thử", body, cancellationToken);
         return Ok(new { message = $"Đã gửi email thử tới {request.To}." });

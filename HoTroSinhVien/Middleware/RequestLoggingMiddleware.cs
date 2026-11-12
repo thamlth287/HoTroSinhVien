@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Entities;
 using HoTroSinhVien.Exceptions;
@@ -9,11 +9,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace HoTroSinhVien.Middleware;
 
-/// <summary>
-/// H5: ghi MỖI request tới /api: ai gọi, chức năng nào (mẫu route), kết quả (status), mất bao lâu (ms).
-/// KHÔNG ghi body, query string, header, token (BR-25).
-/// Không ghi trực tiếp CSDL: chỉ đẩy vào hàng đợi -> request không bị chậm thêm.
-/// </summary>
+/// <summary>H5: ghi MỖI request tới /api: ai gọi, chức năng nào (mẫu route), kết quả (status), mất bao lâu (ms).</summary>
 public sealed class RequestLoggingMiddleware
 {
     /// <summary>Các đường dẫn gọi rất dày, không có giá trị thống kê -> bỏ qua để bảng log không phình.</summary>
@@ -81,8 +77,7 @@ public sealed class RequestLoggingMiddleware
 
     private void Enqueue(HttpContext context, DateTime occurredAt, int statusCode, TimeSpan elapsed)
     {
-        // Mẫu route ("api/admin/users/{userId}/lock") chứ không phải URL thật -> gom được thống kê,
-        // và không lộ dữ liệu trong URL. Không khớp route nào (404) -> ghi chung một nhãn.
+        // Mẫu route ("api/admin/users/{userId}/lock") chứ không phải URL thật -> gom được thống kê
         var routeTemplate = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(unmatched)";
 
         var entry = new ApiRequestLog

@@ -1,9 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Lớp học phần dự kiến mở trong một học kỳ (bảng course_sections) - D3.
-/// Admin nhập tay hoặc (D3b) nhập từ file "Lịch học toàn khóa" của phòng Đào tạo.
-/// </summary>
+/// <summary>Lớp học phần dự kiến mở trong một học kỳ (bảng course_sections).</summary>
 public class CourseSection
 {
     public int SectionId { get; set; }
@@ -12,7 +9,7 @@ public class CourseSection
 
     public int CourseId { get; set; }
 
-    /// <summary>Tên lớp học phần như trên lịch của trường. Không trùng trong một học kỳ.</summary>
+    /// <summary>Tên lớp học phần như trên lịch của trường.</summary>
     public string SectionCode { get; set; } = string.Empty;
 
     public string? LecturerName { get; set; }
@@ -28,10 +25,7 @@ public class CourseSection
 
     public string? Note { get; set; }
 
-    /// <summary>
-    /// ADMIN (Admin nhập tay / từ file) | QLDT (tự lấy từ QLĐT khi sinh viên đồng bộ - D4.4).
-    /// Đồng bộ QLĐT chỉ thêm lớp mới và cập nhật lớp nguồn QLDT; KHÔNG ghi đè lớp do Admin nhập.
-    /// </summary>
+    /// <summary>ADMIN (Admin nhập tay / từ file) | QLDT (tự lấy từ QLĐT khi sinh viên đồng bộ - ).</summary>
     public string Source { get; set; } = "ADMIN";
 
     public DateTime CreatedAt { get; set; }

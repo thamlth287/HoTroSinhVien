@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Mail;
 using System.Text;
 using HoTroSinhVien.Exceptions;
@@ -7,9 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Email;
 
-/// <summary>
-/// Gửi email qua SMTP (Gmail: smtp.gmail.com, cổng 587, STARTTLS) bằng SmtpClient có sẵn của .NET.
-/// </summary>
+/// <summary>Gửi email qua SMTP (Gmail: smtp.gmail.com, cổng 587, STARTTLS) bằng SmtpClient có sẵn của .NET.</summary>
 public class SmtpEmailService : IEmailService
 {
     private readonly EmailOptions _options;

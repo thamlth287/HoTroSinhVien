@@ -1,7 +1,6 @@
-// Tiện ích giao diện dùng chung. Mọi dữ liệu từ người dùng/máy chủ đều gán bằng textContent,
-// KHÔNG dùng innerHTML -> không ai chèn được mã độc (XSS) vào trang.
+// Tiện ích giao diện dùng chung.
 
-/** Lấy giá trị các ô nhập trong form thành object { name: value }. */
+// Lấy giá trị các ô nhập trong form thành object { name: value }.
 export function readForm(form) {
   const values = {};
   for (const element of form.elements) {
@@ -11,7 +10,7 @@ export function readForm(form) {
   return values;
 }
 
-/** Xoá mọi lỗi đang hiển thị trên form. */
+// Xoá mọi lỗi đang hiển thị trên form.
 export function clearErrors(form) {
   for (const input of form.querySelectorAll("[aria-invalid]")) {
     input.removeAttribute("aria-invalid");
@@ -21,11 +20,7 @@ export function clearErrors(form) {
   }
 }
 
-/**
- * Hiện lỗi 400 của API cạnh đúng ô nhập. Tên lỗi từ máy chủ ("NewPassword")
- * được so khớp không phân biệt hoa thường với name của ô nhập ("newPassword").
- * Trả về các thông báo không gắn được vào ô nào.
- */
+// Hiện lỗi 400 của API cạnh đúng ô nhập.
 export function showFieldErrors(form, fieldErrors) {
   const unmatched = [];
   let firstInvalid = null;
@@ -52,14 +47,14 @@ export function showFieldErrors(form, fieldErrors) {
   return unmatched;
 }
 
-/** Hiện thông báo (error | success | info) trong khung alert. */
+// Hiện thông báo (error | success | info) trong khung alert.
 export function showAlert(box, type, message) {
   box.className = `alert alert-${type}`;
   box.textContent = message;
   box.setAttribute("role", type === "error" ? "alert" : "status");
 }
 
-/** Hiện thông báo kèm một liên kết (VD: "Chưa xác thực email. Nhập mã xác thực"). */
+// Hiện thông báo kèm một liên kết (VD: "Chưa xác thực email.
 export function showAlertWithLink(box, type, message, linkText, href) {
   showAlert(box, type, `${message} `);
   const link = document.createElement("a");
@@ -73,7 +68,7 @@ export function hideAlert(box) {
   box.className = "alert";
 }
 
-/** Khoá nút trong lúc chờ máy chủ, tránh bấm 2 lần. */
+// Khoá nút trong lúc chờ máy chủ, tránh bấm 2 lần.
 export function setBusy(button, busy, busyText) {
   if (busy) {
     button.dataset.label = button.textContent;
@@ -85,7 +80,7 @@ export function setBusy(button, busy, busyText) {
   }
 }
 
-/** Xử lý chung khi API báo lỗi: lỗi theo ô -> cạnh ô; lỗi khác -> khung alert. */
+// Xử lý chung khi API báo lỗi: lỗi theo ô -> cạnh ô; lỗi khác -> khung alert.
 export function handleFormError(form, alertBox, error) {
   const leftover = showFieldErrors(form, error.fieldErrors);
   const hasFieldErrors = Object.keys(error.fieldErrors || {}).length > 0;
@@ -96,7 +91,7 @@ export function handleFormError(form, alertBox, error) {
   }
 }
 
-/** Tham số trên URL, VD ?email=... */
+// Tham số trên URL, VD ?email=...
 export function queryParam(name) {
   return new URLSearchParams(window.location.search).get(name);
 }

@@ -1,12 +1,10 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng login_histories (nhật ký đăng nhập - H4).
-/// </summary>
+/// <summary>Cấu hình bảng login_histories (nhật ký đăng nhập - H4).</summary>
 public class LoginHistoryConfiguration : IEntityTypeConfiguration<LoginHistory>
 {
     public void Configure(EntityTypeBuilder<LoginHistory> builder)
@@ -19,7 +17,6 @@ public class LoginHistoryConfiguration : IEntityTypeConfiguration<LoginHistory>
         });
 
         builder.HasKey(h => h.LoginHistoryId);
-        
         builder.Property(h => h.UserId).HasMaxLength(50).IsUnicode(false);
 
         builder.Property(h => h.UsernameAttempted).HasMaxLength(150).IsUnicode(false);

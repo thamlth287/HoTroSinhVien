@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Common;
 
-/// <summary>Quy tắc điểm và GPA (Module E). Công thức theo bản GPA-Nhaphockma.</summary>
+/// <summary>Quy tắc điểm và GPA (Module E).</summary>
 public static class GradeRules
 {
     /// <summary>Điểm quá trình = TP1 x 70% + TP2 x 30%.</summary>
@@ -14,15 +14,12 @@ public static class GradeRules
     /// <summary>Điểm thi dưới 2 là trượt dù điểm học phần đạt.</summary>
     public const decimal MinFinalExamScore = 2m;
 
-    /// <summary>Mã điểm đặc biệt của Khảo thí: N100, N25... (thay cho điểm thi).</summary>
+    /// <summary>Mã điểm đặc biệt của Khảo thí: N100, N25… (thay cho điểm thi).</summary>
     public const string SpecialGradePattern = @"^N[0-9]{1,5}$";
 
     public const string SpecialGradeMessage = "Mã điểm đặc biệt có dạng N100, N25...";
 
-    /// <summary>
-    /// Môn có tên chứa các cụm này mặc định KHÔNG tính GPA (dùng cho môn cá nhân,
-    /// môn trong danh mục thì theo cột counts_toward_gpa do Admin đặt).
-    /// </summary>
+    /// <summary>Môn có tên chứa các cụm này mặc định KHÔNG tính GPA (dùng cho môn cá nhân</summary>
     public static readonly string[] NonGpaKeywords = ["giáo dục thể chất", "giáo dục quốc phòng", "gdtc", "gdqp"];
 
     public static bool LooksNonGpa(string courseName)

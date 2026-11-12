@@ -6,12 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// D4.2 - Kết nối QLĐT KMA. Chỉ sinh viên đã đăng nhập hệ thống (cần token, nếu không -> 401):
-/// dữ liệu đồng bộ được lưu vào tài khoản của chính sinh viên đó.
-/// Mỗi lần gọi nhập mã SV + mật khẩu QLĐT; mã SV phải trùng tài khoản đang đăng nhập.
-/// Mật khẩu QLĐT chỉ đi trong body của request này, không lưu, không ghi log.
-/// </summary>
+/// <summary>Kết nối QLĐT KMA.</summary>
 [ApiController]
 [Route("api/qldt")]
 [Authorize(Roles = UserRoles.Student)]
@@ -37,10 +32,7 @@ public class QldtController : ControllerBase
         [FromBody] QldtLoginRequest request, CancellationToken cancellationToken)
         => Ok(await _qldtService.CheckAsync(User.GetUserId(), request.StudentCode, request.Password, cancellationToken));
 
-    /// <summary>
-    /// D4.3 - Đăng nhập QLĐT, lấy các môn bạn được đăng ký ở học kỳ QLĐT đang mở (và lớp đã đăng ký nếu có).
-    /// Thay toàn bộ danh sách cũ của học kỳ đó.
-    /// </summary>
+    /// <summary>Đăng nhập QLĐT, lấy các môn bạn được đăng ký ở học kỳ QLĐT đang mở (và lớp đã đăng ký nếu có).</summary>
     [HttpPost("registration-courses/sync")]
     [ProducesResponseType<RegistrationCoursesResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -51,7 +43,7 @@ public class QldtController : ControllerBase
         [FromBody] QldtLoginRequest request, CancellationToken cancellationToken)
         => Ok(await _qldtService.SyncRegistrationCoursesAsync(User.GetUserId(), request, cancellationToken));
 
-    /// <summary>D4.3 - Môn được đăng ký đã lấy từ QLĐT của một học kỳ (không gọi QLĐT).</summary>
+    /// <summary>Môn được đăng ký đã lấy từ QLĐT của một học kỳ (không gọi QLĐT).</summary>
     [HttpGet("registration-courses")]
     [ProducesResponseType<RegistrationCoursesResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -59,10 +51,7 @@ public class QldtController : ControllerBase
         [FromQuery] int semesterId, CancellationToken cancellationToken)
         => Ok(await _qldtService.GetRegistrationCoursesAsync(User.GetUserId(), semesterId, cancellationToken));
 
-    /// <summary>
-    /// D5 - Đăng nhập QLĐT, lấy thời khoá biểu HỌC KỲ HIỆN TẠI (trang Thời khoá biểu sinh viên)
-    /// để tra cứu lịch học. Không lấy học kỳ chuẩn bị đăng ký.
-    /// </summary>
+    /// <summary>Đăng nhập QLĐT, lấy thời khoá biểu HỌC KỲ HIỆN TẠI (trang Thời khoá biểu sinh viên) để tra cứu lịch học.</summary>
     [HttpPost("timetable/sync")]
     [ProducesResponseType<TimetableSyncResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

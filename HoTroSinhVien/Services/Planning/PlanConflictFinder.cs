@@ -4,11 +4,7 @@ using HoTroSinhVien.Dtos.Sections;
 
 namespace HoTroSinhVien.Services.Planning;
 
-/// <summary>
-/// Tìm chỗ trùng lịch giữa các mục trong một phương án (lớp của trường và môn cá nhân).
-/// Hai buổi trùng khi: cùng thứ, khoảng tiết giao nhau VÀ khoảng tuần giao nhau.
-/// (Hai mục học cùng giờ nhưng ở các tuần khác nhau thì KHÔNG trùng.)
-/// </summary>
+/// <summary>Tìm chỗ trùng lịch giữa các mục trong một phương án (lớp của trường và môn cá nhân).</summary>
 public static class PlanConflictFinder
 {
     private sealed record Slot(byte Day, byte StartPeriod, byte EndPeriod, byte StartWeek, byte EndWeek);

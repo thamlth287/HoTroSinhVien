@@ -1,10 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Thông báo trong hộp thông báo trên web + trạng thái gửi email (bảng notifications) - D6, UC17.
-/// Khác thiết kế v3: buổi được nhắc xác định bằng (item_kind, item_id, starts_at) thay vì session_id,
-/// vì Lịch học có cả lịch cá nhân và buổi học bị tạo lại mỗi lần lấy thời khoá biểu từ QLĐT.
-/// </summary>
+/// <summary>Thông báo trong hộp thông báo trên web + trạng thái gửi email (bảng notifications) - UC17.</summary>
 public class Notification
 {
     public long NotificationId { get; set; }

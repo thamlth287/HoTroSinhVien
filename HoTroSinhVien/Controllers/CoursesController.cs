@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Dtos;
+using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Courses;
 using HoTroSinhVien.Services.Academic;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>D2 - Xem môn học (mọi người đã đăng nhập).</summary>
+/// <summary>Xem môn học (mọi người đã đăng nhập).</summary>
 [ApiController]
 [Route("api/courses")]
 [Authorize]

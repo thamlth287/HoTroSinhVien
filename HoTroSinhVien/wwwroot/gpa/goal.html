@@ -1,117 +1,36 @@
-﻿
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Lộ trình GPA mục tiêu</title>
-
-    <style>
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #f3f6fb;
-            color: #183153;
-            margin: 0;
-        }
-
-        main {
-            max-width: 1000px;
-            margin: 30px auto;
-            padding: 0 20px;
-        }
-
-        section {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 22px;
-            margin-bottom: 20px;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 7px;
-            font-weight: 600;
-        }
-
-        input {
-            box-sizing: border-box;
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 7px;
-            font-size: 16px;
-        }
-
-            input:disabled {
-                background: #f1f5f9;
-            }
-
-        button {
-            background: #17386b;
-            border: 0;
-            border-radius: 8px;
-            color: white;
-            padding: 12px 20px;
-            margin-top: 18px;
-            cursor: pointer;
-        }
-
-            button:disabled {
-                opacity: .5;
-            }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 12px;
-        }
-
-        th, td {
-            padding: 12px;
-            border-bottom: 1px solid #e2e8f0;
-            text-align: center;
-        }
-
-        th {
-            background: #eaf1fc;
-        }
-
-        .ok {
-            color: #15803d;
-            font-weight: bold;
-        }
-
-        .error {
-            color: #dc2626;
-            font-weight: bold;
-        }
-
-        .hidden {
-            display: none;
-        }
-
-        a {
-            color: #2563eb;
-        }
-
-        @media(max-width:600px) {
-            .grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    <title>Lộ trình GPA mục tiêu - Hỗ trợ sinh viên KMA</title>
+    <link rel="stylesheet" href="/css/app.css">
 </head>
 
 <body>
-    <main>
-        <a href="/gpa/index.html">← Quay lại bảng điểm</a>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+    <main class="app-main gpa-page">
+        <p><a href="/gpa/index.html">← Quay lại bảng điểm</a></p>
 
         <h1>Lộ trình GPA mục tiêu</h1>
         <p>Tính toán tổ hợp điểm B, B+, A, A+ cần đạt trước khi tốt nghiệp.</p>

@@ -1,7 +1,6 @@
 namespace HoTroSinhVien.Dtos.Gpa;
 
 // Giữ NGUYÊN tên thuộc tính như bản GPA-Nhaphockma để frontend (wwwroot/gpa) chạy không phải sửa.
-// Lưu ý: ASP.NET Core đổi TP1 thành "tP1" trong JSON - frontend đã đọc cả tP1/tp1.
 
 /// <summary>Thống kê GPA của sinh viên (theo bộ lọc năm học/kỳ nếu có).</summary>
 public class GpaSummary

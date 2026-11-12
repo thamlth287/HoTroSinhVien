@@ -6,15 +6,7 @@ using HoTroSinhVien.Services.Academic;
 
 namespace HoTroSinhVien.Services.Qldt;
 
-/// <summary>
-/// Đổi cột "Thời gian" của QLĐT thành các buổi học theo tuần (D4.4). Ví dụ:
-///   Từ 10/08/2026 đến 30/08/2026: (1)
-///      Thứ 5 tiết 7,8,9 (LT)
-///   Từ 21/09/2026 đến 11/10/2026: (4)
-///      Thứ 3 tiết 7,8,9 (LT)
-///      Thứ 5 tiết 7,8,9 (LT)
-/// Tuần = (ngày - ngày bắt đầu học kỳ) / 7 + 1, giống D3. Các tuần liền nhau cùng thứ/tiết/phòng được gộp lại.
-/// </summary>
+/// <summary>Đổi cột "Thời gian" của QLĐT thành các buổi học theo tuần.</summary>
 public static partial class QldtScheduleText
 {
     public static (List<SectionSession> Sessions, List<string> Problems) Parse(

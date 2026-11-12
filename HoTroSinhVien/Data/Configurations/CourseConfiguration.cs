@@ -1,18 +1,18 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng courses (D2).</summary>
+/// <summary>Cấu hình bảng courses.</summary>
 public class CourseConfiguration : IEntityTypeConfiguration<Course>
 {
     public void Configure(EntityTypeBuilder<Course> builder)
     {
         builder.ToTable("courses", table =>
         {
-            // Mã lưu CHỮ IN HOA. Collation CI coi "a" = "A" nên phải ép BIN2 mới so sánh được hoa/thường.
+            // Mã lưu CHỮ IN HOA.
             table.HasCheckConstraint("chk_courses_code_upper",
                 "code COLLATE Latin1_General_BIN2 = UPPER(code) COLLATE Latin1_General_BIN2");
             table.HasCheckConstraint("chk_courses_credits",

@@ -1,10 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Options;
 
-/// <summary>
-/// Cấu hình JWT (mục "Jwt"). SigningKey là BÍ MẬT: chỉ đặt trong user-secrets / biến môi trường.
-/// </summary>
+/// <summary>Cấu hình JWT (mục "Jwt").</summary>
 public class JwtOptions
 {
     public const string SectionName = "Jwt";

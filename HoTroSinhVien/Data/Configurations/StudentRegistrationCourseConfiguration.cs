@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng student_registration_courses (D4.3).</summary>
+/// <summary>Cấu hình bảng student_registration_courses.</summary>
 public class StudentRegistrationCourseConfiguration : IEntityTypeConfiguration<StudentRegistrationCourse>
 {
     public void Configure(EntityTypeBuilder<StudentRegistrationCourse> builder)

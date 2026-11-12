@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Common;
 
-/// <summary>Quy tắc nhắc lịch và thông báo (D6 - UC09, UC17; thiết kế v3 nhóm C, F).</summary>
+/// <summary>Quy tắc nhắc lịch và thông báo (UC09, UC17; thiết kế v3 nhóm C, F).</summary>
 public static class ReminderRules
 {
     public const int MinMinutesBefore = 5;

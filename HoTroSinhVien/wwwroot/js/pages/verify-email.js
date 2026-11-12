@@ -1,5 +1,4 @@
 import { api } from "../api.js";
-import { createIdCard } from "../id-card.js";
 import { startPresence } from "../presence.js";
 import { clearErrors, handleFormError, hideAlert, queryParam, readForm, setBusy, showAlert } from "../ui.js";
 
@@ -9,17 +8,10 @@ const form = document.getElementById("verify-form");
 const alertBox = document.getElementById("alert");
 const submit = form.querySelector('button[type="submit"]');
 const resend = document.getElementById("resend");
-const card = createIdCard(document.querySelector("[data-id-card]"));
 
 startPresence();
 
-function syncCard() {
-  card.update({ code: form.email.value.split("@")[0] });
-}
-
 form.email.value = queryParam("email") ?? "";
-form.email.addEventListener("input", syncCard);
-syncCard();
 (form.email.value ? form.code : form.email).focus();
 
 if (queryParam("sent") === "1") {

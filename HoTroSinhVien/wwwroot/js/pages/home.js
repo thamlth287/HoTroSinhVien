@@ -59,7 +59,7 @@ if (requireLogin()) {
     // ngoài học kỳ: không hiện dòng này
   }
 
-  // D5 - Lịch học hôm nay (chỉ sinh viên). Lỗi thì ẩn khung, không làm hỏng trang chính.
+  // Lịch học hôm nay (chỉ sinh viên).
   if (session.user?.role === "STUDENT") {
     try {
       const week = await api("/api/schedule/week");

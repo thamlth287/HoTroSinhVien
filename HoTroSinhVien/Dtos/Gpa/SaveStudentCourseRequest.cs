@@ -3,13 +3,10 @@ using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Gpa;
 
-/// <summary>
-/// Thêm / sửa một môn trong bảng điểm (POST, PUT /api/student-courses).
-/// Giữ đúng tên trường như bản GPA-Nhaphockma. KHÔNG có studentId: mã SV lấy từ token.
-/// </summary>
+/// <summary>Thêm / sửa một môn trong bảng điểm (POST, PUT /api/student-courses).</summary>
 public class SaveStudentCourseRequest : IValidatableObject
 {
-    /// <summary>Môn trong danh mục. Bỏ trống thì máy chủ tìm theo CourseName.</summary>
+    /// <summary>Môn trong danh mục.</summary>
     [Range(1, int.MaxValue, ErrorMessage = "Mã môn không hợp lệ.")]
     public int? CourseId { get; set; }
 
@@ -32,7 +29,7 @@ public class SaveStudentCourseRequest : IValidatableObject
     [Range(0d, 10d, ErrorMessage = "Điểm thi phải từ 0 đến 10.")]
     public decimal? FinalExam { get; set; }
 
-    /// <summary>N100, N25... (thay cho điểm thi).</summary>
+    /// <summary>N100, N25… (thay cho điểm thi).</summary>
     [RegularExpression(@"^\s*[Nn][0-9]{1,5}\s*$", ErrorMessage = GradeRules.SpecialGradeMessage)]
     public string? SpecialGradeCode { get; set; }
 

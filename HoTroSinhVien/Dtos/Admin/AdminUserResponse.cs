@@ -1,8 +1,8 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 
 namespace HoTroSinhVien.Dtos.Admin;
 
-/// <summary>Thông tin tài khoản Admin được xem. KHÔNG có mật khẩu băm.</summary>
+/// <summary>Thông tin tài khoản Admin được xem.</summary>
 public record AdminUserResponse(
     string UserId,
     string FullName,

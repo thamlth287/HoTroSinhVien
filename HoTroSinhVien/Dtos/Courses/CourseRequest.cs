@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Courses;
@@ -6,7 +6,7 @@ namespace HoTroSinhVien.Dtos.Courses;
 /// <summary>Tạo / sửa môn học (Admin).</summary>
 public class CourseRequest
 {
-    /// <summary>Mã học phần, VD ATCBMM1. Gõ chữ thường cũng được, máy chủ tự viết hoa.</summary>
+    /// <summary>Mã học phần, VD ATCBMM1.</summary>
     [Required(ErrorMessage = "Vui lòng nhập mã học phần.")]
     [RegularExpression(CourseRules.CodePattern, ErrorMessage = CourseRules.CodeMessage)]
     public string Code { get; set; } = string.Empty;
@@ -19,6 +19,6 @@ public class CourseRequest
     [Range(CourseRules.MinCredits, CourseRules.MaxCredits, ErrorMessage = "Số tín chỉ từ 1 đến 15.")]
     public int? Credits { get; set; }
 
-    /// <summary>Có tính vào GPA không. Không gửi = có.</summary>
+    /// <summary>Có tính vào GPA không.</summary>
     public bool CountsTowardGpa { get; set; } = true;
 }

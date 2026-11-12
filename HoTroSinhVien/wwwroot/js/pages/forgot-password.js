@@ -1,5 +1,4 @@
 import { api, session } from "../api.js";
-import { createIdCard } from "../id-card.js";
 import { startPresence } from "../presence.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert } from "../ui.js";
 
@@ -7,13 +6,10 @@ const requestForm = document.getElementById("request-form");
 const resetForm = document.getElementById("reset-form");
 const alertBox = document.getElementById("alert");
 const lead = document.getElementById("lead");
-const card = createIdCard(document.querySelector("[data-id-card]"));
 
 startPresence();
 
 const requestEmail = document.getElementById("request-email");
-requestEmail.addEventListener("input", () => card.update({ code: requestEmail.value.split("@")[0] }));
-card.update();
 requestEmail.focus();
 
 function showStep(step) {

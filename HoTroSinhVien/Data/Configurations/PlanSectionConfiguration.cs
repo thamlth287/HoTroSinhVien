@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng plan_sections (D4).</summary>
+/// <summary>Cấu hình bảng plan_sections.</summary>
 public class PlanSectionConfiguration : IEntityTypeConfiguration<PlanSection>
 {
     public void Configure(EntityTypeBuilder<PlanSection> builder)
@@ -20,7 +20,7 @@ public class PlanSectionConfiguration : IEntityTypeConfiguration<PlanSection>
             .HasForeignKey(ps => ps.PlanId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Lớp học phần là danh mục: Admin xoá lớp đang nằm trong phương án sẽ bị chặn (547 -> 409, đã xử lý ở SectionService)
+        // Lớp học phần là danh mục: Admin xoá lớp đang nằm trong phương án sẽ bị chặn (547
         builder.HasOne(ps => ps.Section).WithMany()
             .HasForeignKey(ps => ps.SectionId)
             .OnDelete(DeleteBehavior.NoAction);

@@ -3,7 +3,7 @@ using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Sections;
 
-/// <summary>Tạo / sửa lớp học phần (Admin). Sửa = gửi lại TOÀN BỘ danh sách buổi học.</summary>
+/// <summary>Tạo / sửa lớp học phần (Admin).</summary>
 public class SectionRequest : IValidatableObject
 {
     [Range(1, int.MaxValue, ErrorMessage = "Vui lòng chọn học kỳ.")]
@@ -57,7 +57,7 @@ public class SectionRequest : IValidatableObject
 /// <summary>Một buổi học lặp lại hằng tuần.</summary>
 public class SessionRequest : IValidatableObject
 {
-    /// <summary>2 = Thứ Hai ... 7 = Thứ Bảy, 8 = Chủ nhật.</summary>
+    /// <summary>2 = Thứ Hai … 7 = Thứ Bảy, 8 = Chủ nhật.</summary>
     [Range(SectionRules.MinDay, SectionRules.MaxDay, ErrorMessage = "Thứ phải từ 2 (Thứ Hai) đến 8 (Chủ nhật).")]
     public byte DayOfWeek { get; set; }
 

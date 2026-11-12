@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Courses;
 using HoTroSinhVien.Services.Academic;
@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers.Admin;
 
-/// <summary>D2 - Admin thêm, sửa, xoá môn học.</summary>
+/// <summary>Admin thêm, sửa, xoá môn học.</summary>
 [ApiController]
 [Route("api/admin/courses")]
 [Authorize(Roles = UserRoles.Admin)]
@@ -50,11 +50,8 @@ public class AdminCoursesController : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<MessageResponse>> Delete(int id, CancellationToken cancellationToken)
         => Ok(await _courseService.DeleteAsync(User.GetUserId(), id, cancellationToken));
-    
-    /// <summary>
-    /// Nhập môn học từ Excel (.xlsx/.xls, sheet đầu tiên). dryRun=true (mặc định): chỉ kiểm tra, không lưu.
-    /// Gọi lại với dryRun=false để lưu. Còn dòng lỗi thì không lưu dòng nào.
-    /// </summary>
+
+    /// <summary>Nhập môn học từ Excel (.xlsx/.xls, sheet đầu tiên).</summary>
     [HttpPost("import")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(ImportRequestLimit)]
@@ -67,9 +64,6 @@ public class AdminCoursesController : ControllerBase
         IFormFile? file, [FromQuery] bool dryRun = true, CancellationToken cancellationToken = default)
         => Ok(await _importService.ImportAsync(User.GetUserId(), file, dryRun, cancellationToken));
 
-    /// <summary>
-    /// Chặn cứng ở tầng HTTP: 10 MB (bảo vệ máy chủ). File 2-10 MB vẫn vào được tới service
-    /// để nhận thông báo tiếng Việt "File quá lớn, tối đa 2 MB" thay vì lỗi tiếng Anh của ASP.NET.
-    /// </summary>
+    /// <summary>Chặn cứng ở tầng HTTP: 10 MB (bảo vệ máy chủ).</summary>
     private const long ImportRequestLimit = 10 * 1024 * 1024;
 }

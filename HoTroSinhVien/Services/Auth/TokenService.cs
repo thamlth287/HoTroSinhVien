@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using HoTroSinhVien.Entities;
@@ -9,9 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace HoTroSinhVien.Services.Auth;
 
-/// <summary>
-/// Tạo JWT bằng JsonWebTokenHandler (thư viện Microsoft.IdentityModel, đi kèm gói JwtBearer).
-/// </summary>
+/// <summary>Tạo JWT bằng JsonWebTokenHandler (thư viện Microsoft.IdentityModel, đi kèm gói JwtBearer).</summary>
 public class TokenService : ITokenService
 {
     private readonly JwtOptions _options;

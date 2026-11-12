@@ -1,6 +1,4 @@
 // Biểu đồ SVG nhỏ, tự viết (không thêm thư viện): đường theo thời gian và cột theo nhóm.
-// Quy ước: đường 2px, cột tối đa 24px, đầu cột bo 4px, lưới mờ, tooltip khi rê chuột/chạm,
-// chữ dùng màu chữ (không dùng màu của dãy số liệu). Mọi chữ gán bằng textContent.
 const NS = "http://www.w3.org/2000/svg";
 const M = { top: 16, right: 16, bottom: 28, left: 40 };
 
@@ -10,7 +8,7 @@ function svgEl(tag, attrs = {}) {
   return n;
 }
 
-/** Trục y "đẹp": 0 .. max làm tròn, 4 vạch. */
+// Trục y "đẹp": 0 .. max làm tròn, 4 vạch.
 function niceTicks(max) {
   if (max <= 0) return [0, 1];
   const raw = max / 4;
@@ -26,7 +24,7 @@ function fmt(n) {
   return Number(n).toLocaleString("vi-VN");
 }
 
-/** Khung chung: svg + tooltip + hàm vẽ lại khi đổi kích thước. */
+// Khung chung: svg + tooltip + hàm vẽ lại khi đổi kích thước.
 function frame(container, height, draw) {
   container.replaceChildren();
   container.classList.add("chart");
@@ -87,10 +85,7 @@ function showTip(tip, container, x, y, title, rows) {
   tip.style.top = `${Math.max(y - tip.offsetHeight - 8, 0)}px`;
 }
 
-/**
- * Biểu đồ đường theo thời gian, nhiều dãy, một trục y.
- * opts: { labels: string[], series: [{ name, values: number[], color }], title, formatLabel? }
- */
+// Biểu đồ đường theo thời gian, nhiều dãy, một trục y.
 export function lineChart(container, { labels, series, title, height = 240 }) {
   container.setAttribute("aria-label", title);
   frame(container, height, (svg, width, h, tip) => {
@@ -149,9 +144,7 @@ export function lineChart(container, { labels, series, title, height = 240 }) {
   });
 }
 
-/**
- * Biểu đồ cột (một dãy). opts: { labels, values, color, title, valueName }
- */
+// Biểu đồ cột (một dãy).
 export function columnChart(container, { labels, values, color, title, valueName, height = 220 }) {
   container.setAttribute("aria-label", title);
   frame(container, height, (svg, width, h, tip) => {

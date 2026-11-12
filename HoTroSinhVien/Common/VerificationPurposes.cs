@@ -1,8 +1,6 @@
-﻿namespace HoTroSinhVien.Common;
+namespace HoTroSinhVien.Common;
 
-/// <summary>
-/// Mục đích của mã xác thực 6 số (cột verification_codes.purpose).
-/// </summary>
+/// <summary>Mục đích của mã xác thực 6 số (cột verification_codes.purpose).</summary>
 public static class VerificationPurposes
 {
     /// <summary>Xác thực email trường khi đăng ký (BR-03).</summary>

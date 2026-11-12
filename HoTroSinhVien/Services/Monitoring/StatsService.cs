@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Admin.Stats;
@@ -6,10 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Monitoring;
 
-/// <summary>
-/// Mọi phép đếm/trung bình đều chạy trong SQL Server (GROUP BY, COUNT, AVG),
-/// chỉ kết quả đã gộp mới được tải về -> nhanh kể cả khi bảng nhật ký có hàng trăm nghìn dòng.
-/// </summary>
+/// <summary>Mọi phép đếm/trung bình đều chạy trong SQL Server (GROUP BY, COUNT, AVG), chỉ kết quả đã gộp mới được tải về</summary>
 public class StatsService : IStatsService
 {
     private readonly AppDbContext _db;
@@ -23,7 +20,7 @@ public class StatsService : IStatsService
         _timeProvider = timeProvider;
     }
 
-    // ===================== H1 - TỔNG QUAN =====================
+    // H1 - TỔNG QUAN
 
     public async Task<StatsOverviewResponse> GetOverviewAsync(StatsRangeQuery query, CancellationToken cancellationToken = default)
     {
@@ -84,7 +81,7 @@ public class StatsService : IStatsService
             online.OnlineUsers, online.OnlineBrowsers);
     }
 
-    // ===================== H4 - ĐĂNG NHẬP THEO NGÀY =====================
+    // H4 - ĐĂNG NHẬP THEO NGÀY
 
     public async Task<LoginDailyResponse> GetLoginDailyAsync(StatsRangeQuery query, CancellationToken cancellationToken = default)
     {
@@ -121,7 +118,7 @@ public class StatsService : IStatsService
         return new LoginDailyResponse(from, to, days, reasons);
     }
 
-    // ===================== H7 - THEO CHỨC NĂNG =====================
+    // H7 - THEO CHỨC NĂNG
 
     public async Task<IReadOnlyList<EndpointStatItem>> GetEndpointStatsAsync(EndpointStatsQuery query, CancellationToken cancellationToken = default)
     {
@@ -194,7 +191,7 @@ public class StatsService : IStatsService
         return new RequestTrafficResponse(from, to, days, hours);
     }
 
-    // ===================== H4 - NHẬT KÝ ĐĂNG NHẬP =====================
+    // H4 - NHẬT KÝ ĐĂNG NHẬP
 
     public async Task<PagedResponse<LoginHistoryItem>> GetLoginHistoriesAsync(LoginHistoryQuery query, CancellationToken cancellationToken = default)
     {
@@ -225,12 +222,9 @@ public class StatsService : IStatsService
         return new PagedResponse<LoginHistoryItem>(items, query.Page, query.PageSize, totalCount);
     }
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
-    /// <summary>
-    /// Bỏ trống -> 7 ngày gần nhất. Trả về cả khoảng thời điểm [start, end) để lọc:
-    /// start = 00:00 ngày from, end = 00:00 ngày SAU ngày to (lấy trọn ngày to).
-    /// </summary>
+    /// <summary>Bỏ trống -> 7 ngày gần nhất.</summary>
     private (DateOnly From, DateOnly To, DateTime Start, DateTime End) ResolveRange(StatsRangeQuery query)
     {
         var today = DateOnly.FromDateTime(_timeProvider.GetVietnamNow());

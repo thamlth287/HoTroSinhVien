@@ -1,300 +1,35 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý điểm và GPA - TTCS</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            background: #f3f6fb;
-            color: #173153;
-            font-family: "Segoe UI", Arial, sans-serif;
-        }
-
-        .container {
-            max-width: 1450px;
-            margin: 28px auto;
-            padding: 0 20px;
-        }
-
-        h1 {
-            margin: 0 0 6px;
-            font-size: 28px;
-        }
-
-        h2 {
-            margin: 0 0 18px;
-            font-size: 19px;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-bottom: 10px;
-            color: #2459a6;
-            text-decoration: none;
-        }
-
-        .subtitle, .muted {
-            color: #64748b;
-            font-size: 14px;
-        }
-
-        .panel, .stat {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 22px;
-            box-shadow: 0 3px 12px #0f172a08;
-        }
-
-        .panel {
-            margin-bottom: 20px;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 20px;
-        }
-
-        .stat span {
-            color: #64748b;
-            font-size: 14px;
-        }
-
-        .stat strong {
-            display: block;
-            margin-top: 12px;
-            font-size: 30px;
-            color: #17386b;
-        }
-
-        .stat.danger strong {
-            color: #dc2626;
-        }
-
-        .filters {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 18px;
-        }
-
-        .toolbar {
-            display: flex;
-            align-items: end;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-            .toolbar .search {
-                flex: 2;
-                min-width: 220px;
-            }
-
-            .toolbar .status-filter {
-                flex: 1;
-                min-width: 160px;
-            }
-
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 7px;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font: inherit;
-            font-size: 14px;
-            background: white;
-        }
-
-            input:focus, select:focus, textarea:focus {
-                outline: 2px solid #bfdbfe;
-                border-color: #2563eb;
-            }
-
-            input:disabled, select:disabled {
-                background: #f1f5f9;
-            }
-
-        textarea {
-            resize: vertical;
-            line-height: 1.6;
-        }
-
-        button {
-            border: none;
-            border-radius: 8px;
-            background: #17386b;
-            color: white;
-            padding: 11px 16px;
-            cursor: pointer;
-            font-weight: 600;
-        }
-
-            button:hover {
-                opacity: .9;
-            }
-
-            button:disabled {
-                opacity: .5;
-                cursor: not-allowed;
-            }
-
-        .btn-green {
-            background: #15803d;
-        }
-
-        .btn-red {
-            background: #dc2626;
-        }
-
-        .btn-gray {
-            background: #e2e8f0;
-            color: #334155;
-        }
-
-        .btn-small {
-            padding: 7px 10px;
-            font-size: 12px;
-        }
-
-        .actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 18px;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            min-width: 1250px;
-            border-collapse: collapse;
-        }
-
-        th, td {
-            border-bottom: 1px solid #e2e8f0;
-            padding: 12px 9px;
-            font-size: 13px;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        th {
-            background: #eaf1fc;
-            color: #173153;
-        }
-
-            td.course-name, th.course-name {
-                text-align: left;
-                min-width: 210px;
-                white-space: normal;
-            }
-
-        tbody tr:hover {
-            background: #f8fafc;
-        }
-
-        tbody tr.failed {
-            background: #fff1f2;
-            color: #dc2626;
-        }
-
-        .passed-text {
-            color: #15803d;
-            font-weight: 700;
-        }
-
-        .failed-text {
-            color: #dc2626;
-            font-weight: 700;
-        }
-
-        .pending-text {
-            color: #64748b;
-        }
-
-        .message {
-            display: none;
-            padding: 14px;
-            margin-bottom: 18px;
-            border-radius: 10px;
-            white-space: pre-line;
-        }
-
-            .message.error {
-                display: block;
-                color: #b91c1c;
-                background: #fff1f2;
-                border: 1px solid #fecdd3;
-            }
-
-            .message.success {
-                display: block;
-                color: #166534;
-                background: #f0fdf4;
-                border: 1px solid #bbf7d0;
-            }
-
-        .info {
-            background: #eff6ff;
-            border-radius: 9px;
-            padding: 13px;
-            color: #1e40af;
-            margin-bottom: 15px;
-        }
-
-        .preview-credits {
-            width: 85px;
-        }
-
-        @media(max-width: 900px) {
-            .stats, .filters, .form-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-
-        @media(max-width: 550px) {
-            .stats, .filters, .form-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    <title>Điểm và GPA - Hỗ trợ sinh viên KMA</title>
+    <link rel="stylesheet" href="/css/app.css">
 </head>
 
 <body>
-    <div class="container">
-
-        <a class="back-link" href="/home.html">← Về trang chính</a>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+    <main class="app-main gpa-page">
         <h1>Quản lý điểm và GPA</h1>
         <p class="subtitle">
             Theo dõi điểm học phần, GPA và tín chỉ tích lũy
@@ -558,13 +293,12 @@
             </div>
         </div>
 
-    </div>
+    </main>
 
     <script type="module">
-// [Tích hợp HoTroSinhVien] Dùng api.js chung: tự gắn token, tự gia hạn phiên đăng nhập.
-// Mã sinh viên lấy từ token ở máy chủ -> không còn TEST_STUDENT_ID / tham số studentId.
+// Dùng api.js chung: tự gắn token, tự gia hạn phiên đăng nhập.
 import { api as appApi, ApiError, requireLogin, session } from "/js/api.js";
-import { startPresence } from "/js/presence.js";
+import { initAppShell } from "/js/app-shell.js";
 
 const $ = id => document.getElementById(id);
 
@@ -584,11 +318,7 @@ let semesters = [];
 let editingId = null;
 let importedRows = [];
 
-// ===================================
-// HÀM CHUNG
-// ===================================
-
-// [Tích hợp HoTroSinhVien] Giữ nguyên cách gọi cũ: api(path, { method, body: JSON.stringify(...) }).
+// Giữ nguyên cách gọi cũ: api(path, { method, body: JSON.stringify(…) }).
 async function api(path, options = {}) {
             try {
                 return await appApi(path, {
@@ -678,9 +408,7 @@ function getSemester(year, term) {
             );
 }
 
-// QUAN TRỌNG:
-// ASP.NET Core thường chuyển TP1 thành tP1,
-// không nhất thiết thành tp1.
+// QUAN TRỌNG
 function getTP1(g) {
             return g.tP1 ?? g.tp1 ?? g.TP1 ?? null;
 }
@@ -698,10 +426,6 @@ function statusLabel(status) {
                 default: return "Chưa có điểm";
             }
 }
-
-// ===================================
-// DANH SÁCH HỌC KỲ
-// ===================================
 
 async function loadSemesters() {
             semesters = await api("/api/gpa/semesters");
@@ -727,12 +451,7 @@ async function loadSemesters() {
                 options;
 }
 
-// ===================================
-// DASHBOARD GPA
-// ===================================
-
-// [Tích hợp HoTroSinhVien] Đổi bộ lọc liên tiếp -> nhiều lần tải chạy song song;
-// chỉ hiển thị kết quả của lần tải MỚI NHẤT, bỏ kết quả về muộn của lần cũ.
+// Đổi bộ lọc liên tiếp -> nhiều lần tải chạy song song
 let dashboardRequest = 0;
 
 async function loadDashboard() {
@@ -774,10 +493,6 @@ async function loadDashboard() {
                 showMessage(error.message);
             }
 }
-
-// ===================================
-// HIỂN THỊ BẢNG ĐIỂM
-// ===================================
 
 function renderTable() {
             const search = normalizeName($("search").value);
@@ -859,10 +574,6 @@ function renderTable() {
             }).join("");
 }
 
-// ===================================
-// FORM THÊM HỌC PHẦN
-// ===================================
-
 function openForm() {
             editingId = null;
             $("gradeForm").reset();
@@ -886,11 +597,6 @@ function closeForm() {
             editingId = null;
             $("formPanel").classList.add("hidden");
 }
-
-// ===================================
-// SỬA HỌC PHẦN
-// ===================================
-
 
 function editCourse(id) {
     const g = grades.find(
@@ -939,10 +645,6 @@ function editCourse(id) {
         behavior: "smooth"
     });
 }
-
-// ===================================
-// LƯU HỌC PHẦN
-// ===================================
 
 async function saveCourse(event) {
             event.preventDefault();
@@ -1068,10 +770,6 @@ async function saveCourse(event) {
             }
 }
 
-// ===================================
-// XÓA HỌC PHẦN
-// ===================================
-
 async function deleteCourse(id) {
             if (!confirm("Bạn chắc chắn muốn xóa môn này?"))
                 return;
@@ -1092,10 +790,6 @@ async function deleteCourse(id) {
                 showMessage(error.message);
             }
 }
-
-// ===================================
-// NHẬP TỪ KHẢO THÍ
-// ===================================
 
 function openImport() {
             $("formPanel").classList.add("hidden");
@@ -1175,12 +869,11 @@ function parseKhaoThi(text) {
                 const tp2 =
                     parseNumeric(cells[yearIndex + 5]);
 
-                // Cột ĐQT ở yearIndex + 6,
-                // không nhập vì Backend tự tính.
+                // Cột ĐQT ở yearIndex + 6
                 const exam =
                     parseExam(cells[yearIndex + 7]);
 
-                // [Tích hợp HoTroSinhVien] KMA có học kỳ 3 (hè), VD 2025_2026_3
+                // KMA có học kỳ 3 (hè), VD 2025_2026_3
                 if (!name || ![1, 2, 3].includes(term))
                     continue;
 
@@ -1420,10 +1113,6 @@ async function saveImportedGrades() {
             }
 }
 
-// ===================================
-// SỰ KIỆN
-// ===================================
-
 $("refreshBtn").addEventListener(
             "click", loadDashboard
 );
@@ -1472,17 +1161,13 @@ $("saveImportBtn").addEventListener(
             "click", saveImportedGrades
 );
 
-// ===================================
-// KHỞI ĐỘNG
-// ===================================
-
-// [Tích hợp HoTroSinhVien] script module không tạo biến toàn cục -> gắn 2 hàm cho onclick trong bảng
+// script module không tạo biến toàn cục -> gắn 2 hàm cho onclick trong bảng
 window.editCourse = editCourse;
 window.deleteCourse = deleteCourse;
 
 async function init() {
             if (!canUsePage) return;
-            startPresence();
+            initAppShell();
             try {
                 await loadSemesters();
                 await loadDashboard();

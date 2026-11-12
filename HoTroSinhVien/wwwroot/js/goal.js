@@ -1,7 +1,7 @@
 
 // @ts-nocheck
-// [Tích hợp HoTroSinhVien] Dùng api.js chung (token + tự gia hạn phiên); mã SV lấy từ token ở máy chủ.
 import { api, requireLogin, session } from "/js/api.js";
+import { initAppShell } from "/js/app-shell.js";
 
 const $ = id => document.getElementById(id);
 
@@ -109,8 +109,7 @@ function findScenarios(remaining, target) {
         }
     }
 
-    // Trường hợp mục tiêu quá cao:
-    // bổ sung phương án toàn bộ A+
+    // Trường hợp mục tiêu quá cao
     const allPlus = projected(
         remaining, 0, 0, 0, remaining
     );
@@ -241,6 +240,7 @@ $("calculate").addEventListener("click", calculate);
 // Chỉ sinh viên: chưa đăng nhập -> trang đăng nhập; Admin -> trang chính
 if (requireLogin()) {
     if (session.user?.role === "STUDENT") {
+        initAppShell();
         loadGpa();
     } else {
         window.location.replace("/home.html");

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng plan_custom_courses (D4b).</summary>
+/// <summary>Cấu hình bảng plan_custom_courses.</summary>
 public class PlanCustomCourseConfiguration : IEntityTypeConfiguration<PlanCustomCourse>
 {
     public void Configure(EntityTypeBuilder<PlanCustomCourse> builder)

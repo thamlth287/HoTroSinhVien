@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Semesters;
 using HoTroSinhVien.Services.Academic;
@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers.Admin;
 
-/// <summary>D1 - Admin thêm, sửa, xoá học kỳ.</summary>
+/// <summary>Admin thêm, sửa, xoá học kỳ.</summary>
 [ApiController]
 [Route("api/admin/semesters")]
 [Authorize(Roles = UserRoles.Admin)]

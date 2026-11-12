@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Courses;
@@ -93,7 +93,7 @@ public class CourseService : ICourseService
         return new MessageResponse($"Đã xoá môn {course.Code} - {course.Name}.");
     }
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
     private async Task ApplyAsync(Course course, CourseRequest request, CancellationToken cancellationToken)
     {

@@ -1,10 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Thời khoá biểu thật của sinh viên trong một học kỳ (bảng student_timetables) - D5.
-/// Lấy từ trang "Thời khoá biểu sinh viên" của QLĐT. TÁCH RIÊNG với phương án lập lịch ảo (schedule_plans, D4):
-/// Lịch học không tạo/sửa/xoá phương án nào và ngược lại.
-/// </summary>
+/// <summary>Thời khoá biểu thật của sinh viên trong một học kỳ (bảng student_timetables).</summary>
 public class StudentTimetable
 {
     public int TimetableId { get; set; }

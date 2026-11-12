@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng reminder_settings (D6, thiết kế v3 nhóm C).</summary>
+/// <summary>Cấu hình bảng reminder_settings.</summary>
 public class ReminderSettingConfiguration : IEntityTypeConfiguration<ReminderSetting>
 {
     public void Configure(EntityTypeBuilder<ReminderSetting> builder)
@@ -32,7 +32,7 @@ public class ReminderSettingConfiguration : IEntityTypeConfiguration<ReminderSet
     }
 }
 
-/// <summary>Cấu hình bảng notifications (D6, thiết kế v3 nhóm F).</summary>
+/// <summary>Cấu hình bảng notifications.</summary>
 public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 {
     public void Configure(EntityTypeBuilder<Notification> builder)

@@ -11,7 +11,7 @@ public class SectionListQuery
     [Range(1, int.MaxValue, ErrorMessage = "courseId không hợp lệ.")]
     public int? CourseId { get; set; }
 
-    /// <summary>D4.3 - Chỉ lớp của các môn này (VD các môn được đăng ký lấy từ QLĐT): ?courseIds=1&amp;courseIds=5.</summary>
+    /// <summary>Chỉ lớp của các môn này (VD các môn được đăng ký lấy từ QLĐT): ?courseIds=1&amp;courseIds=5.</summary>
     [MaxLength(30, ErrorMessage = "Tối đa 30 môn trong một lần lọc.")]
     public List<int>? CourseIds { get; set; }
 

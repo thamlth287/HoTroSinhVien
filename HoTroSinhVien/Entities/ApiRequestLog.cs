@@ -1,15 +1,12 @@
-﻿namespace HoTroSinhVien.Entities;
+namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Nhật ký gọi API (bảng api_request_logs) - chức năng H5, H7.
-/// KHÔNG ghi nội dung request/response (BR-25).
-/// </summary>
+/// <summary>Nhật ký gọi API (bảng api_request_logs) - chức năng H5, H7.</summary>
 public class ApiRequestLog
 {
     public long ApiRequestLogId { get; set; }
 
     /// <summary>Null = khách chưa đăng nhập.</summary>
-    public string? UserId { get; set; } = string.Empty;
+    public string? UserId { get; set; }
 
     public string HttpMethod { get; set; } = string.Empty;
 

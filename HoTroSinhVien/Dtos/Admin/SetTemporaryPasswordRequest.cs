@@ -1,12 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Admin;
 
-/// <summary>
-/// Admin tự đặt mật khẩu tạm rồi báo trực tiếp cho sinh viên (không gửi qua API/email,
-/// API không bao giờ trả mật khẩu về). Sinh viên bắt buộc đổi ở lần đăng nhập kế tiếp (BR-05).
-/// </summary>
+/// <summary>Admin tự đặt mật khẩu tạm rồi báo trực tiếp cho sinh viên (không gửi qua API/email</summary>
 public class SetTemporaryPasswordRequest
 {
     [Required(ErrorMessage = "Vui lòng nhập mật khẩu tạm.")]

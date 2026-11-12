@@ -4,10 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Middleware;
 
-/// <summary>
-/// Bắt MỌI exception chưa được xử lý trong pipeline,
-/// đổi thành HTTP response dạng ProblemDetails với status code phù hợp.
-/// </summary>
+/// <summary>Bắt MỌI exception chưa được xử lý trong pipeline</summary>
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
     private readonly IProblemDetailsService _problemDetailsService;

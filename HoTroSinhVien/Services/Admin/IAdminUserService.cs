@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Dtos;
+using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Admin;
 
 namespace HoTroSinhVien.Services.Admin;
@@ -18,10 +18,7 @@ public interface IAdminUserService
     /// <summary>Mở khoá: LOCKED -> ACTIVE, đồng thời gỡ khoá tạm do nhập sai mật khẩu (BR-04).</summary>
     Task<MessageResponse> UnlockAsync(string actorId, string userId, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// BR-05: cấp mật khẩu tạm cho tài khoản khác (sinh viên hoặc Admin khác). Đăng xuất mọi thiết bị
-    /// của tài khoản đó, gỡ khoá tạm, bật must_change_password.
-    /// </summary>
+    /// <summary>BR-05: cấp mật khẩu tạm cho tài khoản khác (sinh viên hoặc Admin khác).</summary>
     Task<MessageResponse> SetTemporaryPasswordAsync(string actorId, string userId, SetTemporaryPasswordRequest request,
         CancellationToken cancellationToken = default);
 }

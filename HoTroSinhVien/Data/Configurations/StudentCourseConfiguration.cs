@@ -50,7 +50,6 @@ public class StudentCourseConfiguration : IEntityTypeConfiguration<StudentCourse
         builder.Property(sc => sc.SpecialGradeCode).HasMaxLength(20).IsUnicode(false);
 
         // KHÔNG đặt HasDefaultValue cho cột bool: EF coi false là "chưa gán" và để SQL điền mặc định
-        // (lỗi này có trong bản GPA cũ với include_in_gpa).
 
         builder.Property(sc => sc.ComponentScore)
             .HasColumnType("decimal(3,1)")

@@ -1,10 +1,6 @@
-﻿namespace HoTroSinhVien.Exceptions;
+namespace HoTroSinhVien.Exceptions;
 
-/// <summary>
-/// Lớp cha của mọi lỗi nghiệp vụ "có chủ đích" trong hệ thống.
-/// Mỗi lớp con gắn sẵn một HTTP status code và tiêu đề.
-/// GlobalExceptionHandler đọc 2 thông tin này để tạo response.
-/// </summary>
+/// <summary>Lớp cha của mọi lỗi nghiệp vụ "có chủ đích" trong hệ thống.</summary>
 public abstract class AppException : Exception
 {
     public int StatusCode { get; }
@@ -39,17 +35,14 @@ public sealed class NotFoundException : AppException
         : base(StatusCodes.Status404NotFound, "Không tìm thấy dữ liệu", message) { }
 }
 
-/// <summary>409 - Trùng dữ liệu phải duy nhất (mã SV, email...).</summary>
+/// <summary>409 - Trùng dữ liệu phải duy nhất (mã SV, email…).</summary>
 public sealed class ConflictException : AppException
 {
     public ConflictException(string message)
         : base(StatusCodes.Status409Conflict, "Dữ liệu bị trùng", message) { }
 }
 
-/// <summary>
-/// 422 - Dữ liệu đúng định dạng nhưng vi phạm quy tắc nghiệp vụ.
-/// RuleCode = mã quy tắc trong tài liệu yêu cầu, ví dụ "BR-09".
-/// </summary>
+/// <summary>422 - Dữ liệu đúng định dạng nhưng vi phạm quy tắc nghiệp vụ.</summary>
 public sealed class BusinessRuleException : AppException
 {
     public string? RuleCode { get; }
@@ -61,7 +54,7 @@ public sealed class BusinessRuleException : AppException
     }
 }
 
-/// <summary>503 - Dịch vụ bên ngoài (SMTP, ...) đang lỗi, client có thể thử lại sau.</summary>
+/// <summary>503 - Dịch vụ bên ngoài (SMTP, …) đang lỗi, client có thể thử lại sau.</summary>
 public sealed class ExternalServiceException : AppException
 {
     public ExternalServiceException(string message)

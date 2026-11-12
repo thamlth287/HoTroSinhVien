@@ -1,9 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Lịch cá nhân của sinh viên trong một học kỳ, hiện cùng Lịch học (bảng personal_events) - D5.1.
-/// VD học tiếng Anh ở trung tâm, câu lạc bộ, làm thêm. TÁCH RIÊNG với "môn cá nhân" của phương án (D4b).
-/// </summary>
+/// <summary>Lịch cá nhân của sinh viên trong một học kỳ, hiện cùng Lịch học (bảng personal_events).</summary>
 public class PersonalEvent
 {
     public int EventId { get; set; }

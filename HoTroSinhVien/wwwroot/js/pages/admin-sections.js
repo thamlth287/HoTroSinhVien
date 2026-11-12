@@ -9,7 +9,7 @@ const dayName = (d) => (d === 8 ? "Chủ nhật" : `Thứ ${d}`);
 const hhmm = (t) => t.slice(0, 5);                       // "07:00:00" -> "07:00"
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`; // "2026-08-10" -> "10/08"
 
-/** Ngày của thứ `day` trong tuần `week` (tuần 1 bắt đầu đúng ngày đầu học kỳ - luôn là thứ Hai). */
+// Ngày của thứ `day` trong tuần `week` (tuần 1 bắt đầu đúng ngày đầu học kỳ - luôn là thứ Hai).
 function dateOf(semesterStart, week, day) {
   const d = new Date(`${semesterStart}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + (week - 1) * 7 + (day - 2));
@@ -71,12 +71,12 @@ if (requireLogin() && requireAdmin()) {
 
   const semesterById = (id) => semesters.find((s) => s.id === Number(id));
 
-  // ---------------------------------------------------------------- Buổi học
+  // Buổi học
 
   function periodSelect(selected) {
     const select = document.createElement("select");
     for (const p of periods) {
-      select.append(option(p.periodNo, `${p.periodNo} · ${hhmm(p.startTime)}`, p.periodNo === selected));
+      select.append(option(p.periodNo, `${p.periodNo} (${hhmm(p.startTime)})`, p.periodNo === selected));
     }
     return select;
   }
@@ -196,7 +196,7 @@ if (requireLogin() && requireAdmin()) {
 
   addSessionButton.addEventListener("click", () => addSessionRow());
 
-  // ---------------------------------------------------------------- Chọn môn (gợi ý theo mã/tên)
+  // Chọn môn (gợi ý theo mã/tên)
 
   let courseTimer;
   courseInput.addEventListener("input", () => {
@@ -220,7 +220,7 @@ if (requireLogin() && requireAdmin()) {
     return found.items.find((c) => c.code === code)?.id ?? null;
   }
 
-  // ---------------------------------------------------------------- Danh sách
+  // Danh sách
 
   function cell(text, className) {
     const td = document.createElement("td");
@@ -271,8 +271,8 @@ if (requireLogin() && requireAdmin()) {
       for (const x of s.sessions) {
         const li = document.createElement("li");
         li.textContent = `${x.dayName}, tiết ${x.startPeriod}–${x.endPeriod} (${hhmm(x.startTime)}–${hhmm(x.endTime)})`
-          + `${x.room ? ` · ${x.room}` : ""}${x.sessionType === "PRACTICE" ? " · TH" : ""}`
-          + ` · tuần ${x.startWeek}–${x.endWeek} (${ddmm(x.firstDate)}–${ddmm(x.lastDate)})`;
+          + `${x.room ? `, ${x.room}` : ""}${x.sessionType === "PRACTICE" ? ", TH" : ""}`
+          + `, tuần ${x.startWeek}–${x.endWeek} (${ddmm(x.firstDate)}–${ddmm(x.lastDate)})`;
         list.append(li);
       }
       schedule.append(list);
@@ -289,9 +289,9 @@ if (requireLogin() && requireAdmin()) {
       box.append(actionButton("Sửa", () => startEdit(s)), actionButton("Xoá", () => remove(s), "danger"));
       actions.append(box);
 
-      // D4.4: lớp tự lấy từ QLĐT khi sinh viên đồng bộ. Admin sửa lớp này thì lớp thành của Admin.
+      // lớp tự lấy từ QLĐT khi sinh viên đồng bộ.
       const sub = [s.lecturerName, s.capacity ? `${s.capacity} SV` : null, s.source === "QLDT" ? "Lấy từ QLĐT" : null]
-        .filter(Boolean).join(" · ");
+        .filter(Boolean).join(", ");
       tr.append(stacked(s.courseCode, s.courseName), stacked(s.sectionCode, sub), schedule,
         cell(s.cohortGroup ?? "—"), status, actions);
       return tr;
@@ -335,7 +335,7 @@ if (requireLogin() && requireAdmin()) {
   prev.addEventListener("click", () => { page -= 1; load(); });
   next.addEventListener("click", () => { page += 1; load(); });
 
-  // ---------------------------------------------------------------- Thêm / sửa
+  // Thêm / sửa
 
   function resetForm() {
     editingId = null;
@@ -443,7 +443,7 @@ if (requireLogin() && requireAdmin()) {
     }
   }
 
-  // ---------------------------------------------------------------- Nhập file lịch học toàn khóa
+  // Nhập file lịch học toàn khóa
 
   const importForm = document.getElementById("import-form");
   const importFile = document.getElementById("import-file");
@@ -551,7 +551,7 @@ if (requireLogin() && requireAdmin()) {
   });
   importSave.addEventListener("click", () => sendImport(false, importSave));
 
-  // ---------------------------------------------------------------- Khởi động
+  // Khởi động
 
   async function init() {
     try {

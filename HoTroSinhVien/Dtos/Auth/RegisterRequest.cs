@@ -1,14 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Auth;
 
-/// <summary>
-/// Dữ liệu sinh viên gửi lên khi đăng ký (POST /api/auth/register).
-/// Các thuộc tính [Required], [StringLength]... được [ApiController] tự kiểm tra:
-/// sai -> trả 400 trước khi vào Controller.
-/// IValidatableObject: kiểm tra thêm quy tắc liên quan NHIỀU trường (email phải khớp mã SV).
-/// </summary>
+/// <summary>Dữ liệu sinh viên gửi lên khi đăng ký (POST /api/auth/register).</summary>
 public class RegisterRequest : IValidatableObject
 {
     /// <summary>Mã sinh viên, VD CT080101 (không phân biệt hoa thường khi nhập).</summary>
@@ -38,9 +33,7 @@ public class RegisterRequest : IValidatableObject
     [Compare(nameof(Password), ErrorMessage = "Mật khẩu nhập lại không khớp.")]
     public string ConfirmPassword { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Chạy SAU khi các thuộc tính trên đều hợp lệ: email phải đúng là email của mã SV đã nhập.
-    /// </summary>
+    /// <summary>Chạy SAU khi các thuộc tính trên đều hợp lệ: email phải đúng là email của mã SV đã nhập.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var expectedEmail = StudentAccountRules.SchoolEmailOf(StudentCode);

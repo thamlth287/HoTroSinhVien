@@ -24,7 +24,7 @@ using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ===== 1. ĐĂNG KÝ SERVICE (Dependency Injection) =====
+// 1.
 builder.Services.AddControllers();
 
 // Bộ sinh tài liệu OpenAPI -> /openapi/v1.json (kèm kiểu xác thực Bearer cho nút "Authorize")
@@ -36,8 +36,7 @@ builder.Services.AddProblemDetails();
 // Bộ xử lý lỗi toàn cục (AppException -> 4xx/503, lỗi khác -> 500)
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-// Kết nối SQL Server qua EF Core. Chuỗi kết nối đọc từ cấu hình
-// (Development: user-secrets; Production: biến môi trường) - KHÔNG viết trong code.
+// Kết nối SQL Server qua EF Core.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -74,8 +73,7 @@ builder.Services.AddOptions<LoginOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-// Tài khoản Admin đầu tiên (Email, Password trong user-secrets). Không ValidateOnStart:
-// thiếu cấu hình thì chỉ bỏ qua seed, không dừng app.
+// Tài khoản Admin đầu tiên (Email, Password trong user-secrets).
 builder.Services.AddOptions<AdminSeedOptions>()
     .Bind(builder.Configuration.GetSection(AdminSeedOptions.SectionName));
 
@@ -95,8 +93,7 @@ builder.Services.AddOptions<PresenceOptions>()
         "Presence:OnlineWindowSeconds phải lớn hơn HeartbeatIntervalSeconds.")
     .ValidateOnStart();
 
-// ===== XÁC THỰC (Authentication) bằng JWT Bearer =====
-// Mỗi request có header "Authorization: Bearer <token>" sẽ được kiểm tra: chữ ký, người phát hành, đối tượng, hạn dùng.
+// XÁC THỰC (Authentication) bằng JWT Bearer
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
 builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
     .Configure<IOptions<JwtOptions>>((options, jwtOptions) =>
@@ -119,13 +116,13 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
     });
 
-// ===== PHÂN QUYỀN (Authorization): [Authorize], [Authorize(Roles = "ADMIN")] =====
+// PHÂN QUYỀN (Authorization): [Authorize], [Authorize(Roles = "ADMIN")]
 builder.Services.AddAuthorization();
 
 // Đồng hồ hệ thống - inject để unit test có thể thay bằng đồng hồ giả
 builder.Services.AddSingleton(TimeProvider.System);
 
-// ===== Services nghiệp vụ (mỗi request một đối tượng mới - Scoped) =====
+// Services nghiệp vụ (mỗi request một đối tượng mới - Scoped)
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 builder.Services.AddScoped<IVerificationCodeService, VerificationCodeService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
@@ -144,7 +141,7 @@ builder.Services.AddScoped<ISectionImportService, SectionImportService>();
 builder.Services.AddScoped<IPlanService, PlanService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 
-// D6 - Nhắc lịch (UC09) + hộp thông báo + dịch vụ nền gửi nhắc (UC17)
+// Nhắc lịch (UC09) + hộp thông báo + dịch vụ nền gửi nhắc (UC17)
 builder.Services.AddOptions<ReminderOptions>()
     .Bind(builder.Configuration.GetSection(ReminderOptions.SectionName))
     .ValidateDataAnnotations()
@@ -153,7 +150,7 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IReminderService, ReminderService>();
 builder.Services.AddHostedService<ReminderScheduler>();
 
-// D4.2 - Kết nối QLĐT (mật khẩu QLĐT không lưu; mục "Qldt" trong appsettings là tuỳ chọn)
+// Kết nối QLĐT (mật khẩu QLĐT không lưu; mục "Qldt" trong appsettings là tuỳ chọn)
 builder.Services.Configure<QldtOptions>(builder.Configuration.GetSection(QldtOptions.SectionName));
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
@@ -171,15 +168,13 @@ var app = builder.Build();
 // Tạo tài khoản Admin nếu chưa có (BR-03)
 await AdminSeeder.SeedAsync(app.Services);
 
-// ===== 2. PIPELINE MIDDLEWARE (thứ tự quan trọng) =====
-// (1) Đặt ĐẦU TIÊN để bắt được lỗi ở mọi middleware/controller phía sau
+// 2.
 app.UseExceptionHandler();
 
 // (2) Lỗi không có nội dung (VD: sai URL -> 404) cũng trả ProblemDetails
 app.UseStatusCodePages();
 
-// (2b) H5: đo thời gian + ghi nhật ký mọi request /api. Đặt SAU 2 middleware trên để
-//      thấy được lỗi trước khi chúng đổi lỗi thành response, và TRƯỚC xác thực để đo trọn thời gian.
+// (2b) H5: đo thời gian + ghi nhật ký mọi request /api.
 app.UseMiddleware<RequestLoggingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -197,7 +192,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 // Giao diện web (HTML/CSS/JS trong wwwroot), cùng địa chỉ với API.
-// "/" -> wwwroot/index.html (trang đăng nhập). File tĩnh không đi qua xác thực.
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

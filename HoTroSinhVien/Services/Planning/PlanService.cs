@@ -10,14 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Planning;
 
-/// <summary>
-/// Quy tắc:
-/// - Phương án thuộc một học kỳ; tối đa 10 phương án/học kỳ, tên không trùng.
-/// - Phương án đầu tiên của học kỳ tự là phương án chính; luôn tối đa 1 phương án chính.
-/// - Lớp thêm vào phải cùng học kỳ, chưa bị huỷ, mỗi môn chỉ 1 lớp, tối đa 15 lớp.
-/// - Môn cá nhân (D4b): tối đa 10 môn/phương án, tuần trong học kỳ, các buổi của cùng môn không chồng nhau.
-/// - Trùng lịch (giữa lớp và lớp, lớp và môn cá nhân...) chỉ CẢNH BÁO (trả về trong Conflicts), vẫn cho lưu.
-/// </summary>
 public class PlanService : IPlanService
 {
     private readonly AppDbContext _db;
@@ -33,7 +25,7 @@ public class PlanService : IPlanService
         _logger = logger;
     }
 
-    // ===================== Xem =====================
+    // Xem
 
     public async Task<IReadOnlyList<PlanSummaryResponse>> GetListAsync(string studentId, int semesterId, CancellationToken cancellationToken = default)
     {
@@ -93,7 +85,7 @@ public class PlanService : IPlanService
             PlanConflictFinder.Find(sections, customs), plan.UpdatedAt, plan.Source, plan.SyncedAt);
     }
 
-    // ===================== Phương án =====================
+    // Phương án
 
     public async Task<PlanDetailResponse> CreateAsync(string studentId, CreatePlanRequest request, CancellationToken cancellationToken = default)
     {
@@ -221,7 +213,6 @@ public class PlanService : IPlanService
         if (!plan.IsPrimary)
         {
             // Hai bước trong 1 giao dịch: bỏ phương án chính cũ TRƯỚC, rồi mới đặt phương án mới.
-            // Làm 1 lần SaveChanges thì thứ tự UPDATE không chắc chắn -> có thể vi phạm ux_schedule_plans_primary.
             await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
             var now = _timeProvider.GetVietnamNow();
 
@@ -244,7 +235,7 @@ public class PlanService : IPlanService
         return await GetAsync(studentId, planId, cancellationToken);
     }
 
-    // ===================== Lớp trong phương án =====================
+    // Lớp trong phương án
 
     public async Task<PlanDetailResponse> AddSectionAsync(string studentId, int planId, AddPlanSectionRequest request, CancellationToken cancellationToken = default)
     {
@@ -320,7 +311,7 @@ public class PlanService : IPlanService
         return await GetAsync(studentId, planId, cancellationToken);
     }
 
-    // ===================== Môn cá nhân (D4b) =====================
+    // Môn cá nhân
 
     public async Task<PlanDetailResponse> AddCustomCourseAsync(string studentId, int planId, CustomCourseRequest request, CancellationToken cancellationToken = default)
     {
@@ -419,7 +410,7 @@ public class PlanService : IPlanService
                     .ToList()))
             .ToList();
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
     /// <summary>Phương án QLĐT phản ánh lớp đã đăng ký thật: chỉ đồng bộ mới đổi lớp (môn cá nhân vẫn thêm được).</summary>
     private static void EnsureEditableSections(SchedulePlan plan)

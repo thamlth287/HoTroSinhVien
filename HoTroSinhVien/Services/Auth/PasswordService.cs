@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Auth;
@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Auth;
 
-/// <summary>Nghiệp vụ mật khẩu. Không bao giờ ghi mật khẩu (cũ hay mới) hay mã xác thực vào log.</summary>
+/// <summary>Nghiệp vụ mật khẩu.</summary>
 public class PasswordService : IPasswordService
 {
     private readonly AppDbContext _db;
@@ -47,7 +47,7 @@ public class PasswordService : IPasswordService
         _logger = logger;
     }
 
-    // ===================== A6 - ĐỔI MẬT KHẨU =====================
+    // A6 - ĐỔI MẬT KHẨU
 
     public async Task<MessageResponse> ChangePasswordAsync(string userId, long currentSessionId, ChangePasswordRequest request,
         CancellationToken cancellationToken = default)
@@ -57,7 +57,6 @@ public class PasswordService : IPasswordService
                    ?? throw new NotFoundException("Tài khoản không còn tồn tại.");
 
         // Dùng chung bộ đếm sai với đăng nhập (BR-04): người cầm token lấy cắp
-        // cũng không thể thử mật khẩu hiện tại vô hạn lần.
         if (user.LockedUntil is { } lockedUntil && lockedUntil > now)
         {
             var minutesLeft = (int)Math.Ceiling((lockedUntil - now).TotalMinutes);
@@ -88,8 +87,7 @@ public class PasswordService : IPasswordService
             throw new BusinessRuleException(message);
         }
 
-        // Đổi mật khẩu + thu hồi phiên khác trong CÙNG một transaction:
-        // hoặc cả hai thành công, hoặc không có gì thay đổi.
+        // Đổi mật khẩu + thu hồi phiên khác trong CÙNG một transaction
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
         SetNewPassword(user, request.NewPassword, now);
@@ -107,7 +105,7 @@ public class PasswordService : IPasswordService
             : "Đổi mật khẩu thành công.");
     }
 
-    // ===================== A7 - QUÊN MẬT KHẨU =====================
+    // A7 - QUÊN MẬT KHẨU
 
     public async Task<MessageResponse> ForgotPasswordAsync(ForgotPasswordRequest request, string? requestIp,
         CancellationToken cancellationToken = default)
@@ -125,7 +123,7 @@ public class PasswordService : IPasswordService
             $"Đã gửi mã đặt lại mật khẩu tới {user.Email}. Mã có hiệu lực trong {_codeOptions.LifetimeMinutes} phút.");
     }
 
-    // ===================== A8 - ĐẶT LẠI MẬT KHẨU =====================
+    // A8 - ĐẶT LẠI MẬT KHẨU
 
     public async Task<MessageResponse> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default)
     {
@@ -153,7 +151,7 @@ public class PasswordService : IPasswordService
         return new MessageResponse("Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.");
     }
 
-    // ===================== Hàm dùng chung (private) =====================
+    // Hàm dùng chung (private)
 
     private void SetNewPassword(User user, string newPassword, DateTime now)
     {

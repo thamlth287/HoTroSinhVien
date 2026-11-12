@@ -1,4 +1,4 @@
-// D6 - Trang Thông báo: hộp thông báo (mọi người dùng) + cài đặt nhắc lịch (UC09, chỉ sinh viên).
+// Trang Thông báo: hộp thông báo (mọi người dùng) + cài đặt nhắc lịch (UC09, chỉ sinh viên).
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell, setNotificationBadge } from "../app-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
@@ -15,7 +15,7 @@ if (requireLogin()) {
   start();
 }
 
-/** "2026-11-10T16:45:00" -> "16:45 10/11/2026" (giờ VN do máy chủ trả, không đổi múi giờ). */
+// "2026-11-10T16:45:00" -> "16:45 10/11/2026" (giờ VN do máy chủ trả, không đổi múi giờ).
 function formatDateTime(value) {
   const [date, time] = value.split("T");
   const [y, m, d] = date.split("-");
@@ -30,7 +30,7 @@ function start() {
   const unreadOnly = document.getElementById("unread-only");
   let page = 1;
 
-  // ---------------- Hộp thông báo ----------------
+  // Hộp thông báo
   async function loadInbox(reset) {
     if (reset) page = 1;
     try {
@@ -108,7 +108,7 @@ function start() {
     }
   });
 
-  // ---------------- Cài đặt nhắc lịch (sinh viên) ----------------
+  // Cài đặt nhắc lịch (sinh viên)
   if (session.user?.role === "STUDENT") {
     setupReminders(alertBox, () => loadInbox(true));
   }

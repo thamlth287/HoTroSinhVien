@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Auth;
 using HoTroSinhVien.Services.Auth;
@@ -7,12 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// Các endpoint về mật khẩu, dùng chung tiền tố /api/auth với AuthController.
-/// </summary>
+/// <summary>Các endpoint về mật khẩu, dùng chung tiền tố /api/auth với AuthController.</summary>
 [ApiController]
 [Route("api/auth")]
-[AllowWithTemporaryPassword] // các chức năng tài khoản luôn dùng được, kể cả khi đang dùng mật khẩu tạm (BR-05)
+[AllowWithTemporaryPassword]
 public class PasswordController : ControllerBase
 {
     private readonly IPasswordService _passwordService;
@@ -22,7 +20,7 @@ public class PasswordController : ControllerBase
         _passwordService = passwordService;
     }
 
-    /// <summary>A6 - Đổi mật khẩu. BẮT BUỘC đăng nhập. Thành công -> các thiết bị khác bị đăng xuất.</summary>
+    /// <summary>A6 - Đổi mật khẩu.</summary>
     [Authorize]
     [HttpPost("change-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
@@ -55,7 +53,7 @@ public class PasswordController : ControllerBase
         return Ok(await _passwordService.ForgotPasswordAsync(request, requestIp, cancellationToken));
     }
 
-    /// <summary>A8 - Đặt lại mật khẩu bằng mã 6 số. Thành công -> đăng xuất khỏi mọi thiết bị.</summary>
+    /// <summary>A8 - Đặt lại mật khẩu bằng mã 6 số.</summary>
     [HttpPost("reset-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

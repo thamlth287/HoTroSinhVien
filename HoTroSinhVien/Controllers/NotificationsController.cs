@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>D6 - Hộp thông báo trên web. Mọi người dùng đã đăng nhập; chỉ thấy thông báo của chính mình.</summary>
+/// <summary>Hộp thông báo trên web.</summary>
 [ApiController]
 [Route("api/notifications")]
 [Authorize]

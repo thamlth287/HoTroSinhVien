@@ -1,7 +1,4 @@
-// D5 (UC08) - Tra cứu lịch học theo tuần. Dữ liệu từ GET /api/schedule/week?date=...
-// Lịch = thời khoá biểu HỌC KỲ ĐANG HỌC lấy từ QLĐT (POST /api/qldt/timetable/sync), không phải phương án thử.
-// D5.1 - Lịch cá nhân (học tiếng Anh ngoài, CLB…) theo học kỳ: /api/schedule/personal, báo trùng giờ với lớp trên trường.
-// TÁCH RIÊNG với Lập lịch học (/api/plans): trang này không đọc/ghi phương án nào.
+// Tra cứu lịch học theo tuần.
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
 import { setupCustomCourseForm } from "../custom-course-form.js";
@@ -19,7 +16,7 @@ if (requireLogin()) {
   }
 }
 
-/** "2026-11-10T09:30:00" (giờ VN, không múi giờ) -> "09:30 ngày 10/11/2026". */
+// "2026-11-10T09:30:00" (giờ VN, không múi giờ) -> "09:30 ngày 10/11/2026".
 function formatDateTime(value) {
   if (!value) return "";
   const [date, time] = value.split("T");
@@ -68,14 +65,14 @@ function start() {
   function render(data) {
     const range = `${viDate(data.weekStart)} – ${viDate(data.weekEnd)}`;
     weekLine.textContent = data.semester && data.weekNo
-      ? `Tuần ${data.weekNo}/${data.semester.weeks} · ${data.semester.displayName} · ${range}`
+      ? `Tuần ${data.weekNo}/${data.semester.weeks} của ${data.semester.displayName.toLowerCase()}, từ ${range.replace(" – ", " đến ")}`
       : `Tuần ${range}`;
 
     syncStatus.classList.toggle("is-missing", Boolean(data.semester && !data.timetable));
     syncStatus.textContent = !data.semester
       ? "Tuần này ngoài học kỳ."
       : data.timetable
-        ? `${data.timetable.sectionCount} lớp · cập nhật lần cuối lúc ${formatDateTime(data.timetable.syncedAt)}. Lịch trên QLĐT thay đổi (đổi phòng, thêm buổi…) thì cập nhật lại.`
+        ? `${data.timetable.sectionCount} lớp, cập nhật lần cuối lúc ${formatDateTime(data.timetable.syncedAt)}. Lịch trên QLĐT thay đổi (đổi phòng, thêm buổi…) thì cập nhật lại.`
         : "Chưa lấy thời khoá biểu học kỳ này.";
 
     if (data.message && !(data.semester && !data.timetable)) {
@@ -98,7 +95,7 @@ function start() {
       head.append(name, date);
       if (day.isToday) {
         const badge = document.createElement("span");
-        badge.className = "badge badge-active";
+        badge.className = "badge badge-today";
         badge.textContent = "Hôm nay";
         head.append(badge);
       }
@@ -116,7 +113,7 @@ function start() {
     }
   }
 
-  // ---- Cập nhật từ QLĐT: mỗi lần nhập mã SV + mật khẩu, không lưu ----
+  // Cập nhật từ QLĐT: mỗi lần nhập mã SV + mật khẩu, không lưu
   function closeSync() {
     syncForm.hidden = true;
     syncPassword.value = "";
@@ -153,7 +150,7 @@ function start() {
     }
   });
 
-  // ---- D5.1 Lịch cá nhân ----
+  // Lịch cá nhân
   const personalAdd = document.getElementById("personal-add");
   const personalHint = document.getElementById("personal-hint");
   const personalList = document.getElementById("personal-list");
@@ -181,10 +178,7 @@ function start() {
     },
   });
 
-  /**
-   * Các chỗ trùng của một lịch cá nhân, dạng chữ, gộp theo lớp + thứ + tiết:
-   * "Thực tập cơ sở chuyên ngành-1-26 (C802) - Thứ 3, tiết 10–12, tuần 14, 16–20".
-   */
+  // Các chỗ trùng của một lịch cá nhân, dạng chữ, gộp theo lớp + thứ + tiết
   function conflictsOf(customId) {
     const groups = new Map();
     for (const c of personal?.conflicts ?? []) {
@@ -220,7 +214,7 @@ function start() {
       for (const x of c.sessions) {
         const line = document.createElement("p");
         line.textContent = `${x.dayName}, tiết ${x.startPeriod}–${x.endPeriod} (${shortTime(x.startTime)}–${shortTime(x.endTime)})`
-          + `${x.room ? ` · ${x.room}` : ""} · tuần ${x.startWeek}–${x.endWeek} (${viDate(x.firstDate).slice(0, 5)}–${viDate(x.lastDate).slice(0, 5)})`;
+          + `${x.room ? `, ${x.room}` : ""}, tuần ${x.startWeek}–${x.endWeek} (${viDate(x.firstDate).slice(0, 5)}–${viDate(x.lastDate).slice(0, 5)})`;
         info.append(line);
       }
       for (const clash of conflictsOf(c.id)) {

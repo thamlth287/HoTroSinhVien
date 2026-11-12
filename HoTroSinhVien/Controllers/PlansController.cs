@@ -7,10 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// D4 (UC07) - Lập lịch học ảo. Chỉ sinh viên; mã sinh viên lấy từ token, không nhận từ client.
-/// Phương án của người khác -> 404.
-/// </summary>
+/// <summary>Lập lịch học ảo.</summary>
 [ApiController]
 [Route("api/plans")]
 [Authorize(Roles = UserRoles.Student)]
@@ -39,7 +36,7 @@ public class PlansController : ControllerBase
     public async Task<ActionResult<PlanDetailResponse>> Get(int id, CancellationToken cancellationToken)
         => Ok(await _planService.GetAsync(User.GetUserId(), id, cancellationToken));
 
-    /// <summary>Tạo phương án trống. Phương án đầu tiên của học kỳ tự là phương án chính.</summary>
+    /// <summary>Tạo phương án trống.</summary>
     [HttpPost]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -83,7 +80,7 @@ public class PlansController : ControllerBase
     public async Task<ActionResult<PlanDetailResponse>> SetPrimary(int id, CancellationToken cancellationToken)
         => Ok(await _planService.SetPrimaryAsync(User.GetUserId(), id, cancellationToken));
 
-    /// <summary>Thêm lớp học phần. Trùng lịch vẫn lưu, chỉ cảnh báo trong Conflicts.</summary>
+    /// <summary>Thêm lớp học phần.</summary>
     [HttpPost("{id:int}/sections")]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -100,9 +97,9 @@ public class PlansController : ControllerBase
     public async Task<ActionResult<PlanDetailResponse>> RemoveSection(int id, int sectionId, CancellationToken cancellationToken)
         => Ok(await _planService.RemoveSectionAsync(User.GetUserId(), id, sectionId, cancellationToken));
 
-    // ----- Môn cá nhân (D4b) -----
+    // Môn cá nhân
 
-    /// <summary>Thêm môn cá nhân (học thêm, câu lạc bộ, việc làm thêm...) để xem cùng các lớp của trường.</summary>
+    /// <summary>Thêm môn cá nhân (học thêm, câu lạc bộ, việc làm thêm…) để xem cùng các lớp của trường.</summary>
     [HttpPost("{id:int}/custom-courses")]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

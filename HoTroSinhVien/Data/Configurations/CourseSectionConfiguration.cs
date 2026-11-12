@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng course_sections (D3).</summary>
+/// <summary>Cấu hình bảng course_sections.</summary>
 public class CourseSectionConfiguration : IEntityTypeConfiguration<CourseSection>
 {
     public void Configure(EntityTypeBuilder<CourseSection> builder)
@@ -17,7 +17,7 @@ public class CourseSectionConfiguration : IEntityTypeConfiguration<CourseSection
                 $"capacity IS NULL OR capacity BETWEEN 1 AND {SectionRules.MaxCapacity}");
         });
 
-        // Lớp đã có trước D4.4 đều do Admin nhập -> mặc định ADMIN
+        // Lớp đã có trước đều do Admin nhập -> mặc định ADMIN
         builder.Property(s => s.Source).HasMaxLength(10).IsUnicode(false).HasDefaultValue(SectionRules.Sources.Admin);
 
         builder.HasKey(s => s.SectionId);

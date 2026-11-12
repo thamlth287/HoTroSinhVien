@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Admin.Stats;
 using HoTroSinhVien.Services.Monitoring;
@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers.Admin;
 
-/// <summary>Thống kê hệ thống cho Admin (H1, H4, H7). Chỉ đọc, không sửa dữ liệu.</summary>
+/// <summary>Thống kê hệ thống cho Admin (H1, H4, H7).</summary>
 [ApiController]
 [Route("api/admin/stats")]
 [Authorize(Roles = UserRoles.Admin)]

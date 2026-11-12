@@ -1,13 +1,11 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng users bằng Fluent API: kiểu dữ liệu, độ dài, mặc định, UNIQUE, CHECK.
-/// </summary>
+/// <summary>Cấu hình bảng users bằng Fluent API: kiểu dữ liệu, độ dài, mặc định, UNIQUE, CHECK.</summary>
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
@@ -28,8 +26,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             table.HasCheckConstraint("chk_users_failed",
                 "failed_login_count <= 20");
 
-            // BR-01: mã sinh viên lưu CHỮ IN HOA. Phải ép collation phân biệt hoa thường (BIN2),
-            // vì collation của database là CI (không phân biệt) -> 'ct080101' = 'CT080101' sẽ luôn đúng.
+            // BR-01: mã sinh viên lưu CHỮ IN HOA.
             table.HasCheckConstraint("chk_users_student_id_upper",
                 $"role <> '{UserRoles.Student}' OR user_id COLLATE Latin1_General_BIN2 = UPPER(user_id) COLLATE Latin1_General_BIN2");
 

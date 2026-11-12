@@ -1,8 +1,8 @@
-﻿using HoTroSinhVien.Dtos.Profile;
+using HoTroSinhVien.Dtos.Profile;
 
 namespace HoTroSinhVien.Services.Profile;
 
-/// <summary>Module B - hồ sơ cá nhân. userId luôn lấy từ token (BR-06), không nhận từ client.</summary>
+/// <summary>Module B - hồ sơ cá nhân.</summary>
 public interface IProfileService
 {
     /// <summary>B1 - Xem hồ sơ của mình.</summary>

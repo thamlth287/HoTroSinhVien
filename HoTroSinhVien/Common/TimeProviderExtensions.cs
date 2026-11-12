@@ -1,9 +1,6 @@
-﻿namespace HoTroSinhVien.Common;
+namespace HoTroSinhVien.Common;
 
-/// <summary>
-/// Lấy "bây giờ" theo giờ Việt Nam - cùng quy ước với CSDL v3 (cột thời gian lưu giờ VN).
-/// Dùng TimeProvider (có sẵn từ .NET 8) thay cho DateTime.Now để unit test có thể "giả" thời gian.
-/// </summary>
+/// <summary>Lấy "bây giờ" theo giờ Việt Nam - cùng quy ước với CSDL v3 (cột thời gian lưu giờ VN).</summary>
 public static class TimeProviderExtensions
 {
     /// <summary>Việt Nam dùng UTC+7 quanh năm (không có giờ mùa hè).</summary>

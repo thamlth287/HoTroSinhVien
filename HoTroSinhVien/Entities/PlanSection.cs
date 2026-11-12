@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>Lớp học phần sinh viên chọn vào một phương án (bảng plan_sections) - D4.</summary>
+/// <summary>Lớp học phần sinh viên chọn vào một phương án (bảng plan_sections).</summary>
 public class PlanSection
 {
     public int PlanId { get; set; }

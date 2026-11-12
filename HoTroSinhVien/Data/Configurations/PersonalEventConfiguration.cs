@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng personal_events và personal_event_sessions (D5.1).</summary>
+/// <summary>Cấu hình bảng personal_events và personal_event_sessions.</summary>
 public class PersonalEventConfiguration : IEntityTypeConfiguration<PersonalEvent>
 {
     public void Configure(EntityTypeBuilder<PersonalEvent> builder)

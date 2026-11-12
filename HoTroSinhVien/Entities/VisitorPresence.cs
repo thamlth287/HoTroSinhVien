@@ -1,15 +1,12 @@
-﻿namespace HoTroSinhVien.Entities;
+namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Trình duyệt đang mở trang web (bảng visitor_presences) - chức năng H6, BR-24.
-/// Mỗi trình duyệt có một VisitorId ngẫu nhiên; heartbeat cập nhật LastSeenAt.
-/// </summary>
+/// <summary>Trình duyệt đang mở trang web (bảng visitor_presences) - chức năng H6, BR-24.</summary>
 public class VisitorPresence
 {
     public Guid VisitorId { get; set; }
 
     /// <summary>Null = khách chưa đăng nhập.</summary>
-    public string? UserId { get; set; } = string.Empty;
+    public string? UserId { get; set; }
 
     public string? UserAgent { get; set; }
 

@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos.Presence;
 using HoTroSinhVien.Services.Monitoring;
 using Microsoft.AspNetCore.Authorization;
@@ -7,10 +7,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// H6 - trình duyệt báo "vẫn đang mở trang". Khách cũng gọi được (BR-24 đếm cả khách).
-/// Không bị ghi vào api_request_logs (đã loại trong RequestLoggingMiddleware).
-/// </summary>
+/// <summary>H6 - trình duyệt báo "vẫn đang mở trang".</summary>
 [ApiController]
 [Route("api/presence")]
 [AllowAnonymous]

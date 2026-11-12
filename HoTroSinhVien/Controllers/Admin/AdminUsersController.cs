@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Admin;
 using HoTroSinhVien.Services.Admin;
@@ -7,10 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers.Admin;
 
-/// <summary>
-/// Quản lý tài khoản - CHỈ ADMIN. Vai trò đọc từ token do server ký,
-/// không tin bất kỳ thông tin vai trò nào client gửi lên.
-/// </summary>
+/// <summary>Quản lý tài khoản - CHỈ ADMIN.</summary>
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = UserRoles.Admin)]
@@ -36,7 +33,7 @@ public class AdminUsersController : ControllerBase
         return Ok(await _adminUserService.GetUsersAsync(query, cancellationToken));
     }
 
-    /// <summary>Tạo Admin mới. Admin mới bắt buộc đổi mật khẩu ở lần đăng nhập đầu (BR-05).</summary>
+    /// <summary>Tạo Admin mới.</summary>
     [HttpPost("admins")]
     [ProducesResponseType<AdminUserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

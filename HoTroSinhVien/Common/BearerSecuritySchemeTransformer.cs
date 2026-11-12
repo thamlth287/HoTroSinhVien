@@ -1,13 +1,11 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
 namespace HoTroSinhVien.Common;
 
-/// <summary>
-/// Thêm kiểu xác thực "Bearer" vào tài liệu OpenAPI -> Swagger UI hiện nút "Authorize" để dán token.
-/// </summary>
+/// <summary>Thêm kiểu xác thực "Bearer" vào tài liệu OpenAPI -> Swagger UI hiện nút "Authorize" để dán token.</summary>
 public sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransformer
 {
     private readonly IAuthenticationSchemeProvider _schemeProvider;

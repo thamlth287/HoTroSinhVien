@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos.Profile;
 using HoTroSinhVien.Services.Profile;
 using Microsoft.AspNetCore.Authorization;
@@ -6,10 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// Module B - hồ sơ cá nhân. Không có {userId} trên URL: mỗi người chỉ xem/sửa được hồ sơ của
-/// CHÍNH MÌNH, mã lấy từ token (BR-06) -> không thể đọc/sửa hồ sơ người khác bằng cách đổi URL.
-/// </summary>
+/// <summary>Module B - hồ sơ cá nhân.</summary>
 [ApiController]
 [Route("api/profile")]
 [Authorize]

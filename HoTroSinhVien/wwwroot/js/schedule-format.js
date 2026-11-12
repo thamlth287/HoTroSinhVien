@@ -1,20 +1,19 @@
-// Hiển thị buổi học (D5) - dùng chung cho trang Lịch học và khung "Lịch hôm nay" ở trang chính.
-// Mọi dữ liệu đưa vào bằng textContent (không dùng innerHTML) để tránh chèn mã.
+// Hiển thị buổi học - dùng chung cho trang Lịch học và khung "Lịch hôm nay" ở trang chính.
 
 const TYPE_TEXT = { THEORY: "Lý thuyết", PRACTICE: "Thực hành" };
 
-/** "07:00:00" -> "07:00". */
+// "07:00:00" -> "07:00".
 export function shortTime(value) {
   return value ? value.slice(0, 5) : "";
 }
 
-/** Date "yyyy-MM-dd" -> "dd/MM/yyyy" (không qua Date để khỏi lệch múi giờ). */
+// Date "yyyy-MM-dd" -> "dd/MM/yyyy" (không qua Date để khỏi lệch múi giờ).
 export function viDate(value) {
   const [y, m, d] = value.split("-");
   return `${d}/${m}/${y}`;
 }
 
-/** Ngày hôm nay/ngày bất kỳ cộng thêm n ngày, trả "yyyy-MM-dd". */
+// Ngày hôm nay/ngày bất kỳ cộng thêm n ngày, trả "yyyy-MM-dd".
 export function addDays(value, n) {
   const [y, m, d] = value.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d + n));
@@ -28,7 +27,7 @@ function el(tag, className, text) {
   return node;
 }
 
-/** Một dòng buổi học: cột giờ + nội dung. */
+// Một dòng buổi học: cột giờ + nội dung.
 export function renderItem(item) {
   const row = el("li", `sched-item${item.kind === "PERSONAL" ? " is-custom" : ""}`);
 
@@ -54,13 +53,13 @@ export function renderItem(item) {
   if (item.room) meta.push(item.kind === "PERSONAL" ? item.room : `Phòng ${item.room}`);
   if (item.sectionCode) meta.push(item.sectionCode);
   if (item.lecturerName) meta.push(`GV: ${item.lecturerName}`);
-  if (meta.length) body.append(el("p", "sched-meta", meta.join(" · ")));
+  if (meta.length) body.append(el("p", "sched-meta", meta.join(", ")));
 
   row.append(body);
   return row;
 }
 
-/** Danh sách buổi của một ngày (ul). */
+// Danh sách buổi của một ngày (ul).
 export function renderItems(items) {
   const list = el("ul", "sched-list");
   for (const item of items) list.append(renderItem(item));

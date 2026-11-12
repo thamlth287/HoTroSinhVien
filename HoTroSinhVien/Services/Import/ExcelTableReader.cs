@@ -5,10 +5,7 @@ using HoTroSinhVien.Exceptions;
 
 namespace HoTroSinhVien.Services.Import;
 
-/// <summary>
-/// Đọc sheet ĐẦU TIÊN của file Excel (.xlsx hoặc .xls) thành bảng ô.
-/// Dùng chung cho mọi chức năng nhập Excel (môn học, sau này lịch học...).
-/// </summary>
+/// <summary>Đọc sheet ĐẦU TIÊN của file Excel (.xlsx hoặc .xls) thành bảng ô.</summary>
 public static class ExcelTableReader
 {
     /// <summary>File tối đa 2 MB (danh mục vài nghìn dòng chỉ khoảng 100 KB).</summary>
@@ -16,20 +13,14 @@ public static class ExcelTableReader
 
     private static readonly string[] AllowedExtensions = [".xlsx", ".xls"];
 
-    /// <summary>
-    /// Đọc tối đa <paramref name="maxRows"/> dòng. Mỗi ô là string đã Trim, ô trống là null.
-    /// File sai định dạng/quá lớn/hỏng -> BusinessRuleException (422) với thông báo tiếng Việt.
-    /// </summary>
+    /// <summary>Đọc tối đa maxRows dòng.</summary>
     public static async Task<List<string?[]>> ReadFirstSheetAsync(IFormFile? file, int maxRows, CancellationToken cancellationToken)
     {
         var sheets = await ReadSheetsAsync(file, maxRows, firstOnly: true, cancellationToken);
         return sheets.Count > 0 ? sheets[0].Rows : new List<string?[]>();
     }
 
-    /// <summary>
-    /// Đọc MỌI sheet (VD lịch học toàn khóa: mỗi sheet một nhóm khóa).
-    /// <paramref name="maxRows"/> áp dụng cho từng sheet.
-    /// </summary>
+    /// <summary>Đọc MỌI sheet (VD lịch học toàn khóa: mỗi sheet một nhóm khóa).</summary>
     public static Task<List<ExcelSheet>> ReadAllSheetsAsync(IFormFile? file, int maxRows, CancellationToken cancellationToken) =>
         ReadSheetsAsync(file, maxRows, firstOnly: false, cancellationToken);
 
@@ -106,16 +97,12 @@ public static class ExcelTableReader
             bool b => b ? "TRUE" : "FALSE",
             _ => Convert.ToString(value, CultureInfo.InvariantCulture)
         };
-        // Chuẩn hoá chữ tiếng Việt về dạng dựng sẵn (NFC): file của trường có ô lưu kiểu tách dấu,
-        // nếu không chuẩn hoá thì "Hệ" (tách dấu) và "Hệ" (dựng sẵn) bị coi là khác nhau.
+        // Chuẩn hoá chữ tiếng Việt về dạng dựng sẵn (NFC): file của trường có ô lưu kiểu tách dấu
         text = text?.Normalize(NormalizationForm.FormC).Trim();
         return string.IsNullOrEmpty(text) ? null : text;
     }
 
-    /// <summary>
-    /// Chuẩn hoá tên cột để so khớp: bỏ dấu, chữ thường, bỏ khoảng trắng và ký tự đặc biệt.
-    /// "Mã HP" -> "mahp", "Số tín chỉ" -> "sotinchi".
-    /// </summary>
+    /// <summary>Chuẩn hoá tên cột để so khớp: bỏ dấu, chữ thường, bỏ khoảng trắng và ký tự đặc biệt.</summary>
     public static string NormalizeHeader(string? header)
     {
         if (string.IsNullOrWhiteSpace(header))

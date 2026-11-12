@@ -4,9 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// Kiểm tra API có đang hoạt động hay không.
-/// </summary>
+/// <summary>Kiểm tra API có đang hoạt động hay không.</summary>
 [ApiController]
 [Route("api/[controller]")]   // => /api/health
 public class HealthController : ControllerBase
@@ -18,9 +16,7 @@ public class HealthController : ControllerBase
         _environment = environment;
     }
 
-    /// <summary>
-    /// GET /api/health - trả về trạng thái API.
-    /// </summary>
+    /// <summary>GET /api/health - trả về trạng thái API.</summary>
     [HttpGet]
     [ProducesResponseType<HealthResponse>(StatusCodes.Status200OK)]
     public ActionResult<HealthResponse> Get()
@@ -33,10 +29,7 @@ public class HealthController : ControllerBase
         return Ok(response);
     }
 
-    /// <summary>
-    /// GET /api/health/test-error/{kind} - CHỈ DÙNG KHI PHÁT TRIỂN để kiểm tra xử lý lỗi.
-    /// kind: notfound | conflict | rule | crash. Sẽ xoá ở Giai đoạn 10.
-    /// </summary>
+    /// <summary>GET /api/health/test-error/{kind} - CHỈ DÙNG KHI PHÁT TRIỂN để kiểm tra xử lý lỗi.</summary>
     [HttpGet("test-error/{kind}")]
     public IActionResult TestError(string kind)
     {

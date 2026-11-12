@@ -1,12 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Admin;
 
-/// <summary>
-/// Admin tạo Admin khác (POST /api/admin/admins). Mật khẩu là mật khẩu TẠM:
-/// Admin mới bắt buộc đổi ở lần đăng nhập đầu (BR-05). API không trả mật khẩu về.
-/// </summary>
+/// <summary>Admin tạo Admin khác (POST /api/admin/admins).</summary>
 public class CreateAdminRequest : IValidatableObject
 {
     [Required(ErrorMessage = "Vui lòng nhập tên đăng nhập.")]

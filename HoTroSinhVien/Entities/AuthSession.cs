@@ -1,9 +1,6 @@
-﻿namespace HoTroSinhVien.Entities;
+namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Phiên đăng nhập (bảng auth_sessions). Chỉ lưu BẢN BĂM của refresh token.
-/// Đăng xuất hoặc đổi mật khẩu -> đặt RevokedAt để thu hồi phiên (BR-28).
-/// </summary>
+/// <summary>Phiên đăng nhập (bảng auth_sessions).</summary>
 public class AuthSession
 {
     public long AuthSessionId { get; set; }

@@ -5,15 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Grades;
 
-/// <summary>
-/// Chuyển từ GpaService của bản GPA-Nhaphockma, GIỮ NGUYÊN quy tắc tính:
-/// - ĐQT = TP1 x 0,7 + TP2 x 0,3; Điểm HP = ĐQT x 0,3 + Thi x 0,7 (làm tròn 1 chữ số) - SQL Server tính sẵn ở 2 cột tính toán.
-/// - Quy đổi điểm chữ / hệ 4 theo bảng grade_conversions.
-/// - Thi &lt; 2 -> F (0 điểm); Điểm HP &lt; 4 -> trượt; môn trượt vẫn vào GPA với điểm hệ 4 của nó.
-/// - Mã N (N100, N25...) -> nợ môn, tính 0 điểm vào GPA.
-/// - Môn không tính GPA (GDTC, GDQP...) và môn chưa có tín chỉ không vào GPA.
-/// Khác bản cũ: mã SV lấy từ token; môn danh mục lấy tên/tín chỉ/cờ GPA từ bảng courses.
-/// </summary>
+/// <summary>Chuyển từ GpaService của bản GPA-Nhaphockma, GIỮ NGUYÊN quy tắc tính.</summary>
 public class GpaService : IGpaService
 {
     private readonly AppDbContext _db;
@@ -42,12 +34,12 @@ public class GpaService : IGpaService
 
     public async Task<GpaDashboardResponse> GetDashboardAsync(string studentId, GpaDashboardQuery query, CancellationToken cancellationToken = default)
     {
-        // 1. Bảng quy đổi điểm
+        // 1.
         var conversions = await _db.GradeConversions.AsNoTracking()
             .OrderByDescending(g => g.MinScore)
             .ToListAsync(cancellationToken);
 
-        // 2. Bảng điểm CỦA CHÍNH sinh viên đang đăng nhập
+        // 2.
         var rows = _db.StudentCourses.AsNoTracking()
             .Where(sc => sc.StudentId == studentId);
 
@@ -157,7 +149,6 @@ public class GpaService : IGpaService
             }
 
             // Quy chế KMA: điểm thi dưới 2 -> F (0 điểm hệ 4) dù điểm học phần quy đổi được D trở lên.
-            // (Bản cũ để nguyên điểm chữ theo điểm HP nên vẫn cộng điểm vào GPA.)
             var examTooLow = examScore < GradeRules.MinFinalExamScore;
             var gradePoint = examTooLow ? 0m : conversion.GradePoint;
             row.LetterGrade = examTooLow ? "F" : conversion.LetterGrade;

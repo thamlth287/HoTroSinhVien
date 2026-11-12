@@ -5,11 +5,7 @@ using HtmlAgilityPack;
 
 namespace HoTroSinhVien.Services.Qldt;
 
-/// <summary>
-/// Kết nối tới QLĐT của KMA (phần mềm CMCSoft, ASP.NET WebForms). Chuyển từ code mẫu KmaTkb.
-/// Mỗi lần đồng bộ tạo MỘT đối tượng, dùng xong Dispose -> cookie phiên QLĐT mất theo, không lưu ở đâu cả.
-/// Mật khẩu chỉ nằm trong form gửi đi, không giữ lại trong đối tượng, không ghi log.
-/// </summary>
+/// <summary>Kết nối tới QLĐT của KMA (phần mềm CMCSoft, ASP.NET WebForms).</summary>
 public sealed class KmaQldtClient : IDisposable
 {
     public const string Root = "/CMCSoft.IU.Web.info";
@@ -36,8 +32,7 @@ public sealed class KmaQldtClient : IDisposable
     /// <summary>Đăng nhập bằng mã SV + mật khẩu QLĐT.</summary>
     public async Task<LoginResult> LoginAsync(string studentCode, string password, CancellationToken ct = default)
     {
-        // 1. Mở trang đăng nhập. Lấy URL THẬT sau chuyển hướng: nếu POST vào URL cũ, server chuyển hướng 301/302
-        //    và HttpClient đổi POST thành GET -> mất dữ liệu form.
+        // 1.
         using var getRes = await _http.GetAsync($"{Root}/Login.aspx", ct);
         var loginUrl = getRes.RequestMessage?.RequestUri ?? new Uri(_http.BaseAddress!, $"{Root}/Login.aspx");
         if (!getRes.IsSuccessStatusCode)
@@ -59,12 +54,12 @@ public sealed class KmaQldtClient : IDisposable
         form[submit?.GetAttributeValue("name", "btnSubmit") ?? "btnSubmit"] =
             WebUtility.HtmlDecode(submit?.GetAttributeValue("value", "Đăng nhập") ?? "Đăng nhập");
 
-        // 2. Gửi form tới đúng URL vừa mở
+        // 2.
         using var postRes = await _http.PostAsync(loginUrl, new FormUrlEncodedContent(form), ct);
         var after = Load(await postRes.Content.ReadAsStringAsync(ct));
         form.Clear();   // không giữ mật khẩu lâu hơn cần thiết
 
-        // 3. Có thông báo lỗi -> sai; vẫn còn ô mật khẩu -> chưa vào được; còn lại -> đã vào
+        // 3.
         var error = Clean(after.DocumentNode.SelectSingleNode("//*[@id='lblErrorInfo']")?.InnerText);
         if (!string.IsNullOrEmpty(error))
         {
@@ -97,7 +92,7 @@ public sealed class KmaQldtClient : IDisposable
         return new(code, fullName);
     }
 
-    // ---------------------------------------------------------------- dùng cho các bước đồng bộ sau (D4.3+)
+    // dùng cho các bước đồng bộ sau (+)
 
     /// <summary>GET một trang -> URL cuối sau chuyển hướng + HTML.</summary>
     public async Task<(Uri Url, string Html)> GetPageAsync(string pathOrUrl, CancellationToken ct = default)
@@ -148,7 +143,7 @@ public sealed class KmaQldtClient : IDisposable
     public static string? Clean(string? s) =>
         s is null ? null : string.Join(' ', WebUtility.HtmlDecode(s).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-    /// <summary>Bỏ khoảng trắng và ký tự ẩn (BOM, zero-width...) hay dính vào khi dán mã SV.</summary>
+    /// <summary>Bỏ khoảng trắng và ký tự ẩn (BOM, zero-width…) hay dính vào khi dán mã SV.</summary>
     private static string Sanitize(string s) =>
         new(s.Where(c => !char.IsWhiteSpace(c) && !char.IsControl(c)
                          && char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.Format).ToArray());

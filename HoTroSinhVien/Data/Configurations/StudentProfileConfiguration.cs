@@ -1,12 +1,10 @@
-﻿using HoTroSinhVien.Entities;
+using HoTroSinhVien.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>
-/// Cấu hình bảng student_profiles: quan hệ 1-1 với users, xóa theo tài khoản (CASCADE).
-/// </summary>
+/// <summary>Cấu hình bảng student_profiles: quan hệ 1-1 với users, xóa theo tài khoản (CASCADE).</summary>
 public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfile>
 {
     public void Configure(EntityTypeBuilder<StudentProfile> builder)
@@ -17,12 +15,12 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
                 "enrollment_year IS NULL OR enrollment_year BETWEEN 2000 AND 2100");
 
             // Trigger T1 (hồ sơ chỉ gắn với tài khoản STUDENT) - tạo bằng SQL trong migration.
-            // EF Core bắt buộc khai báo để biết bảng có trigger khi sinh câu lệnh INSERT/UPDATE.
             table.HasTrigger("trg_student_profiles_role");
         });
 
         builder.HasKey(p => p.UserId);
         builder.Property(p => p.UserId).HasMaxLength(50).IsUnicode(false).ValueGeneratedNever(); // = users.user_id
+
         builder.Property(p => p.ClassName).HasMaxLength(50);
         builder.Property(p => p.Major).HasMaxLength(100);
         builder.Property(p => p.Faculty).HasMaxLength(100);

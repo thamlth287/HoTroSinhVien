@@ -1,12 +1,9 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Middleware;
 
-/// <summary>
-/// BR-05: người dùng đang dùng mật khẩu tạm chỉ được gọi các endpoint có [AllowWithTemporaryPassword].
-/// Đặt SAU UseAuthentication/UseAuthorization (cần biết người dùng và endpoint đích).
-/// </summary>
+/// <summary>BR-05: người dùng đang dùng mật khẩu tạm chỉ được gọi các endpoint có [AllowWithTemporaryPassword].</summary>
 public sealed class MustChangePasswordMiddleware
 {
     private readonly RequestDelegate _next;

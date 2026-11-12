@@ -1,8 +1,5 @@
 namespace HoTroSinhVien.Dtos.Sections;
 
-/// <param name="SectionCode">Tên lớp học phần.</param>
-/// <param name="Status">PLANNED | CANCELLED.</param>
-/// <param name="Source">ADMIN (Admin nhập) | QLDT (lấy từ QLĐT khi sinh viên đồng bộ).</param>
 public record SectionResponse(
     int Id,
     int SemesterId,
@@ -20,11 +17,6 @@ public record SectionResponse(
     string Source,
     IReadOnlyList<SessionResponse> Sessions);
 
-/// <param name="DayName">"Thứ 2" ... "Chủ nhật".</param>
-/// <param name="StartTime">Giờ bắt đầu tiết đầu, VD 07:00.</param>
-/// <param name="EndTime">Giờ kết thúc tiết cuối.</param>
-/// <param name="FirstDate">Ngày học đầu tiên (thứ đó của tuần bắt đầu).</param>
-/// <param name="LastDate">Ngày học cuối cùng (thứ đó của tuần kết thúc).</param>
 public record SessionResponse(
     int Id,
     byte DayOfWeek,

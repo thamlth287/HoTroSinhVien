@@ -2,10 +2,7 @@ using System.Net;
 
 namespace HoTroSinhVien.Services.Email;
 
-/// <summary>
-/// Nội dung các email hệ thống gửi đi. Dữ liệu người dùng nhập (họ tên) luôn được HtmlEncode
-/// để không ai chèn được thẻ HTML/script vào email.
-/// </summary>
+/// <summary>Nội dung các email hệ thống gửi đi.</summary>
 public static class EmailTemplates
 {
     public static (string Subject, string HtmlBody) EmailVerification(string fullName, string code, int lifetimeMinutes)
@@ -40,7 +37,7 @@ public static class EmailTemplates
         return (subject, body);
     }
 
-    /// <summary>Thông báo / nhắc lịch (D6). Tiêu đề và nội dung có thể chứa tên do SV nhập -> HtmlEncode.</summary>
+    /// <summary>Thông báo / nhắc lịch.</summary>
     public static (string Subject, string HtmlBody) Notification(string title, string content)
     {
         var safeTitle = WebUtility.HtmlEncode(title);

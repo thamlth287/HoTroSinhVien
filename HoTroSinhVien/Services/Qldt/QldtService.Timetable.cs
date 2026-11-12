@@ -8,14 +8,9 @@ namespace HoTroSinhVien.Services.Qldt;
 
 public partial class QldtService
 {
-    // ===================== D5 - Thời khoá biểu kỳ hiện tại =====================
+    // Thời khoá biểu kỳ hiện tại
 
-    /// <summary>
-    /// Lấy thời khoá biểu HỌC KỲ HIỆN TẠI (học kỳ chứa ngày hôm nay) từ trang Thời khoá biểu của QLĐT
-    /// và lưu vào student_timetables (bảng riêng của Lịch học).
-    /// TÁCH RIÊNG với Lập lịch học (D4): không tạo, sửa hay xoá phương án nào.
-    /// QLĐT không có lớp nào: báo lỗi, KHÔNG xoá lịch cũ.
-    /// </summary>
+    /// <summary>Lấy thời khoá biểu HỌC KỲ HIỆN TẠI</summary>
     public async Task<TimetableSyncResponse> SyncTimetableAsync(
         string studentId, QldtLoginRequest request, CancellationToken cancellationToken = default)
     {
@@ -25,7 +20,7 @@ public partial class QldtService
                            .FirstOrDefaultAsync(s => s.StartDate <= today && s.EndDate >= today, cancellationToken)
                        ?? throw new BusinessRuleException("Hôm nay không thuộc học kỳ nào nên chưa có lịch để lấy.");
 
-        // ---- 1. Đọc QLĐT ----
+        // 1.
         QldtTimetablePage.Result page;
         List<QldtStudyRegisterPage.ClassRow> rows;
         await using (var session = await OpenSessionAsync(studentId, request.StudentCode, request.Password, cancellationToken))
@@ -80,7 +75,7 @@ public partial class QldtService
                 $"QLĐT chưa có lớp nào trong thời khoá biểu {SemesterRules.DisplayNameOf(semester.Name).ToLowerInvariant()} của bạn. Lịch cũ được giữ nguyên.");
         }
 
-        // ---- 2. Môn: theo mã học phần; danh mục chưa có thì thêm (giống D3b/D4.4) ----
+        // 2.
         var warnings = new List<string>();
         var coursesCreated = new List<string>();
         var codes = rows.Select(r => r.CourseCode).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -121,7 +116,7 @@ public partial class QldtService
             all.TryAdd(sectionCode, (row, course));
         }
 
-        // ---- 3. Lớp + thời khoá biểu của SV (1 giao dịch) ----
+        // 3.
         (int Created, int Updated, int Kept) sections;
         StudentTimetable timetable;
         int sectionCount;

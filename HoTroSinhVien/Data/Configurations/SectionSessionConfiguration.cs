@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng section_sessions (D3).</summary>
+/// <summary>Cấu hình bảng section_sessions.</summary>
 public class SectionSessionConfiguration : IEntityTypeConfiguration<SectionSession>
 {
     public void Configure(EntityTypeBuilder<SectionSession> builder)

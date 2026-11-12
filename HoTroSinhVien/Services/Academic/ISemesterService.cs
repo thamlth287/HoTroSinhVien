@@ -1,9 +1,9 @@
-﻿using HoTroSinhVien.Dtos;
+using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Semesters;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>D1 - Học kỳ: mọi người đăng nhập được xem; chỉ Admin thêm/sửa/xoá.</summary>
+/// <summary>Học kỳ: mọi người đăng nhập được xem; chỉ Admin thêm/sửa/xoá.</summary>
 public interface ISemesterService
 {
     /// <summary>Tất cả học kỳ, mới nhất trước.</summary>

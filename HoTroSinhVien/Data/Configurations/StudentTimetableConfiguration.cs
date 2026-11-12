@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace HoTroSinhVien.Data.Configurations;
 
-/// <summary>Cấu hình bảng student_timetables và student_timetable_sections (D5).</summary>
+/// <summary>Cấu hình bảng student_timetables và student_timetable_sections.</summary>
 public class StudentTimetableConfiguration : IEntityTypeConfiguration<StudentTimetable>
 {
     public void Configure(EntityTypeBuilder<StudentTimetable> builder)

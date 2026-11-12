@@ -1,5 +1,4 @@
 // H6: báo cho máy chủ "trình duyệt này vẫn đang mở trang" mỗi 30 giây (BR-24).
-// visitorId là mã ngẫu nhiên của trình duyệt, không chứa thông tin cá nhân.
 import { session } from "./api.js";
 
 const VISITOR_KEY = "htsv.visitorId";

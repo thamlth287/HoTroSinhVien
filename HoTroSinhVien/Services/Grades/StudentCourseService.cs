@@ -9,13 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Grades;
 
-/// <summary>
-/// Chuyển từ StudentCoursesController của bản GPA-Nhaphockma. Khác bản cũ:
-/// - studentId lấy từ token (controller truyền vào), không nhận từ query string -> SV không đụng được bảng điểm người khác.
-/// - Môn: có trong danh mục courses (theo CourseId, hoặc trùng đúng TÊN và danh mục đã có tín chỉ) thì gắn course_id;
-///   không có thì lưu thành môn cá nhân ngay trong student_courses (custom_*), không thêm vào bảng courses.
-/// - Sửa được cả tên môn, tín chỉ, học kỳ (frontend cho sửa tất cả các ô).
-/// </summary>
+/// <summary>Chuyển từ StudentCoursesController của bản GPA-Nhaphockma. Khác bản cũ.</summary>
 public class StudentCourseService : IStudentCourseService
 {
     private const int MaxCourseOptions = 100;
@@ -76,7 +70,7 @@ public class StudentCourseService : IStudentCourseService
         return new MessageResponse("Đã xóa học phần khỏi bảng điểm.");
     }
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
     /// <summary>Chỉ tìm trong bảng điểm của chính SV: bản ghi của người khác coi như không tồn tại (404).</summary>
     private async Task<StudentCourse> FindOwnAsync(string studentId, long id, CancellationToken cancellationToken) =>
@@ -90,7 +84,7 @@ public class StudentCourseService : IStudentCourseService
             throw new BusinessRuleException("Học kỳ chưa tồn tại. Nhờ quản trị viên tạo học kỳ trước.");
         }
 
-        // ---- Xác định môn: danh mục hay môn cá nhân ----
+        // Xác định môn: danh mục hay môn cá nhân
         Course? catalog = null;
         if (request.CourseId is { } courseId)
         {
@@ -134,7 +128,7 @@ public class StudentCourseService : IStudentCourseService
             item.CustomCountsTowardGpa = !GradeRules.LooksNonGpa(name); // GDTC, GDQP không tính GPA
         }
 
-        // ---- Không trùng môn trong cùng học kỳ ----
+        // Không trùng môn trong cùng học kỳ
         var id = item.StudentCourseId; // 0 khi thêm mới
         var duplicate = await _db.StudentCourses.AnyAsync(sc =>
             sc.StudentId == item.StudentId
@@ -147,7 +141,7 @@ public class StudentCourseService : IStudentCourseService
             throw new ConflictException("Môn học đã tồn tại trong học kỳ này.");
         }
 
-        // ---- Điểm ----
+        // Điểm
         var special = string.IsNullOrWhiteSpace(request.SpecialGradeCode)
             ? null
             : request.SpecialGradeCode.Trim().ToUpperInvariant();

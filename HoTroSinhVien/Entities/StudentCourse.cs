@@ -1,16 +1,10 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Một môn trong bảng điểm của sinh viên (bảng student_courses) - Module E.
-/// Môn có 2 dạng (ràng buộc CHECK bảo đảm chỉ một dạng):
-/// - Môn trong danh mục: CourseId có giá trị; tên, tín chỉ, cờ GPA lấy từ bảng courses.
-/// - Môn cá nhân (không có trong danh mục): CourseId = null; dùng các cột Custom*.
-/// </summary>
 public class StudentCourse
 {
     public long StudentCourseId { get; set; }
 
-    /// <summary>Mã sinh viên = users.user_id. Luôn lấy từ token, không nhận từ client.</summary>
+    /// <summary>Mã sinh viên = users.user_id.</summary>
     public string StudentId { get; set; } = string.Empty;
 
     public int SemesterId { get; set; }
@@ -39,7 +33,7 @@ public class StudentCourse
 
     public decimal? FinalExamScore { get; set; }
 
-    /// <summary>N100, N25... thay cho điểm thi.</summary>
+    /// <summary>N100, N25… thay cho điểm thi.</summary>
     public string? SpecialGradeCode { get; set; }
 
     /// <summary>Điểm quá trình - cột tính toán của SQL Server (chỉ đọc).</summary>

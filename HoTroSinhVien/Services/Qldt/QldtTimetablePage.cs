@@ -2,21 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace HoTroSinhVien.Services.Qldt;
 
-/// <summary>
-/// D5 - Đọc trang "Thời khoá biểu sinh viên" của QLĐT (Reports/Form/StudentTimeTable.aspx).
-/// Trang có ô chọn học kỳ (drpSemester, chữ hiển thị dạng "1_2026_2027") và bảng gridRegistered
-/// = các lớp sinh viên ĐANG HỌC trong học kỳ được chọn (cùng định dạng cột Thời gian với trang Đăng ký học).
-/// </summary>
+/// <summary>Đọc trang "Thời khoá biểu sinh viên" của QLĐT (Reports/Form/StudentTimeTable.aspx).</summary>
 public static partial class QldtTimetablePage
 {
     public const string Path = KmaQldtClient.Root + "/Reports/Form/StudentTimeTable.aspx";
 
-    /// <param name="Value">Giá trị gửi lên QLĐT khi chọn học kỳ.</param>
-    /// <param name="SemesterName">Tên theo quy ước hệ thống: "1_2026_2027" -> "2026_2027_1"; null = không đọc được.</param>
     public record SemesterOption(string Value, string Text, string? SemesterName, bool Selected);
 
-    /// <param name="HasSemesterSelect">false = không thấy ô chọn học kỳ (QLĐT đổi giao diện).</param>
-    /// <param name="ShownSemester">Học kỳ của bảng đang hiển thị (ô ẩn hidSemester, hoặc lựa chọn đang chọn).</param>
     public record Result(bool HasSemesterSelect, IReadOnlyList<SemesterOption> Semesters, string? ShownSemester);
 
     public static Result Parse(string html)

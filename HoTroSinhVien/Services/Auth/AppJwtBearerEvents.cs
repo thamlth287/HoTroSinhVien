@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using HoTroSinhVien.Common;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -7,13 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace HoTroSinhVien.Services.Auth;
 
-/// <summary>
-/// Móc vào quá trình kiểm tra JWT:
-/// 1) Sau khi chữ ký/hạn dùng hợp lệ -> kiểm tra thêm phiên (sid) còn hiệu lực trong CSDL
-///    => đăng xuất / bị khoá là token mất hiệu lực NGAY, không phải chờ hết 30 phút.
-///    Đồng thời đánh dấu người dùng đang dùng mật khẩu tạm (BR-05).
-/// 2) Trả lỗi 401/403 dạng ProblemDetails tiếng Việt, kèm "code" để frontend biết khi nào cần refresh.
-/// </summary>
+/// <summary>Móc vào quá trình kiểm tra JWT: 1) Sau khi chữ ký/hạn dùng hợp lệ</summary>
 public sealed class AppJwtBearerEvents : JwtBearerEvents
 {
     private readonly ISessionService _sessionService;

@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Semesters;
@@ -9,10 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>
-/// Quy tắc: tên học kỳ không trùng; hai học kỳ không được chồng ngày lên nhau
-/// (mỗi ngày học thuộc đúng một học kỳ -> tự xác định được học kỳ hiện tại, tuần hiện tại).
-/// </summary>
+/// <summary>Quy tắc: tên học kỳ không trùng; hai học kỳ không được chồng ngày lên nhau (mỗi ngày học thuộc đúng một học kỳ</summary>
 public class SemesterService : ISemesterService
 {
     private readonly AppDbContext _db;
@@ -88,7 +85,7 @@ public class SemesterService : ISemesterService
         return new MessageResponse($"Đã xoá học kỳ {semester.Name}.");
     }
 
-    // ===================== Hàm dùng chung =====================
+    // Hàm dùng chung
 
     /// <summary>Gán dữ liệu từ request và kiểm tra trùng tên, chồng ngày với học kỳ KHÁC.</summary>
     private async Task ApplyAsync(Semester semester, SemesterRequest request, CancellationToken cancellationToken)
@@ -149,7 +146,7 @@ public class SemesterService : ISemesterService
     private static SemesterResponse ToResponse(Semester s, DateOnly today)
     {
         var week = SemesterRules.WeekOf(s.StartDate, s.EndDate, today);
-              return new SemesterResponse(s.SemesterId, s.Name, SemesterRules.DisplayNameOf(s.Name), s.StartDate, s.EndDate,
+        return new SemesterResponse(s.SemesterId, s.Name, SemesterRules.DisplayNameOf(s.Name), s.StartDate, s.EndDate,
             SemesterRules.WeeksBetween(s.StartDate, s.EndDate), week is not null, week);
     }
 }

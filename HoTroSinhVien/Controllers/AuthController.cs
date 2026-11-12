@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Auth;
 using HoTroSinhVien.Services.Auth;
@@ -7,13 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>
-/// Các endpoint tài khoản và xác thực: /api/auth/...
-/// Controller chỉ nhận request, gọi Service, trả response - không chứa nghiệp vụ.
-/// </summary>
+/// <summary>Các endpoint tài khoản và xác thực</summary>
 [ApiController]
 [Route("api/auth")]
-[AllowWithTemporaryPassword] // các chức năng tài khoản luôn dùng được, kể cả khi đang dùng mật khẩu tạm (BR-05)
+[AllowWithTemporaryPassword]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -68,7 +65,7 @@ public class AuthController : ControllerBase
         return Ok(await _authService.ResendVerificationAsync(request, GetClientIp(), cancellationToken));
     }
 
-    /// <summary>A2 - Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu. Thành công trả access token + refresh token.</summary>
+    /// <summary>A2 - Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu.</summary>
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -96,7 +93,7 @@ public class AuthController : ControllerBase
         return Ok(await _sessionService.RefreshAsync(request.RefreshToken, GetClientIp(), userAgent, cancellationToken));
     }
 
-    /// <summary>A5 - Đăng xuất phiên hiện tại. Gửi refresh token (gọi được cả khi access token đã hết hạn).</summary>
+    /// <summary>A5 - Đăng xuất phiên hiện tại.</summary>
     [HttpPost("logout")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -107,7 +104,7 @@ public class AuthController : ControllerBase
         return Ok(await _sessionService.LogoutAsync(request.RefreshToken, cancellationToken));
     }
 
-    /// <summary>Đăng xuất khỏi TẤT CẢ thiết bị. BẮT BUỘC gửi kèm access token.</summary>
+    /// <summary>Đăng xuất khỏi TẤT CẢ thiết bị.</summary>
     [Authorize]
     [HttpPost("logout-all")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
@@ -117,7 +114,7 @@ public class AuthController : ControllerBase
         return Ok(await _sessionService.LogoutAllAsync(User.GetUserId(), cancellationToken));
     }
 
-    /// <summary>A3 - Thông tin tài khoản đang đăng nhập. BẮT BUỘC gửi kèm access token.</summary>
+    /// <summary>A3 - Thông tin tài khoản đang đăng nhập.</summary>
     [Authorize]
     [HttpGet("me")]
     [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]

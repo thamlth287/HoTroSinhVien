@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Entities;
 
-/// <summary>Một lớp học phần trong thời khoá biểu của sinh viên (bảng student_timetable_sections) - D5.</summary>
+/// <summary>Một lớp học phần trong thời khoá biểu của sinh viên (bảng student_timetable_sections).</summary>
 public class StudentTimetableSection
 {
     public int TimetableId { get; set; }

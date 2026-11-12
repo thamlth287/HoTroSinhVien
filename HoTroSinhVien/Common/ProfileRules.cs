@@ -1,4 +1,4 @@
-﻿namespace HoTroSinhVien.Common;
+namespace HoTroSinhVien.Common;
 
 /// <summary>Quy tắc hồ sơ cá nhân (BR-07) - dùng chung cho DTO và cấu hình CSDL.</summary>
 public static class ProfileRules
@@ -9,10 +9,7 @@ public static class ProfileRules
     /// <summary>BR-07: tuổi tối thiểu tính theo ngày sinh.</summary>
     public const int MinAge = 16;
 
-    /// <summary>
-    /// Lớp hành chính: chữ, số, dấu gạch ngang, 3-20 ký tự, VD CT8B, AT20-ATTT1.
-    /// Phải bắt đầu bằng khóa của sinh viên (kiểm tra trong ProfileService vì cần biết khóa).
-    /// </summary>
+    /// <summary>Lớp hành chính: chữ, số, dấu gạch ngang, 3-20 ký tự, VD CT8B, AT20-ATTT1.</summary>
     public const string ClassNamePattern = @"^\s*[A-Za-z0-9-]{3,20}\s*$";
 }
 

@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Entities;
 using HoTroSinhVien.Options;
@@ -7,10 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Monitoring;
 
-/// <summary>
-/// Dịch vụ chạy nền: cứ vài giây lấy các bản ghi trong hàng đợi và INSERT một lần (theo lô).
-/// Mỗi giờ xoá nhật ký cũ hơn RetentionDays ngày (BR-25).
-/// </summary>
+/// <summary>Dịch vụ chạy nền: cứ vài giây lấy các bản ghi trong hàng đợi và INSERT một lần (theo lô).</summary>
 public sealed class RequestLogWriter : BackgroundService
 {
     private static readonly TimeSpan CleanupInterval = TimeSpan.FromHours(1);
@@ -90,10 +87,7 @@ public sealed class RequestLogWriter : BackgroundService
         }
     }
 
-    /// <summary>
-    /// Mỗi giờ xoá dữ liệu theo dõi cũ hơn RetentionDays ngày (BR-25):
-    /// nhật ký API, nhật ký đăng nhập, trình duyệt lâu không quay lại.
-    /// </summary>
+    /// <summary>Mỗi giờ xoá dữ liệu theo dõi cũ hơn RetentionDays ngày (BR-25)</summary>
     private async Task CleanupIfDueAsync(CancellationToken cancellationToken)
     {
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;

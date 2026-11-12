@@ -1,4 +1,4 @@
-﻿using HoTroSinhVien.Common;
+using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos.Profile;
 using HoTroSinhVien.Entities;
@@ -80,9 +80,7 @@ public class ProfileService : IProfileService
         return ToResponse(user);
     }
 
-    /// <summary>
-    /// "CT8D", "CT8-ATTT" bắt đầu bằng khóa "CT8"; nhưng "CT80A" thì không (sau khóa không được là chữ số).
-    /// </summary>
+    /// <summary>"CT8D", "CT8-ATTT" bắt đầu bằng khóa "CT8"; nhưng "CT80A" thì không (sau khóa không được là chữ số).</summary>
     private static bool StartsWithCohort(string className, string cohort) =>
         className.StartsWith(cohort, StringComparison.OrdinalIgnoreCase)
         && (className.Length == cohort.Length || !char.IsDigit(className[cohort.Length]));

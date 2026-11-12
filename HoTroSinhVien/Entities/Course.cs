@@ -1,9 +1,6 @@
-﻿namespace HoTroSinhVien.Entities;
+namespace HoTroSinhVien.Entities;
 
-/// <summary>
-/// Môn học / học phần (bảng courses) - D2. Danh mục dùng chung do Admin quản lý.
-/// Lớp học phần (D3) và điểm (Module E) tham chiếu bảng này.
-/// </summary>
+/// <summary>Môn học / học phần (bảng courses).</summary>
 public class Course
 {
     public int CourseId { get; set; }
@@ -14,10 +11,10 @@ public class Course
     /// <summary>Tên học phần.</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Số tín chỉ. NULL = chưa rõ (VD môn lấy từ TKB cá nhân, file không ghi số tín chỉ).</summary>
+    /// <summary>Số tín chỉ.</summary>
     public byte? Credits { get; set; }
 
-    /// <summary>Có tính vào GPA không (Giáo dục thể chất, Quốc phòng thường là không). Module E dùng cột này.</summary>
+    /// <summary>Có tính vào GPA không (Giáo dục thể chất, Quốc phòng thường là không).</summary>
     public bool CountsTowardGpa { get; set; } = true;
 
     public DateTime CreatedAt { get; set; }

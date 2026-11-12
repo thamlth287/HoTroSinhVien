@@ -3,11 +3,7 @@ using HoTroSinhVien.Dtos.Plans;
 
 namespace HoTroSinhVien.Services.Planning;
 
-/// <summary>
-/// D4 (UC07) - Lập lịch học ảo: sinh viên tạo các phương án thời khoá biểu, chọn lớp học phần,
-/// xem chỗ trùng lịch và chọn một phương án chính. Mọi hàm đều nhận studentId lấy từ token
-/// và chỉ thao tác trên phương án của chính sinh viên đó (của người khác -> 404).
-/// </summary>
+/// <summary>Lập lịch học ảo: sinh viên tạo các phương án thời khoá biểu</summary>
 public interface IPlanService
 {
     Task<IReadOnlyList<PlanSummaryResponse>> GetListAsync(string studentId, int semesterId, CancellationToken cancellationToken = default);
@@ -28,7 +24,7 @@ public interface IPlanService
 
     Task<PlanDetailResponse> RemoveSectionAsync(string studentId, int planId, int sectionId, CancellationToken cancellationToken = default);
 
-    // ----- Môn cá nhân (D4b) -----
+    // Môn cá nhân
 
     Task<PlanDetailResponse> AddCustomCourseAsync(string studentId, int planId, CustomCourseRequest request, CancellationToken cancellationToken = default);
 

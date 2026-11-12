@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HoTroSinhVien.Options;
 
@@ -10,7 +10,7 @@ public class RequestLogOptions
     /// <summary>Tắt/bật ghi nhật ký.</summary>
     public bool Enabled { get; set; } = true;
 
-    /// <summary>Số bản ghi tối đa chờ trong hàng đợi. Đầy -> bỏ bản ghi mới (không làm chậm request).</summary>
+    /// <summary>Số bản ghi tối đa chờ trong hàng đợi.</summary>
     [Range(100, 1_000_000)]
     public int QueueCapacity { get; set; } = 10_000;
 

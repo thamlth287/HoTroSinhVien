@@ -3,11 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Data;
 
-/// <summary>
-/// Đổi tên bảng, cột, khóa và index sang snake_case cho khớp quy ước CSDL v3.
-/// VD: lớp StudentProfile -> bảng student_profiles; thuộc tính PasswordHash -> cột password_hash;
-///     khóa chính -> pk_users; khóa ngoại -> fk_student_profiles_user_id; index duy nhất -> uq_users_email.
-/// </summary>
+/// <summary>Đổi tên bảng, cột, khóa và index sang snake_case cho khớp quy ước CSDL v3.</summary>
 public static class SnakeCaseNaming
 {
     public static void Apply(ModelBuilder modelBuilder)
@@ -42,8 +38,7 @@ public static class SnakeCaseNaming
 
             foreach (var index in entity.GetIndexes())
             {
-                // Index được đặt tên riêng (HasIndex(..., "ten")) giữ nguyên tên đó:
-                // cần khi có 2 index trên CÙNG cột nhưng khác điều kiện lọc (VD schedule_plans - D4.5).
+                // Index được đặt tên riêng (HasIndex(..., "ten")) giữ nguyên tên đó
                 if (index.Name is not null)
                 {
                     index.SetDatabaseName(index.Name);
@@ -56,9 +51,7 @@ public static class SnakeCaseNaming
         }
     }
 
-    /// <summary>
-    /// "StudentProfiles" -> "student_profiles", "ComponentScore1" -> "component_score_1".
-    /// </summary>
+    /// <summary>"StudentProfiles" -> "student_profiles", "ComponentScore1" -> "component_score_1".</summary>
     public static string ToSnakeCase(string name)
     {
         if (string.IsNullOrEmpty(name))

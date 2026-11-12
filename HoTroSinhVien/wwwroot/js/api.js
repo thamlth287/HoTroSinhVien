@@ -1,9 +1,3 @@
-// =========================================================================
-// Gọi API + quản lý phiên đăng nhập phía trình duyệt.
-// - accessToken (30 phút): sessionStorage -> đóng trình duyệt là mất.
-// - refreshToken (7 ngày): localStorage -> mở lại trình duyệt vẫn còn đăng nhập.
-// Hết hạn access token (code TOKEN_EXPIRED) -> tự gọi /api/auth/refresh rồi gửi lại request.
-// =========================================================================
 
 const ACCESS_KEY = "htsv.accessToken";
 const REFRESH_KEY = "htsv.refreshToken";
@@ -13,7 +7,7 @@ function read(storage, key) {
   try {
     return storage.getItem(key);
   } catch {
-    return null; // trình duyệt chặn bộ nhớ (chế độ riêng tư...) -> coi như chưa đăng nhập
+    return null;
   }
 }
 
@@ -47,7 +41,7 @@ export const session = {
   get isLoggedIn() {
     return Boolean(this.refreshToken);
   },
-  /** Lưu kết quả của /login hoặc /refresh. */
+  // Lưu kết quả của /login hoặc /refresh.
   save(loginResponse) {
     write(sessionStorage, ACCESS_KEY, loginResponse.accessToken);
     write(localStorage, REFRESH_KEY, loginResponse.refreshToken);
@@ -63,7 +57,7 @@ export const session = {
   },
 };
 
-/** Lỗi trả về từ API (dạng ProblemDetails). */
+// Lỗi trả về từ API (dạng ProblemDetails).
 export class ApiError extends Error {
   constructor(status, problem) {
     super(problem?.detail || problem?.title || "Đã có lỗi xảy ra. Vui lòng thử lại.");
@@ -106,10 +100,7 @@ async function refreshTokens() {
   return refreshInFlight;
 }
 
-/**
- * Gọi API. auth = true -> tự gắn access token, tự refresh khi hết hạn.
- * Thành công: trả dữ liệu JSON. Thất bại: ném ApiError.
- */
+// Gọi API.
 export async function api(path, { method = "GET", body, auth = true } = {}, canRetry = true) {
   if (auth && !session.accessToken && session.refreshToken) {
     await refreshTokens(); // vừa mở lại trình duyệt: chỉ còn refresh token
@@ -160,7 +151,7 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
   throw new ApiError(response.status, data);
 }
 
-/** Trang cần đăng nhập: gọi ở đầu file. Chưa đăng nhập -> chuyển về trang đăng nhập. */
+// Trang cần đăng nhập: gọi ở đầu file.
 export function requireLogin() {
   if (!session.isLoggedIn) {
     goToLogin();
@@ -174,10 +165,7 @@ export function goToLogin() {
   window.location.href = `/index.html?next=${next}`;
 }
 
-/**
- * Trang đích sau khi đăng nhập. Chỉ nhận đường dẫn NỘI BỘ ("/home.html"),
- * không nhận "https://trang-la.com" hay "//trang-la.com" -> chống chuyển hướng tới trang lừa đảo.
- */
+// Trang đích sau khi đăng nhập.
 export function safeNextPath(fallback = "/home.html") {
   const next = new URLSearchParams(window.location.search).get("next");
   if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) {

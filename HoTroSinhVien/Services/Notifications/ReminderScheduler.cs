@@ -3,10 +3,7 @@ using Microsoft.Extensions.Options;
 
 namespace HoTroSinhVien.Services.Notifications;
 
-/// <summary>
-/// UC17 - "Hệ thống nhắc lịch": dịch vụ chạy nền, cứ ScanIntervalSeconds (mặc định 5 phút) quét một lần:
-/// tạo nhắc cho buổi học sắp tới rồi gửi email đang chờ. Mỗi lượt dùng scope (DbContext) riêng.
-/// </summary>
+/// <summary>UC17 - "Hệ thống nhắc lịch"</summary>
 public sealed class ReminderScheduler : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
