@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Lịch học - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <div>
+      <h1>Lịch học</h1>
+      <p class="lead" id="week-line">Đang tải…</p>
+    </div>
+
+    <div class="qldt-box" aria-labelledby="sync-title">
+      <div class="qldt-head">
+        <div>
+          <h2 class="sched-sync-title" id="sync-title">Thời khoá biểu từ QLĐT</h2>
+          <p class="hint" id="sync-status" aria-live="polite"></p>
+          <p class="hint"><a href="/notifications.html">Cài nhắc lịch trước giờ học</a></p>
+        </div>
+        <button class="button button-secondary button-small" type="button" id="sync-open">Cập nhật từ QLĐT</button>
+      </div>
+      <form class="form form-grid plan-edit" id="sync-form" novalidate hidden aria-labelledby="sync-title">
+        <p class="hint field-wide">Đăng nhập QLĐT để lấy thời khoá biểu <strong>học kỳ đang học</strong> của bạn. Mật khẩu chỉ dùng cho lần này, hệ thống <strong>không lưu</strong>.</p>
+        <div class="field">
+          <label for="sync-code">Mã sinh viên</label>
+          <input id="sync-code" name="studentCode" maxlength="20" autocomplete="username" spellcheck="false" placeholder="VD: CT080248" aria-describedby="sync-code-error">
+          <p class="field-error" id="sync-code-error"></p>
+        </div>
+        <div class="field">
+          <label for="sync-password">Mật khẩu QLĐT</label>
+          <input id="sync-password" name="password" type="password" maxlength="100" autocomplete="current-password" aria-describedby="sync-password-error">
+          <p class="field-error" id="sync-password-error"></p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="sync-submit">Lấy thời khoá biểu</button>
+          <button class="button button-secondary" type="button" id="sync-cancel">Huỷ</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="sched-toolbar" role="group" aria-label="Chọn tuần">
+      <button class="button button-secondary button-small" type="button" id="prev-week">‹ Tuần trước</button>
+      <button class="button button-secondary button-small" type="button" id="this-week">Tuần này</button>
+      <button class="button button-secondary button-small" type="button" id="next-week">Tuần sau ›</button>
+      <label class="sched-pick">
+        <span>Xem ngày</span>
+        <input type="date" id="pick-date">
+      </label>
+    </div>
+
+    <div class="alert" id="alert"></div>
+
+    <div class="sched-week" id="week" aria-live="polite"></div>
+
+    <section class="panel" aria-labelledby="personal-title" id="personal-panel">
+      <div class="plan-items-head">
+        <h2 class="sched-sync-title" id="personal-title">Lịch cá nhân</h2>
+        <button class="button button-secondary button-small" type="button" id="personal-add">+ Thêm lịch cá nhân</button>
+      </div>
+      <p class="hint" id="personal-hint">Việc riêng hằng tuần muốn xem cùng lịch học: học tiếng Anh ở trung tâm, câu lạc bộ, làm thêm… Trùng giờ với lớp trên trường sẽ được báo.</p>
+
+      <form class="form form-grid plan-edit" id="personal-form" novalidate hidden aria-labelledby="personal-form-title">
+        <h3 class="field-wide sched-sync-title" id="personal-form-title">Thêm lịch cá nhân</h3>
+        <div class="field">
+          <label for="personal-name">Tên</label>
+          <input id="personal-name" name="name" maxlength="150" required placeholder="VD: Tiếng Anh ở trung tâm" aria-describedby="personal-name-error">
+          <p class="field-error" id="personal-name-error"></p>
+        </div>
+        <div class="field">
+          <label for="personal-note">Ghi chú</label>
+          <input id="personal-note" name="note" maxlength="255" aria-describedby="personal-note-error">
+          <p class="field-error" id="personal-note-error"></p>
+        </div>
+        <fieldset class="field-wide sessions">
+          <legend>Buổi hằng tuần</legend>
+          <p class="hint" id="personal-weeks-hint"></p>
+          <div id="personal-sessions" class="session-rows"></div>
+          <button class="button button-secondary" type="button" id="personal-add-session">+ Thêm buổi</button>
+        </fieldset>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="personal-submit">Thêm vào lịch</button>
+          <button class="button button-secondary" type="button" id="personal-cancel">Huỷ</button>
+        </div>
+      </form>
+
+      <ul class="personal-list" id="personal-list"></ul>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/schedule.js"></script>
+</body>
+</html>

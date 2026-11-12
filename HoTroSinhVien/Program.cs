@@ -1,5 +1,7 @@
 using HoTroSinhVien.Services.Qldt;
 using HoTroSinhVien.Services.Planning;
+using HoTroSinhVien.Services.Schedule;
+using HoTroSinhVien.Services.Notifications;
 using HoTroSinhVien.Services.Grades;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
@@ -140,6 +142,16 @@ builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<ISectionService, SectionService>();
 builder.Services.AddScoped<ISectionImportService, SectionImportService>();
 builder.Services.AddScoped<IPlanService, PlanService>();
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+
+// D6 - Nhắc lịch (UC09) + hộp thông báo + dịch vụ nền gửi nhắc (UC17)
+builder.Services.AddOptions<ReminderOptions>()
+    .Bind(builder.Configuration.GetSection(ReminderOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<IReminderService, ReminderService>();
+builder.Services.AddHostedService<ReminderScheduler>();
 
 // D4.2 - Kết nối QLĐT (mật khẩu QLĐT không lưu; mục "Qldt" trong appsettings là tuỳ chọn)
 builder.Services.Configure<QldtOptions>(builder.Configuration.GetSection(QldtOptions.SectionName));
@@ -148,11 +160,6 @@ builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
 builder.Services.AddScoped<IQldtService, QldtService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
-
-builder.Services.Configure<QldtOptions>(builder.Configuration.GetSection(QldtOptions.SectionName));
-builder.Services.AddMemoryCache();
-builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
-builder.Services.AddScoped<IQldtService, QldtService>();
 
 builder.Services.AddScoped<ICourseImportService, CourseImportService>();
 

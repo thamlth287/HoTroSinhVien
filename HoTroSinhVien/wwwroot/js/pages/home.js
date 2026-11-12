@@ -1,6 +1,7 @@
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
 import { formatDate, GENDER_TEXT, setFact } from "../profile-format.js";
+import { renderItems } from "../schedule-format.js";
 import { showAlert } from "../ui.js";
 
 const STATUS_TEXT = { ACTIVE: "Đang hoạt động", PENDING: "Chờ xác thực email", LOCKED: "Đã khoá" };
@@ -56,6 +57,38 @@ if (requireLogin()) {
       `Hôm nay là tuần ${semester.currentWeek}/${semester.weeks} của ${semester.displayName.toLowerCase()}.`;
   } catch {
     // ngoài học kỳ: không hiện dòng này
+  }
+
+  // D5 - Lịch học hôm nay (chỉ sinh viên). Lỗi thì ẩn khung, không làm hỏng trang chính.
+  if (session.user?.role === "STUDENT") {
+    try {
+      const week = await api("/api/schedule/week");
+      const today = week.days.find((d) => d.isToday);
+      const panel = document.getElementById("today-panel");
+      const line = document.getElementById("today-line");
+      const box = document.getElementById("today-items");
+      panel.hidden = false;
+
+      const items = today?.items ?? [];
+      if (!week.semester) {
+        line.textContent = "Hôm nay không thuộc học kỳ nào.";
+      } else if (items.length > 0) {
+        line.textContent = `${items.length} buổi.`;
+        box.append(renderItems(items));
+      } else {
+        line.textContent = "Hôm nay bạn không có buổi học nào.";
+      }
+      if (week.semester && !week.timetable) {
+        // Chưa lấy thời khoá biểu kỳ này -> nhắc
+        line.append(" Chưa có thời khoá biểu học kỳ này. ");
+        const link = document.createElement("a");
+        link.href = "/schedule/index.html";
+        link.textContent = "Lấy từ QLĐT";
+        line.append(link);
+      }
+    } catch {
+      // không hiện khung
+    }
   }
 
   document.getElementById("logout-all").addEventListener("click", async (event) => {

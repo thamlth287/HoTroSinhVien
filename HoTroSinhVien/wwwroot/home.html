@@ -17,6 +17,7 @@
     </a>
     <nav class="app-nav" aria-label="Điều hướng chính">
       <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
       <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
       <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
       <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
@@ -34,6 +35,15 @@
       <p class="lead" id="semester-line"></p>
     </div>
     <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="today-title" id="today-panel" hidden>
+      <div class="sched-panel-head">
+        <h2 id="today-title">Lịch học hôm nay</h2>
+        <a href="/schedule/index.html">Xem cả tuần</a>
+      </div>
+      <p class="lead" id="today-line"></p>
+      <div id="today-items"></div>
+    </section>
 
     <section class="panel" aria-labelledby="study-title" id="study-panel" hidden>
       <h2 id="study-title">Thông tin học tập</h2>

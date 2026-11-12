@@ -385,25 +385,7 @@ public class PlanService : IPlanService
 
         var weeks = SemesterRules.WeeksBetween(plan.Semester.StartDate, plan.Semester.EndDate);
         var sessions = request.Sessions;
-        for (var i = 0; i < sessions.Count; i++)
-        {
-            if (sessions[i].EndWeek > weeks)
-            {
-                throw new BusinessRuleException($"Buổi {i + 1}: học kỳ {plan.Semester.Name} chỉ có {weeks} tuần.");
-            }
-
-            for (var j = 0; j < i; j++)
-            {
-                var a = sessions[i];
-                var b = sessions[j];
-                if (a.DayOfWeek == b.DayOfWeek && a.StartPeriod <= b.EndPeriod && b.StartPeriod <= a.EndPeriod
-                    && a.StartWeek <= b.EndWeek && b.StartWeek <= a.EndWeek)
-                {
-                    throw new BusinessRuleException(
-                        $"Buổi {j + 1} và buổi {i + 1} trùng nhau ({SectionRules.DayName(a.DayOfWeek)}, tiết và tuần giao nhau).");
-                }
-            }
-        }
+        CustomSessionRules.Validate(sessions, weeks, plan.Semester.Name);
 
         course.Name = name;
         course.Note = Clean(request.Note);

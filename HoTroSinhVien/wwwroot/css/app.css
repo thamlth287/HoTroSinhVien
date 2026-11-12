@@ -1312,3 +1312,311 @@ details summary {
   background: #e3ecfb;
   color: #1d4ea8;
 }
+
+/* =========================== D5 - Lịch học =========================== */
+.sched-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sched-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.sched-pick input {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--ink);
+}
+
+.sched-week {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sched-day {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: var(--space-3) var(--space-4);
+}
+
+.sched-day.is-today {
+  border-color: var(--green);
+  box-shadow: inset 4px 0 0 var(--green);
+}
+
+.sched-day.is-empty {
+  background: transparent;
+  padding-block: var(--space-2);
+}
+
+.sched-day-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  margin: 0;
+}
+
+.sched-date {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.sched-none {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.sched-day.is-empty {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.sched-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sched-item {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.sched-item.is-custom {
+  border-left-color: var(--amber);
+}
+
+.sched-time {
+  display: grid;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.sched-time span,
+.sched-meta {
+  color: var(--ink-soft);
+}
+
+.sched-title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sched-meta {
+  margin: 0;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.sched-type-theory { background: #e3ecfb; color: #1d4ea8; }
+.sched-type-practice { background: var(--green-bg); color: var(--green); }
+
+.sched-source:empty { display: none; }
+
+@media (max-width: 560px) {
+  .sched-pick { margin-left: 0; width: 100%; }
+  .sched-item { grid-template-columns: 1fr; gap: var(--space-1); }
+  .sched-time { display: flex; gap: var(--space-2); }
+}
+
+.sched-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+#today-items .sched-list { margin-top: 0; }
+
+.sched-sync-title {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.qldt-box .hint.is-missing {
+  color: var(--red-dark);
+}
+
+/* D5.1 - Lịch cá nhân trên trang Lịch học */
+.personal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.personal-list:empty { display: none; }
+
+.personal-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.personal-item p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.personal-item .personal-name {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.personal-item .personal-conflict {
+  color: var(--red-dark);
+}
+
+.personal-item .actions {
+  gap: var(--space-2);
+}
+
+#personal-panel .plan-items-head { margin-top: 0; }
+
+/* =========================== D6 - Thông báo, nhắc lịch =========================== */
+.notif-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: #e8ecf4;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.notif-link:hover,
+.notif-link[aria-current="page"] {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+
+.notif-badge {
+  min-width: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.notif-badge[hidden] { display: none; }
+
+.notif-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.notif-toolbar h2 { margin-right: auto; }
+
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.notif-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.notif-item.is-unread {
+  border-left: 4px solid var(--red);
+  background: var(--paper);
+}
+
+.notif-item p { margin: 0; overflow-wrap: anywhere; }
+
+.notif-title { font-weight: 600; }
+
+.notif-item.is-unread .notif-title::before {
+  content: "● ";
+  color: var(--red);
+}
+
+.notif-content { color: var(--ink); }
+
+.notif-meta {
+  margin-top: var(--space-1) !important;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.remind-channels {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.remind-channels legend {
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 560px) {
+  .notif-item { flex-direction: column; }
+  .notif-link { padding-inline: var(--space-2); }
+}
+
+/* Ô radio trong .field không dùng kiểu ô nhập chữ (cao 46px, rộng 100%) */
+.remind-channels .check { font-weight: 500; }
+.remind-channels .check input {
+  width: 20px;
+  min-height: 0;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.notif-item > .button-link { white-space: nowrap; flex-shrink: 0; }

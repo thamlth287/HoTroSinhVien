@@ -58,4 +58,19 @@ public class QldtController : ControllerBase
     public async Task<ActionResult<RegistrationCoursesResponse>> GetRegistrationCourses(
         [FromQuery] int semesterId, CancellationToken cancellationToken)
         => Ok(await _qldtService.GetRegistrationCoursesAsync(User.GetUserId(), semesterId, cancellationToken));
+
+    /// <summary>
+    /// D5 - Đăng nhập QLĐT, lấy thời khoá biểu HỌC KỲ HIỆN TẠI (trang Thời khoá biểu sinh viên)
+    /// để tra cứu lịch học. Không lấy học kỳ chuẩn bị đăng ký.
+    /// </summary>
+    [HttpPost("timetable/sync")]
+    [ProducesResponseType<TimetableSyncResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<TimetableSyncResponse>> SyncTimetable(
+        [FromBody] QldtLoginRequest request, CancellationToken cancellationToken)
+        => Ok(await _qldtService.SyncTimetableAsync(User.GetUserId(), request, cancellationToken));
 }

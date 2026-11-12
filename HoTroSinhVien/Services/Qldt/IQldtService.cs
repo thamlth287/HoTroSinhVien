@@ -19,4 +19,10 @@ public interface IQldtService
 
     /// <summary>D4.3 - Danh sách môn được đăng ký đã đồng bộ (không gọi QLĐT).</summary>
     Task<RegistrationCoursesResponse> GetRegistrationCoursesAsync(string studentId, int semesterId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// D5 - Đăng nhập QLĐT, đọc trang Thời khoá biểu của HỌC KỲ HIỆN TẠI,
+    /// lưu thành lịch "Đã đăng ký trên QLĐT" của học kỳ đó.
+    /// </summary>
+    Task<TimetableSyncResponse> SyncTimetableAsync(string studentId, QldtLoginRequest request, CancellationToken cancellationToken = default);
 }

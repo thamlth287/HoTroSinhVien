@@ -145,7 +145,7 @@ public class SectionService : ISectionService
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         {
-            // 547: lớp đã nằm trong phương án thời khoá biểu của sinh viên (plan_sections - D4)
+            // 547: lớp đã nằm trong phương án (plan_sections - D4) hoặc thời khoá biểu của sinh viên (student_timetable_sections - D5)
             throw new ConflictException($"Lớp {section.SectionCode} đang được dùng trong thời khoá biểu, không xoá được. Hãy đổi trạng thái sang Huỷ.");
         }
 

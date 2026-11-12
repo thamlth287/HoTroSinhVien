@@ -467,7 +467,6 @@ public partial class QldtService : IQldtService
         IReadOnlyList<QldtStudyRegisterPage.ClassRow> registeredRows,
         List<string> warnings, DateTime now, CancellationToken cancellationToken)
     {
-        var weeks = SemesterRules.WeeksBetween(semester.StartDate, semester.EndDate);
 
         // Gom lớp: bảng lớp từng môn + lớp đã đăng ký (lớp đã đăng ký có thể không còn trong bảng lớp ngoài đợt)
         var all = new Dictionary<string, (QldtStudyRegisterPage.ClassRow Row, Course Course)>(StringComparer.OrdinalIgnoreCase);
@@ -493,6 +492,21 @@ public partial class QldtService : IQldtService
             }
         }
 
+        var (created, updated, kept) = await ApplyClassRowsAsync(semester, all, warnings, now, cancellationToken);
+        return new SectionSyncSummary(all.Count, created, updated, kept, withoutClasses, [], []);
+    }
+
+    /// <summary>
+    /// Ghi các lớp đọc từ QLĐT vào course_sections (dùng chung D4.4 và D5):
+    /// thêm lớp mới (nguồn QLDT), cập nhật lịch lớp nguồn QLDT, KHÔNG ghi đè lịch lớp Admin đã nhập.
+    /// Chưa SaveChanges - người gọi lưu trong giao dịch của mình.
+    /// </summary>
+    private async Task<(int Created, int Updated, int Kept)> ApplyClassRowsAsync(
+        Semester semester,
+        IReadOnlyDictionary<string, (QldtStudyRegisterPage.ClassRow Row, Course Course)> all,
+        List<string> warnings, DateTime now, CancellationToken cancellationToken)
+    {
+        var weeks = SemesterRules.WeeksBetween(semester.StartDate, semester.EndDate);
         var codes = all.Keys.ToList();
         var existing = await _db.CourseSections.Include(s => s.Sessions)
             .Where(s => s.SemesterId == semester.SemesterId && codes.Contains(s.SectionCode))
@@ -557,7 +571,7 @@ public partial class QldtService : IQldtService
             section.Sessions.AddRange(sessions);
         }
 
-        return new SectionSyncSummary(all.Count, created, updated, kept, withoutClasses, [], []);
+        return (created, updated, kept);
     }
 
     private static bool HasOverlap(List<SectionSession> sessions)

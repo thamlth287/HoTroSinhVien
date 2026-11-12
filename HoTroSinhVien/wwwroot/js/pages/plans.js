@@ -2,6 +2,7 @@
 // Mọi dữ liệu gán bằng textContent (không innerHTML). Quyền thật kiểm tra ở API (chỉ STUDENT, chỉ phương án của mình).
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
+import { setupCustomCourseForm } from "../custom-course-form.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
 
 const DAYS = [2, 3, 4, 5, 6, 7, 8];
@@ -741,119 +742,14 @@ function start() {
 
   // ---------------------------------------------------------------- Môn cá nhân (D4b)
 
-  const customForm = document.getElementById("custom-form");
-  const customTitle = document.getElementById("custom-form-title");
-  const customName = document.getElementById("custom-name");
-  const customNote = document.getElementById("custom-note");
-  const customSessions = document.getElementById("custom-sessions");
-  const customWeeksHint = document.getElementById("custom-weeks-hint");
-  const customSubmit = document.getElementById("custom-submit");
-  let editingCustom = null;   // null = thêm mới
-
-  function labelled(text, control) {
-    const wrap = el("div", "field");
-    const label = el("label", null, text);
-    const id = `c${crypto.randomUUID().slice(0, 8)}`;
-    control.id = id;
-    label.htmlFor = id;
-    wrap.append(label, control);
-    return wrap;
-  }
-
-  function numberSelect(from, to, selected, text) {
-    const select = el("select");
-    for (let i = from; i <= to; i++) select.append(option(i, text(i), i === selected));
-    return select;
-  }
-
-  function addCustomSessionRow(x = {}) {
-    const row = el("div", "session-row");
-    const day = el("select");
-    for (const d of DAYS) day.append(option(d, dayName(d), d === (x.dayOfWeek ?? 2)));
-    const periodText = (n) => `${n} · ${hhmm(periods[n - 1].startTime)}`;
-    const from = numberSelect(1, periods.length, x.startPeriod ?? 1, periodText);
-    const to = numberSelect(1, periods.length, x.endPeriod ?? 3, periodText);
-    const room = el("input");
-    room.maxLength = 50;
-    room.placeholder = "VD: Trung tâm ILA";
-    room.value = x.room ?? "";
-    const weekFrom = numberSelect(1, plan.weeks, Math.min(x.startWeek ?? 1, plan.weeks), (w) => `Tuần ${w}`);
-    const weekTo = numberSelect(1, plan.weeks, Math.min(x.endWeek ?? plan.weeks, plan.weeks), (w) => `Tuần ${w}`);
-    const dates = el("p", "session-dates");
-    const remove = el("button", "button button-link danger", "Xoá buổi");
-    remove.type = "button";
-    remove.addEventListener("click", () => {
-      row.remove();
-      renumberCustom();
-    });
-
-    const update = () => {
-      const d = Number(day.value);
-      const start = periods[Number(from.value) - 1];
-      const end = periods[Number(to.value) - 1];
-      dates.textContent = `${dayName(d)} ${hhmm(start.startTime)}–${hhmm(end.endTime)}, `
-        + `từ ${ddmm(dateOf(plan.semesterStartDate, Number(weekFrom.value), d))} đến ${ddmm(dateOf(plan.semesterStartDate, Number(weekTo.value), d))}`;
-    };
-    for (const c of [day, from, to, weekFrom, weekTo]) c.addEventListener("change", update);
-
-    row.append(labelled("Thứ", day), labelled("Từ tiết", from), labelled("Đến tiết", to), labelled("Địa điểm", room),
-      labelled("Từ tuần", weekFrom), labelled("Đến tuần", weekTo), remove, dates);
-    row.controls = { day, from, to, room, weekFrom, weekTo };
-    customSessions.append(row);
-    update();
-    renumberCustom();
-  }
-
-  function renumberCustom() {
-    [...customSessions.children].forEach((row, i) => row.setAttribute("aria-label", `Buổi ${i + 1}`));
-  }
-
-  function readCustomSessions() {
-    return [...customSessions.children].map((row) => {
-      const c = row.controls;
-      return {
-        dayOfWeek: Number(c.day.value),
-        startPeriod: Number(c.from.value),
-        endPeriod: Number(c.to.value),
-        room: c.room.value.trim() || null,
-        startWeek: Number(c.weekFrom.value),
-        endWeek: Number(c.weekTo.value),
-      };
-    });
-  }
-
-  function openCustom(course = null) {
-    editingCustom = course;
-    closeEdit();
-    clearErrors(customForm);
-    customForm.hidden = false;
-    customTitle.textContent = course ? `Sửa môn cá nhân "${course.name}"` : "Thêm môn cá nhân";
-    customSubmit.textContent = course ? "Lưu" : "Thêm vào phương án";
-    customName.value = course?.name ?? "";
-    customNote.value = course?.note ?? "";
-    customWeeksHint.textContent = `${plan.semesterDisplayName}: ${plan.weeks} tuần. Tuần 1 bắt đầu ${ddmm(plan.semesterStartDate)}/${plan.semesterStartDate.slice(0, 4)}.`;
-    customSessions.replaceChildren();
-    (course?.sessions ?? [{}]).forEach((x) => addCustomSessionRow(x));
-    customName.focus();
-  }
-
-  function closeCustom() {
-    editingCustom = null;
-    customForm.hidden = true;
-  }
-
-  document.getElementById("add-custom").addEventListener("click", () => openCustom());
-  document.getElementById("custom-cancel").addEventListener("click", closeCustom);
-  document.getElementById("custom-add-session").addEventListener("click", () => addCustomSessionRow());
-
-  customForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearErrors(customForm);
-    hideAlert(alertBox);
-    const body = { name: customName.value.trim(), note: customNote.value.trim() || null, sessions: readCustomSessions() };
-    const editing = editingCustom;
-    setBusy(customSubmit, true, "Đang lưu…");
-    try {
+  // Form dùng chung với trang Lịch học (js/custom-course-form.js)
+  const customForm = setupCustomCourseForm({
+    prefix: "custom",
+    alertBox,
+    addText: "Thêm vào phương án",
+    noun: "môn cá nhân",
+    onSave: async (body, editing) => {
+      hideAlert(alertBox);
       const data = editing
         ? await api(`/api/plans/${plan.id}/custom-courses/${editing.id}`, { method: "PUT", body })
         : await api(`/api/plans/${plan.id}/custom-courses`, { method: "POST", body });
@@ -864,12 +760,22 @@ function start() {
       showAlert(alertBox, data.conflicts.length > before ? "info" : "success",
         data.conflicts.length > before ? `${message} Môn này trùng lịch với mục khác - xem khung đỏ.` : message);
       loadPlans(plan.id);
-    } catch (error) {
-      handleFormError(customForm, alertBox, error);
-    } finally {
-      setBusy(customSubmit, false);
-    }
+    },
   });
+
+  function openCustom(course = null) {
+    closeEdit();
+    customForm.open({
+      weeks: plan.weeks, semesterStartDate: plan.semesterStartDate,
+      semesterDisplayName: plan.semesterDisplayName, periods,
+    }, course);
+  }
+
+  function closeCustom() {
+    customForm.close();
+  }
+
+  document.getElementById("add-custom").addEventListener("click", () => openCustom());
 
   async function removeCustom(c) {
     if (busy) return;
@@ -878,7 +784,7 @@ function start() {
     hideAlert(alertBox);
     try {
       const data = await api(`/api/plans/${plan.id}/custom-courses/${c.id}`, { method: "DELETE" });
-      if (editingCustom?.id === c.id) closeCustom();
+      if (customForm.editing?.id === c.id) closeCustom();
       showPlan(data);
       showAlert(alertBox, "success", `Đã xoá môn cá nhân "${c.name}".`);
       loadPlans(plan.id);

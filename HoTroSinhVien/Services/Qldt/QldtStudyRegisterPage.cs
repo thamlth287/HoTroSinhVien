@@ -84,6 +84,7 @@ public static partial class QldtStudyRegisterPage
     /// <summary>Một dòng lớp trong bảng lớp của QLĐT (bảng lớp có thể đăng ký hoặc bảng lớp đã đăng ký).</summary>
     /// <param name="TimeText">Cột Thời gian, mỗi dòng một ý: "Từ 10/08/2026 đến 30/08/2026: (1)", "Thứ 5 tiết 7,8,9 (LT)"...</param>
     /// <param name="QldtCourseValue">Mã nội bộ của môn (ô ẩn hidRgsCourseId), chỉ có ở bảng lớp đã đăng ký.</param>
+    /// <param name="Credits">Cột "Số TC" (trang Thời khoá biểu - D5), nếu có.</param>
     public record ClassRow(
         string SectionCode,
         string CourseCode,
@@ -91,7 +92,8 @@ public static partial class QldtStudyRegisterPage
         string? Location,
         string? Lecturer,
         short? Capacity,
-        string? QldtCourseValue);
+        string? QldtCourseValue,
+        byte? Credits = null);
 
     /// <summary>
     /// Đọc bảng lớp (gridRegistration / gridRegistered) THEO TIÊU ĐỀ CỘT, không phụ thuộc id từng ô,
@@ -113,8 +115,9 @@ public static partial class QldtStudyRegisterPage
             return rows;
         }
 
-        // Tiêu đề cột
-        var headers = trs[0].SelectNodes("./td|./th")?.Select(c => (Text(c) ?? "").ToLowerInvariant()).ToList() ?? [];
+        // Tiêu đề cột. QLĐT viết lẫn "Đ" tiếng Việt (U+0110) và "Ð" Latin (U+00D0, VD "Ðịa điểm") -> quy về một chữ trước khi so
+        var headers = trs[0].SelectNodes("./td|./th")?
+            .Select(c => (Text(c) ?? "").Replace('Ð', 'Đ').Replace('ð', 'đ').ToLowerInvariant()).ToList() ?? [];
         int Col(Func<string, bool> match) => headers.FindIndex(h => match(h));
         var sectionCol = Col(h => h.Contains("lớp học phần"));
         var courseCol = Col(h => h == "học phần" || h == "mã học phần");
@@ -122,6 +125,7 @@ public static partial class QldtStudyRegisterPage
         var placeCol = Col(h => h.Contains("địa điểm"));
         var lecturerCol = Col(h => h.Contains("giảng viên"));
         var capacityCol = Col(h => h.Contains("sĩ số"));
+        var creditsCol = Col(h => h == "số tc" || h == "tín chỉ" || h == "số tín chỉ");
         if (sectionCol < 0 || courseCol < 0 || timeCol < 0)
         {
             return rows;
@@ -150,7 +154,9 @@ public static partial class QldtStudyRegisterPage
             short? capacity = short.TryParse(Cell(capacityCol), out var cap) ? cap : null;
             var hidden = tr.SelectSingleNode(".//input[@id='hidRgsCourseId']")?.GetAttributeValue("value", null);
 
-            rows.Add(new ClassRow(section, code.ToUpperInvariant(), time, Cell(placeCol), lecturer, capacity, hidden));
+            byte? credits = byte.TryParse(Cell(creditsCol), out var tc) && tc is > 0 and <= 20 ? tc : null;
+
+            rows.Add(new ClassRow(section, code.ToUpperInvariant(), time, Cell(placeCol), lecturer, capacity, hidden, credits));
         }
         return rows;
     }

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Thông báo - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <div>
+      <h1>Thông báo</h1>
+      <p class="lead">Nhắc lịch học và thông báo của hệ thống.</p>
+    </div>
+
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="remind-title" id="remind-panel" hidden>
+      <h2 class="sched-sync-title" id="remind-title">Cài đặt nhắc lịch</h2>
+      <p class="hint">Nhắc trước giờ các buổi trong <a href="/schedule/index.html">Lịch học</a> (lớp trên trường và lịch cá nhân).</p>
+      <form class="form form-grid" id="remind-form" novalidate>
+        <label class="check field-wide">
+          <input id="remind-enabled" name="isEnabled" type="checkbox">
+          <span>Bật nhắc lịch</span>
+        </label>
+        <div class="field">
+          <label for="remind-minutes">Nhắc trước</label>
+          <select id="remind-minutes" name="minutesBefore" aria-describedby="remind-minutes-error">
+            <option value="5">5 phút</option>
+            <option value="10">10 phút</option>
+            <option value="15">15 phút</option>
+            <option value="30">30 phút</option>
+            <option value="45">45 phút</option>
+            <option value="60">1 giờ</option>
+            <option value="120">2 giờ</option>
+            <option value="180">3 giờ</option>
+            <option value="720">12 giờ</option>
+            <option value="1440">1 ngày</option>
+          </select>
+          <p class="field-error" id="remind-minutes-error"></p>
+        </div>
+        <fieldset class="field remind-channels">
+          <legend>Nhận nhắc qua</legend>
+          <label class="check"><input type="radio" name="channel" value="WEB"><span>Chỉ trên web</span></label>
+          <label class="check"><input type="radio" name="channel" value="EMAIL"><span>Email</span></label>
+          <label class="check"><input type="radio" name="channel" value="BOTH"><span>Cả hai</span></label>
+          <p class="hint" id="remind-email"></p>
+          <p class="field-error" id="remind-channel-error"></p>
+        </fieldset>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="remind-save">Lưu</button>
+          <button class="button button-secondary" type="button" id="remind-test">Gửi thử</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="inbox-title">
+      <div class="notif-toolbar">
+        <h2 class="sched-sync-title" id="inbox-title">Hộp thông báo</h2>
+        <label class="check"><input type="checkbox" id="unread-only"><span>Chỉ chưa đọc</span></label>
+        <button class="button button-secondary button-small" type="button" id="read-all">Đánh dấu đã đọc tất cả</button>
+      </div>
+      <ul class="notif-list" id="notif-list" aria-live="polite"></ul>
+      <p class="sched-none" id="notif-empty" hidden>Chưa có thông báo nào.</p>
+      <button class="button button-secondary" type="button" id="load-more" hidden>Xem thêm</button>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/notifications.js"></script>
+</body>
+</html>

@@ -72,3 +72,24 @@ public record SectionSyncSummary(
     int RegisteredSections = 0,
     int DeletedPlans = 0,
     int MovedCustomCourses = 0);
+
+/// <summary>Kết quả lấy thời khoá biểu học kỳ hiện tại từ QLĐT (D5).</summary>
+/// <param name="ClassesRead">Số lớp đọc được trong thời khoá biểu.</param>
+/// <param name="Created">Lớp mới thêm vào hệ thống (nguồn QLDT).</param>
+/// <param name="Updated">Lớp nguồn QLDT được cập nhật lịch.</param>
+/// <param name="Kept">Lớp Admin đã nhập: giữ nguyên lịch.</param>
+/// <param name="TimetableId">Thời khoá biểu của SV trong học kỳ (bảng student_timetables, riêng của Lịch học).</param>
+/// <param name="Sections">Số lớp trong thời khoá biểu.</param>
+public record TimetableSyncResponse(
+    int SemesterId,
+    string SemesterName,
+    string SemesterDisplayName,
+    int ClassesRead,
+    int Created,
+    int Updated,
+    int Kept,
+    int TimetableId,
+    int Sections,
+    IReadOnlyList<string> CoursesCreated,
+    IReadOnlyList<string> Warnings,
+    string Message);
