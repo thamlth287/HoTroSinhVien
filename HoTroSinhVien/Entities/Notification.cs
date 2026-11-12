@@ -7,7 +7,7 @@ public class Notification
 
     public string UserId { get; set; } = string.Empty;
 
-    /// <summary>SCHEDULE_REMINDER | SYSTEM.</summary>
+    /// <summary>SCHEDULE_REMINDER | SYSTEM | ANNOUNCEMENT | FEEDBACK.</summary>
     public string NotificationType { get; set; } = string.Empty;
 
     public string Title { get; set; } = string.Empty;
@@ -44,5 +44,10 @@ public class Notification
 
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>Thông báo chung gốc (chỉ với ANNOUNCEMENT).</summary>
+    public int? AnnouncementId { get; set; }
+
     public User User { get; set; } = null!;
+
+    public Announcement? Announcement { get; set; }
 }

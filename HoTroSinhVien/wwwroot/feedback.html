@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Góp ý - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <div>
+      <h1>Góp ý</h1>
+      <p class="lead">Báo lỗi hoặc đề xuất cho hệ thống. Khi quản trị viên trả lời, bạn nhận được thông báo.</p>
+    </div>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Gửi góp ý</h2>
+      <form class="form form-grid" id="feedback-form" novalidate>
+        <div class="field">
+          <label for="category">Loại</label>
+          <select id="category" name="category" aria-describedby="category-error">
+            <option value="BUG">Báo lỗi</option>
+            <option value="SUGGESTION" selected>Góp ý chức năng</option>
+            <option value="OTHER">Khác</option>
+          </select>
+          <p class="field-error" id="category-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="title">Tiêu đề</label>
+          <input id="title" name="title" required maxlength="150" aria-describedby="title-error">
+          <p class="field-error" id="title-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="content">Nội dung</label>
+          <textarea id="content" name="content" rows="5" required maxlength="2000" aria-describedby="content-hint content-count content-error"></textarea>
+          <p class="hint" id="content-hint">Báo lỗi thì ghi rõ trang nào, bạn đã làm gì và thấy gì. Không ghi mật khẩu vào đây.</p>
+          <p class="char-count" id="content-count">0/2000</p>
+          <p class="field-error" id="content-error"></p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="submit">Gửi góp ý</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Góp ý của bạn</h2>
+      <p class="lead" id="empty" hidden>Bạn chưa gửi góp ý nào.</p>
+      <ul class="announce-list" id="feedback-list"></ul>
+      <div class="actions">
+        <button class="button button-secondary" type="button" id="load-more" hidden>Xem thêm</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/feedback.js"></script>
+</body>
+</html>

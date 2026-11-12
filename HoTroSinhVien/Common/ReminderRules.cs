@@ -28,6 +28,8 @@ public static class ReminderRules
     {
         public const string ScheduleReminder = "SCHEDULE_REMINDER";
         public const string System = "SYSTEM";
+        public const string Announcement = "ANNOUNCEMENT";   // thông báo chung của quản trị viên
+        public const string Feedback = "FEEDBACK";           // góp ý của sinh viên được xử lý, trả lời
     }
 
     public static class DeliveryStatuses

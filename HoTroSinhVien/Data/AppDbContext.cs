@@ -35,6 +35,8 @@ public class AppDbContext : DbContext
     public DbSet<PersonalEventSession> PersonalEventSessions => Set<PersonalEventSession>();
     public DbSet<ReminderSetting> ReminderSettings => Set<ReminderSetting>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+    public DbSet<Feedback> Feedbacks => Set<Feedback>();
     // Nhật ký & thống kê
     public DbSet<LoginHistory> LoginHistories => Set<LoginHistory>();
     public DbSet<ApiRequestLog> ApiRequestLogs => Set<ApiRequestLog>();

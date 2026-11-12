@@ -1,3 +1,4 @@
+using HoTroSinhVien.Services.Feedbacks;
 using HoTroSinhVien.Services.Qldt;
 using HoTroSinhVien.Services.Planning;
 using HoTroSinhVien.Services.Schedule;
@@ -148,6 +149,8 @@ builder.Services.AddOptions<ReminderOptions>()
     .ValidateOnStart();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IReminderService, ReminderService>();
+builder.Services.AddScoped<IAnnouncementService, AnnouncementService>();
+builder.Services.AddScoped<IFeedbackService, FeedbackService>();
 builder.Services.AddHostedService<ReminderScheduler>();
 
 // Kết nối QLĐT (mật khẩu QLĐT không lưu; mục "Qldt" trong appsettings là tuỳ chọn)

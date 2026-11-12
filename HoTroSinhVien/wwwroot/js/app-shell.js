@@ -49,7 +49,9 @@ function buildSideMenu(user) {
   if (first("ADMIN")) first("ADMIN").before(group("Quản trị"));
 
   nav.append(group("Tài khoản"));
-  for (const [href, text] of [["/notifications.html", "Thông báo"], ["/profile.html", "Thông tin cá nhân"], ["/change-password.html", "Đổi mật khẩu"]]) {
+  const accountLinks = [["/notifications.html", "Thông báo"], ["/profile.html", "Thông tin cá nhân"], ["/change-password.html", "Đổi mật khẩu"]];
+  if (user?.role === "STUDENT") accountLinks.push(["/feedback.html", "Góp ý"]);
+  for (const [href, text] of accountLinks) {
     const a = document.createElement("a");
     a.href = href;
     a.textContent = text;

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Thông báo chung - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <div>
+      <h1>Thông báo chung</h1>
+      <p class="lead">Gửi tới hộp thông báo của sinh viên. Sinh viên thấy ở trang Thông báo và số chưa đọc trên đầu trang.</p>
+    </div>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Gửi thông báo mới</h2>
+      <form class="form form-grid" id="announce-form" novalidate>
+        <div class="field">
+          <label for="audience">Gửi tới</label>
+          <select id="audience" name="audience" aria-describedby="audience-error">
+            <option value="ALL">Tất cả sinh viên</option>
+            <option value="MAJOR">Theo ngành</option>
+            <option value="COHORT">Theo khóa</option>
+          </select>
+          <p class="field-error" id="audience-error"></p>
+        </div>
+        <div class="field" id="target-field" hidden>
+          <label for="targetValue" id="target-label">Ngành</label>
+          <select id="targetValue" name="targetValue" aria-describedby="targetValue-error"></select>
+          <p class="field-error" id="targetValue-error"></p>
+        </div>
+        <p class="hint field-wide" id="recipients" aria-live="polite"></p>
+        <div class="field field-wide">
+          <label for="title">Tiêu đề</label>
+          <input id="title" name="title" required maxlength="200" aria-describedby="title-error">
+          <p class="field-error" id="title-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="content">Nội dung</label>
+          <textarea id="content" name="content" rows="6" required maxlength="1000" aria-describedby="content-count content-error"></textarea>
+          <p class="char-count" id="content-count">0/1000</p>
+          <p class="field-error" id="content-error"></p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="submit">Gửi thông báo</button>
+          <button class="button button-secondary" type="button" id="cancel-edit" hidden>Huỷ sửa</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Đã gửi</h2>
+      <p class="lead" id="empty" hidden>Chưa gửi thông báo nào.</p>
+      <ul class="announce-list" id="announce-list"></ul>
+      <div class="actions">
+        <button class="button button-secondary" type="button" id="load-more" hidden>Xem thêm</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-announcements.js"></script>
+</body>
+</html>

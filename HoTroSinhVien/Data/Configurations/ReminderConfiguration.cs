@@ -39,7 +39,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
     {
         builder.ToTable("notifications", table =>
         {
-            table.HasCheckConstraint("chk_notifications_type", "notification_type IN ('SCHEDULE_REMINDER','SYSTEM')");
+            table.HasCheckConstraint("chk_notifications_type", "notification_type IN ('SCHEDULE_REMINDER','SYSTEM','ANNOUNCEMENT','FEEDBACK')");
             table.HasCheckConstraint("chk_notifications_channel", "channel IN ('WEB','EMAIL','BOTH')");
             table.HasCheckConstraint("chk_notifications_delivery", "delivery_status IN ('NOT_REQUIRED','PENDING','SENT','FAILED')");
             table.HasCheckConstraint("chk_notifications_retry", $"retry_count <= {ReminderRules.MaxRetries}");
@@ -50,6 +50,10 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
             table.HasCheckConstraint("chk_notifications_reminder",
                 "(notification_type = 'SCHEDULE_REMINDER' AND item_kind IN ('SECTION','PERSONAL') AND item_id IS NOT NULL AND starts_at IS NOT NULL)"
                 + " OR (notification_type <> 'SCHEDULE_REMINDER' AND item_kind IS NULL AND item_id IS NULL)");
+            // Thông báo chung luôn trỏ về announcements, loại khác thì không
+            table.HasCheckConstraint("chk_notifications_announcement",
+                "(notification_type = 'ANNOUNCEMENT' AND announcement_id IS NOT NULL)"
+                + " OR (notification_type <> 'ANNOUNCEMENT' AND announcement_id IS NULL)");
         });
 
         builder.HasKey(n => n.NotificationId);
@@ -70,6 +74,16 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
         builder.HasOne(n => n.User).WithMany()
             .HasForeignKey(n => n.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Xoá thông báo chung thì xoá luôn khỏi hộp thông báo của sinh viên
+        builder.HasOne(n => n.Announcement).WithMany(a => a.Notifications)
+            .HasForeignKey(n => n.AnnouncementId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Mỗi sinh viên nhận một thông báo chung đúng một lần
+        builder.HasIndex(n => new { n.AnnouncementId, n.UserId }, "ux_notifications_announcement_user")
+            .IsUnique()
+            .HasFilter("announcement_id IS NOT NULL");
 
         // Chống nhắc trùng: mỗi SV - mỗi mục - mỗi giờ bắt đầu chỉ một thông báo
         builder.HasIndex(n => new { n.UserId, n.ItemKind, n.ItemId, n.StartsAt }, "ux_notifications_reminder_once")

@@ -4,6 +4,7 @@ import { initAppShell, setNotificationBadge } from "../app-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
 
 const PAGE_SIZE = 20;
+const TYPE_TEXT = { ANNOUNCEMENT: "Thông báo chung", FEEDBACK: "Trả lời góp ý" };
 const STATUS_TEXT = {
   PENDING: ["Đang chờ gửi email", "badge-pending"],
   SENT: ["Đã gửi email", "badge-active"],
@@ -60,6 +61,13 @@ function start() {
     const meta = document.createElement("p");
     meta.className = "notif-meta";
     meta.textContent = formatDateTime(n.createdAt);
+    const kind = TYPE_TEXT[n.type];
+    if (kind) {
+      const badge = document.createElement("span");
+      badge.className = "badge badge-today";
+      badge.textContent = kind;
+      meta.append(" ", badge);
+    }
     const status = STATUS_TEXT[n.deliveryStatus];
     if (status) {
       const badge = document.createElement("span");

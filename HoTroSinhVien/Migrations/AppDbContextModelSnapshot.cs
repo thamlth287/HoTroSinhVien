@@ -23,6 +23,80 @@ namespace HoTroSinhVien.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.Announcement", b =>
+                {
+                    b.Property<int>("AnnouncementId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("announcement_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AnnouncementId"));
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)")
+                        .HasColumnName("audience");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("RecipientCount")
+                        .HasColumnType("int")
+                        .HasColumnName("recipient_count");
+
+                    b.Property<string>("TargetValue")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("target_value");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("AnnouncementId")
+                        .HasName("pk_announcements");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_announcements_created_at");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_announcements_created_by");
+
+                    b.ToTable("announcements", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_announcements_audience", "audience IN ('ALL','MAJOR','COHORT')");
+
+                            t.HasCheckConstraint("chk_announcements_recipients", "recipient_count >= 0");
+
+                            t.HasCheckConstraint("chk_announcements_target", "(audience = 'ALL' AND target_value IS NULL) OR (audience <> 'ALL' AND target_value IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.ApiRequestLog", b =>
                 {
                     b.Property<long>("ApiRequestLogId")
@@ -439,6 +513,91 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.Feedback", b =>
+                {
+                    b.Property<int>("FeedbackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("feedback_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FeedbackId"));
+
+                    b.Property<string>("AdminReply")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("admin_reply");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("handled_at");
+
+                    b.Property<string>("HandledBy")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("handled_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(11)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("title");
+
+                    b.HasKey("FeedbackId")
+                        .HasName("pk_feedbacks");
+
+                    b.HasIndex("HandledBy")
+                        .HasDatabaseName("ix_feedbacks_handled_by");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_feedbacks_status_created_at");
+
+                    b.HasIndex("StudentId", "CreatedAt")
+                        .HasDatabaseName("ix_feedbacks_student_id_created_at");
+
+                    b.ToTable("feedbacks", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_feedbacks_category", "category IN ('BUG','SUGGESTION','OTHER')");
+
+                            t.HasCheckConstraint("chk_feedbacks_reply", "status NOT IN ('RESOLVED','REJECTED') OR (admin_reply IS NOT NULL AND handled_by IS NOT NULL)");
+
+                            t.HasCheckConstraint("chk_feedbacks_status", "status IN ('NEW','IN_PROGRESS','RESOLVED','REJECTED')");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.GradeConversion", b =>
                 {
                     b.Property<string>("LetterGrade")
@@ -625,6 +784,10 @@ namespace HoTroSinhVien.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("NotificationId"));
 
+                    b.Property<int?>("AnnouncementId")
+                        .HasColumnType("int")
+                        .HasColumnName("announcement_id");
+
                     b.Property<string>("Channel")
                         .IsRequired()
                         .HasMaxLength(5)
@@ -720,6 +883,11 @@ namespace HoTroSinhVien.Migrations
                     b.HasIndex(new[] { "UserId", "IsRead", "CreatedAt" }, "ix_notifications_inbox")
                         .HasDatabaseName("ix_notifications_inbox");
 
+                    b.HasIndex(new[] { "AnnouncementId", "UserId" }, "ux_notifications_announcement_user")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notifications_announcement_user")
+                        .HasFilter("announcement_id IS NOT NULL");
+
                     b.HasIndex(new[] { "UserId", "ItemKind", "ItemId", "StartsAt" }, "ux_notifications_reminder_once")
                         .IsUnique()
                         .HasDatabaseName("ux_notifications_reminder_once")
@@ -727,6 +895,8 @@ namespace HoTroSinhVien.Migrations
 
                     b.ToTable("notifications", null, t =>
                         {
+                            t.HasCheckConstraint("chk_notifications_announcement", "(notification_type = 'ANNOUNCEMENT' AND announcement_id IS NOT NULL) OR (notification_type <> 'ANNOUNCEMENT' AND announcement_id IS NULL)");
+
                             t.HasCheckConstraint("chk_notifications_channel", "channel IN ('WEB','EMAIL','BOTH')");
 
                             t.HasCheckConstraint("chk_notifications_delivery", "delivery_status IN ('NOT_REQUIRED','PENDING','SENT','FAILED')");
@@ -739,7 +909,7 @@ namespace HoTroSinhVien.Migrations
 
                             t.HasCheckConstraint("chk_notifications_sent", "delivery_status <> 'SENT' OR sent_at IS NOT NULL");
 
-                            t.HasCheckConstraint("chk_notifications_type", "notification_type IN ('SCHEDULE_REMINDER','SYSTEM')");
+                            t.HasCheckConstraint("chk_notifications_type", "notification_type IN ('SCHEDULE_REMINDER','SYSTEM','ANNOUNCEMENT','FEEDBACK')");
 
                             t.HasCheckConstraint("chk_notifications_web_only", "channel <> 'WEB' OR delivery_status = 'NOT_REQUIRED'");
                         });
@@ -1760,7 +1930,6 @@ namespace HoTroSinhVien.Migrations
             modelBuilder.Entity("HoTroSinhVien.Entities.VisitorPresence", b =>
                 {
                     b.Property<Guid>("VisitorId")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("visitor_id");
 
@@ -1800,6 +1969,18 @@ namespace HoTroSinhVien.Migrations
                         {
                             t.HasCheckConstraint("chk_visitor_presences_seen", "last_seen_at >= first_seen_at");
                         });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.Announcement", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_announcements_created_by");
+
+                    b.Navigation("Creator");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.ApiRequestLog", b =>
@@ -1844,6 +2025,26 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Semester");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.Feedback", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", "Handler")
+                        .WithMany()
+                        .HasForeignKey("HandledBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_feedbacks_handled_by");
+
+                    b.HasOne("HoTroSinhVien.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_feedbacks_student_id");
+
+                    b.Navigation("Handler");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.LoginHistory", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.User", null)
@@ -1855,12 +2056,20 @@ namespace HoTroSinhVien.Migrations
 
             modelBuilder.Entity("HoTroSinhVien.Entities.Notification", b =>
                 {
+                    b.HasOne("HoTroSinhVien.Entities.Announcement", "Announcement")
+                        .WithMany("Notifications")
+                        .HasForeignKey("AnnouncementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_notifications_announcement_id");
+
                     b.HasOne("HoTroSinhVien.Entities.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_notifications_user_id");
+
+                    b.Navigation("Announcement");
 
                     b.Navigation("User");
                 });
@@ -2161,6 +2370,11 @@ namespace HoTroSinhVien.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_visitor_presences_user_id");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.Announcement", b =>
+                {
+                    b.Navigation("Notifications");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.CourseSection", b =>
