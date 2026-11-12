@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Thống kê - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Thống kê</h1>
+    <div class="alert" id="alert"></div>
+
+    <form class="toolbar stats-range" id="range-form" aria-label="Khoảng thời gian">
+      <div class="range-quick" role="group" aria-label="Chọn nhanh">
+        <button class="button button-secondary button-small" type="button" data-days="7" aria-pressed="true">7 ngày</button>
+        <button class="button button-secondary button-small" type="button" data-days="30" aria-pressed="false">30 ngày</button>
+        <button class="button button-secondary button-small" type="button" data-days="90" aria-pressed="false">90 ngày</button>
+      </div>
+      <div class="field">
+        <label for="from">Từ ngày</label>
+        <input id="from" name="from" type="date">
+      </div>
+      <div class="field">
+        <label for="to">Đến ngày</label>
+        <input id="to" name="to" type="date">
+      </div>
+      <button class="button button-primary button-small" type="submit">Xem</button>
+    </form>
+
+    <section class="stat-cards" aria-label="Tổng quan" id="kpis">
+      <div class="stat-card"><p class="stat-label">Đăng nhập thành công</p><p class="stat-value" id="k-login-ok">–</p><p class="stat-sub" id="k-login-users"></p></div>
+      <div class="stat-card"><p class="stat-label">Đăng nhập thất bại</p><p class="stat-value" id="k-login-fail">–</p></div>
+      <div class="stat-card"><p class="stat-label">Sinh viên đăng ký mới</p><p class="stat-value" id="k-new">–</p></div>
+      <div class="stat-card"><p class="stat-label">Lượt gọi API</p><p class="stat-value" id="k-req">–</p><p class="stat-sub" id="k-req-sub"></p></div>
+      <div class="stat-card"><p class="stat-label">Lỗi hệ thống (5xx)</p><p class="stat-value" id="k-err">–</p><p class="stat-sub" id="k-err-sub"></p></div>
+      <div class="stat-card"><p class="stat-label">Thời gian phản hồi TB</p><p class="stat-value" id="k-ms">–</p><p class="stat-sub" id="k-ms-sub"></p></div>
+    </section>
+
+    <section class="panel" aria-labelledby="login-title">
+      <h2 id="login-title">Đăng nhập theo ngày</h2>
+      <ul class="chart-legend" aria-label="Chú thích">
+        <li><span class="chart-swatch" style="background:#2a78d6"></span>Thành công</li>
+        <li><span class="chart-swatch" style="background:#eb6834"></span>Thất bại</li>
+      </ul>
+      <div id="login-chart"></div>
+      <details class="chart-table">
+        <summary>Xem dạng bảng</summary>
+        <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Ngày</th><th scope="col" class="num">Thành công</th><th scope="col" class="num">Thất bại</th><th scope="col" class="num">Tài khoản</th></tr></thead><tbody id="login-table"></tbody></table></div>
+      </details>
+      <h3 class="stats-sub-title">Lý do đăng nhập thất bại</h3>
+      <ul class="reason-list" id="reasons"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="hour-title">
+      <h2 id="hour-title">Lượt gọi API theo giờ trong ngày</h2>
+      <p class="hint">Cộng dồn mọi ngày trong khoảng đã chọn (giờ Việt Nam). Cột cao nhất là giờ cao điểm.</p>
+      <p class="stats-peak" id="peak"></p>
+      <div id="hour-chart"></div>
+      <details class="chart-table">
+        <summary>Xem dạng bảng</summary>
+        <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Giờ</th><th scope="col" class="num">Lượt gọi</th></tr></thead><tbody id="hour-table"></tbody></table></div>
+      </details>
+    </section>
+
+    <section class="panel" aria-labelledby="ep-title">
+      <div class="plan-items-head">
+        <h2 id="ep-title">Chức năng</h2>
+        <div class="field">
+          <label for="ep-sort" class="visually-hidden">Sắp xếp</label>
+          <select id="ep-sort">
+            <option value="calls">Dùng nhiều nhất</option>
+            <option value="slowest">Chậm nhất</option>
+            <option value="errors">Nhiều lỗi hệ thống nhất</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table ep-table">
+          <thead><tr>
+            <th scope="col">Chức năng</th>
+            <th scope="col" class="num">Lượt gọi</th>
+            <th scope="col" class="num">Người dùng</th>
+            <th scope="col" class="num">TB (ms)</th>
+            <th scope="col" class="num">Lâu nhất (ms)</th>
+            <th scope="col" class="num">Lỗi 4xx</th>
+            <th scope="col" class="num">Lỗi 5xx</th>
+          </tr></thead>
+          <tbody id="ep-rows"></tbody>
+        </table>
+      </div>
+      <p class="sched-none" id="ep-empty" hidden>Chưa có lượt gọi nào trong khoảng này.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="log-title">
+      <h2 id="log-title">Nhật ký đăng nhập</h2>
+      <form class="toolbar" id="log-filter" role="search">
+        <div class="field toolbar-grow">
+          <label for="log-user">Tên đăng nhập</label>
+          <input id="log-user" type="search" maxlength="50" placeholder="VD: ct0802">
+        </div>
+        <div class="field">
+          <label for="log-result">Kết quả</label>
+          <select id="log-result">
+            <option value="">Tất cả</option>
+            <option value="true">Thành công</option>
+            <option value="false">Thất bại</option>
+          </select>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table class="table log-table">
+          <thead><tr>
+            <th scope="col">Thời điểm</th>
+            <th scope="col">Tên đăng nhập</th>
+            <th scope="col">Kết quả</th>
+            <th scope="col">Địa chỉ IP</th>
+            <th scope="col">Trình duyệt</th>
+          </tr></thead>
+          <tbody id="log-rows"></tbody>
+        </table>
+      </div>
+      <p class="sched-none" id="log-empty" hidden>Không có lần đăng nhập nào khớp bộ lọc.</p>
+      <nav class="pager" id="log-pager" aria-label="Phân trang nhật ký" hidden>
+        <button class="button button-secondary" type="button" id="log-prev">Trang trước</button>
+        <span id="log-page"></span>
+        <button class="button button-secondary" type="button" id="log-next">Trang sau</button>
+      </nav>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-stats.js"></script>
+</body>
+</html>

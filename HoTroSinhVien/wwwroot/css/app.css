@@ -1620,3 +1620,130 @@ details summary {
   box-shadow: none;
 }
 .notif-item > .button-link { white-space: nowrap; flex-shrink: 0; }
+
+/* =========================== D7 - Quản lý người dùng =========================== */
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.stat-cards[hidden] { display: none; }
+
+.stat-card {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.stat-card p { margin: 0; }
+
+.stat-label {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.stat-sub {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.user-table .badge-role { vertical-align: middle; }
+
+/* Điện thoại: mỗi tài khoản thành một thẻ, không cuộn ngang */
+@media (max-width: 720px) {
+  .user-table thead { display: none; }
+  .user-table,
+  .user-table tbody,
+  .user-table tr,
+  .user-table td { display: block; width: 100%; }
+  .user-table tr {
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .user-table td { border: 0; padding: var(--space-1) 0; }
+}
+.user-table td:last-child { white-space: nowrap; }
+.user-table td { white-space: normal; overflow-wrap: anywhere; }
+.user-table td:nth-child(2) { min-width: 9rem; max-width: 16rem; }
+
+/* =========================== D7.2 - Thống kê =========================== */
+.stats-range { align-items: end; }
+.range-quick { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.range-quick button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid line { stroke: #e6e9ef; stroke-width: 1; }
+.chart-axis { fill: var(--ink-soft); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart-cross { stroke: #9aa3b2; stroke-width: 1; }
+.chart-tip {
+  position: absolute;
+  z-index: 2;
+  min-width: 8rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(15 23 42 / 0.12);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  pointer-events: none;
+}
+.chart-tip[hidden] { display: none; }
+.chart-tip strong { display: block; margin-bottom: 2px; }
+.chart-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+.chart-legend {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+.chart-table { margin-top: var(--space-3); }
+.chart-table summary { cursor: pointer; color: var(--ink-soft); font-size: var(--text-sm); }
+.chart-table .table-wrap { max-height: 20rem; overflow-y: auto; }
+
+.stats-sub-title { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-md); }
+.stats-peak { margin: 0 0 var(--space-2); font-weight: 600; }
+
+.reason-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.reason-list li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 1fr 3rem;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+.reason-track { height: 10px; border-radius: 5px; background: var(--paper); overflow: hidden; }
+.reason-bar { display: block; height: 100%; border-radius: 5px; background: #eb6834; }
+.reason-value { text-align: right; font-variant-numeric: tabular-nums; }
+
+.log-table td.ua { max-width: 18rem; color: var(--ink-soft); }
+.table td.is-warning { color: var(--red-dark); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .reason-list li { grid-template-columns: 1fr 3rem; }
+  .reason-track { grid-column: 1 / -1; grid-row: 2; }
+}
+.ep-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 12rem; }
+.ep-table th, .ep-table td { padding-inline: var(--space-2); }
+.ep-table th.num { white-space: normal; }
+#kpis { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Người dùng - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span>Hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Người dùng</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="stat-cards" aria-label="Tổng quan tài khoản" id="stats">
+      <div class="stat-card"><p class="stat-label">Sinh viên</p><p class="stat-value" id="st-students">–</p><p class="stat-sub" id="st-students-sub"></p></div>
+      <div class="stat-card"><p class="stat-label">Chờ xác thực email</p><p class="stat-value" id="st-pending">–</p></div>
+      <div class="stat-card"><p class="stat-label">Đang bị khoá</p><p class="stat-value" id="st-locked">–</p></div>
+      <div class="stat-card"><p class="stat-label">Quản trị viên</p><p class="stat-value" id="st-admins">–</p></div>
+      <div class="stat-card"><p class="stat-label">Đang online</p><p class="stat-value" id="st-online">–</p><p class="stat-sub" id="st-online-sub"></p></div>
+    </section>
+
+    <section class="panel" aria-labelledby="admin-form-title" id="admin-panel" hidden>
+      <h2 id="admin-form-title">Tạo quản trị viên</h2>
+      <p class="lead">Tài khoản mới phải đổi mật khẩu ở lần đăng nhập đầu. Hãy báo mật khẩu tạm trực tiếp cho người đó, hệ thống không gửi đi.</p>
+      <form class="form form-grid" id="admin-form" novalidate>
+        <div class="field">
+          <label for="a-userId">Tên đăng nhập</label>
+          <input id="a-userId" name="userId" required maxlength="50" spellcheck="false" autocomplete="off" aria-describedby="a-userId-hint a-userId-error">
+          <p class="hint" id="a-userId-hint">Không dùng dạng mã sinh viên (VD CT080248).</p>
+          <p class="field-error" id="a-userId-error"></p>
+        </div>
+        <div class="field">
+          <label for="a-fullName">Họ tên</label>
+          <input id="a-fullName" name="fullName" required maxlength="100" autocomplete="off" aria-describedby="a-fullName-error">
+          <p class="field-error" id="a-fullName-error"></p>
+        </div>
+        <div class="field field-wide">
+          <label for="a-email">Email</label>
+          <input id="a-email" name="email" type="email" required maxlength="150" autocomplete="off" aria-describedby="a-email-error">
+          <p class="field-error" id="a-email-error"></p>
+        </div>
+        <div class="field">
+          <label for="a-password">Mật khẩu tạm</label>
+          <input id="a-password" name="temporaryPassword" type="text" required maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="a-password-hint a-password-error">
+          <p class="hint" id="a-password-hint">Ít nhất 8 ký tự, có cả chữ và số.</p>
+          <p class="field-error" id="a-password-error"></p>
+        </div>
+        <div class="field">
+          <label for="a-confirm">Nhập lại mật khẩu tạm</label>
+          <input id="a-confirm" name="confirmTemporaryPassword" type="text" required maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="a-confirm-error">
+          <p class="field-error" id="a-confirm-error"></p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="admin-submit">Tạo quản trị viên</button>
+          <button class="button button-secondary" type="button" id="admin-generate">Tạo mật khẩu ngẫu nhiên</button>
+          <button class="button button-secondary" type="button" id="admin-cancel">Huỷ</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="pw-title" id="pw-panel" hidden>
+      <h2 id="pw-title">Cấp mật khẩu tạm</h2>
+      <p class="lead" id="pw-lead"></p>
+      <form class="form form-grid" id="pw-form" novalidate>
+        <div class="field">
+          <label for="pw-password">Mật khẩu tạm</label>
+          <input id="pw-password" name="temporaryPassword" type="text" required maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="pw-hint pw-password-error">
+          <p class="hint" id="pw-hint">Ít nhất 8 ký tự, có cả chữ và số. Người dùng phải đổi ở lần đăng nhập kế tiếp.</p>
+          <p class="field-error" id="pw-password-error"></p>
+        </div>
+        <div class="field">
+          <label for="pw-confirm">Nhập lại</label>
+          <input id="pw-confirm" name="confirmTemporaryPassword" type="text" required maxlength="100" autocomplete="off" spellcheck="false" aria-describedby="pw-confirm-error">
+          <p class="field-error" id="pw-confirm-error"></p>
+        </div>
+        <div class="actions field-wide">
+          <button class="button button-primary" type="submit" id="pw-submit">Cấp mật khẩu tạm</button>
+          <button class="button button-secondary" type="button" id="pw-generate">Tạo ngẫu nhiên</button>
+          <button class="button button-secondary" type="button" id="pw-cancel">Huỷ</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <div class="plan-items-head">
+        <h2 id="list-title">Danh sách tài khoản</h2>
+        <button class="button button-secondary button-small" type="button" id="admin-open">+ Tạo quản trị viên</button>
+      </div>
+      <form class="toolbar" id="filter-form" role="search">
+        <div class="field toolbar-grow">
+          <label for="search">Tìm theo mã SV / tên đăng nhập, họ tên, email</label>
+          <input id="search" name="search" type="search" maxlength="100" placeholder="VD: ct08">
+        </div>
+        <div class="field">
+          <label for="role-filter">Vai trò</label>
+          <select id="role-filter" name="role">
+            <option value="">Tất cả</option>
+            <option value="STUDENT">Sinh viên</option>
+            <option value="ADMIN">Quản trị viên</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="status-filter">Trạng thái</label>
+          <select id="status-filter" name="status">
+            <option value="">Tất cả</option>
+            <option value="ACTIVE">Hoạt động</option>
+            <option value="PENDING">Chờ xác thực email</option>
+            <option value="LOCKED">Đã khoá</option>
+          </select>
+        </div>
+      </form>
+      <p class="lead" id="summary" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="table user-table" id="user-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Tài khoản</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Đăng nhập gần nhất</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="user-rows"></tbody>
+        </table>
+      </div>
+      <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+        <button class="button button-secondary" type="button" id="prev">Trang trước</button>
+        <span id="page-info"></span>
+        <button class="button button-secondary" type="button" id="next">Trang sau</button>
+      </nav>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-users.js"></script>
+</body>
+</html>
