@@ -81,8 +81,7 @@ public class GpaService : IGpaService
         result.Summary.AcademicYear = query.AcademicYear;
         result.Summary.TermNo = query.TermNo;
 
-        var totalWeightedPoints = 0m;
-        var totalGpaCredits = 0;
+        var gpaCourses = new List<(decimal Grade4, int Credits)>();
 
         foreach (var item in items.OrderBy(i => i.SemesterName).ThenBy(i => i.CourseName))
         {
@@ -114,73 +113,38 @@ public class GpaService : IGpaService
                 result.Summary.MissingCreditCourses++;
             }
 
-            // Mã N: nợ môn, tính 0 điểm vào GPA
-            if (!string.IsNullOrWhiteSpace(row.SpecialGradeCode))
+            var outcome = GpaCalculator.Evaluate(item.CourseScore, item.FinalExamScore, item.SpecialGradeCode, conversions);
+            row.Status = outcome.Status;
+            row.LetterGrade = outcome.LetterGrade;
+            row.Grade4 = outcome.Grade4;
+            if (outcome.Status is not (GpaCalculator.Statuses.Debt or GpaCalculator.Statuses.Pending))
             {
-                row.Status = "DEBT";
-                row.LetterGrade = "F";
-                row.Grade4 = 0m;
-                result.Summary.DebtCredits += credits;
-                if (row.IncludeInGpa && credits > 0)
-                {
-                    totalGpaCredits += credits;
-                }
-                result.Courses.Add(row);
-                continue;
+                row.CourseScore = item.CourseScore;
             }
 
-            // Chưa đủ điểm
-            if (item.CourseScore is not { } courseScore || item.FinalExamScore is not { } examScore)
+            if (outcome.IsPassed)
             {
-                row.Status = "PENDING";
-                result.Courses.Add(row);
-                continue;
-            }
-
-            row.CourseScore = courseScore;
-
-            // Quy đổi điểm chữ / hệ 4
-            var conversion = conversions.FirstOrDefault(g => courseScore >= g.MinScore && courseScore <= g.MaxScore);
-            if (conversion is null)
-            {
-                row.Status = "UNMAPPED";
-                result.Courses.Add(row);
-                continue;
-            }
-
-            // Quy chế KMA: điểm thi dưới 2 -> F (0 điểm hệ 4) dù điểm học phần quy đổi được D trở lên.
-            var examTooLow = examScore < GradeRules.MinFinalExamScore;
-            var gradePoint = examTooLow ? 0m : conversion.GradePoint;
-            row.LetterGrade = examTooLow ? "F" : conversion.LetterGrade;
-            row.Grade4 = gradePoint;
-
-            var failed = examTooLow || courseScore < 4m || !conversion.IsPassed;
-            if (failed)
-            {
-                row.Status = "FAILED";
-                result.Summary.DebtCredits += credits;
-            }
-            else
-            {
-                row.Status = "PASSED";
                 result.Summary.EarnedCredits += credits;
+            }
+            else if (outcome.IsDebt)
+            {
+                result.Summary.DebtCredits += credits;
             }
 
             // Môn trượt vẫn tính GPA theo hệ 4; môn không tính GPA và môn chưa có tín chỉ thì bỏ
-            if (row.IncludeInGpa && credits > 0)
+            if (outcome.CountsInGpa && row.IncludeInGpa && credits > 0)
             {
-                totalWeightedPoints += gradePoint * credits;
-                totalGpaCredits += credits;
+                gpaCourses.Add((outcome.Grade4!.Value, credits));
             }
 
             result.Courses.Add(row);
         }
 
         result.Summary.TotalCourses = result.Courses.Count;
-        result.Summary.GpaCredits = totalGpaCredits;
-        if (totalGpaCredits > 0)
+        result.Summary.GpaCredits = gpaCourses.Sum(c => c.Credits);
+        if (GpaCalculator.Average(gpaCourses) is { } gpa)
         {
-            result.Summary.Gpa4 = Math.Round(totalWeightedPoints / totalGpaCredits, 2, MidpointRounding.AwayFromZero);
+            result.Summary.Gpa4 = gpa;
         }
 
         return result;

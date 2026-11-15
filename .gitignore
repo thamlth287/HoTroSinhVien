@@ -483,3 +483,12 @@ $RECYCLE.BIN/
 
 # JetBrains Rider
 .idea/
+
+# --- Rieng cua du an HoTroSinhVien ---
+# File sao luu CSDL (co du lieu that)
+*.bak
+# Du lieu ca nhan lay tu QLDT
+qldt_all/
+qldt_profile/
+# Ket qua chay test
+TestResults/
