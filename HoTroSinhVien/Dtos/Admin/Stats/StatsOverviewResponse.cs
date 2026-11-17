@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Dtos.Admin.Stats;
 
-/// <summary>H1 - Tổng quan cho trang chủ Admin.</summary>
+/// <summary>Tổng quan cho trang chủ Admin.</summary>
 public record StatsOverviewResponse(
     DateOnly From,
     DateOnly To,

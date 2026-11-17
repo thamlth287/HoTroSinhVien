@@ -1,9 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Auth;
 
-/// <summary>A7 - Yêu cầu mã đặt lại mật khẩu (POST /api/auth/forgot-password).</summary>
+/// <summary>Yêu cầu mã đặt lại mật khẩu (POST /api/auth/forgot-password).</summary>
 public class ForgotPasswordRequest
 {
     [Required(ErrorMessage = "Vui lòng nhập email trường.")]

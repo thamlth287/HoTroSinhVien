@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers;
 [Authorize(Roles = UserRoles.Student)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Lịch học")]
 public class ScheduleController : ControllerBase
 {
     private readonly IScheduleService _scheduleService;
@@ -22,7 +23,7 @@ public class ScheduleController : ControllerBase
         _scheduleService = scheduleService;
     }
 
-    /// <summary>Lịch tuần (thứ Hai -> Chủ nhật) chứa ngày date (yyyy-MM-dd; bỏ trống = hôm nay).</summary>
+    /// <summary>Lịch tuần (thứ Hai → Chủ nhật) chứa ngày date (yyyy-MM-dd; bỏ trống = hôm nay).</summary>
     [HttpGet("week")]
     [ProducesResponseType<ScheduleWeekResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -49,6 +50,7 @@ public class ScheduleController : ControllerBase
         [FromQuery] int? semesterId, [FromBody] CustomCourseRequest request, CancellationToken cancellationToken)
         => Ok(await _scheduleService.AddPersonalAsync(User.GetUserId(), semesterId, request, cancellationToken));
 
+    /// <summary>Sửa một lịch cá nhân.</summary>
     [HttpPut("personal/{id:int}")]
     [ProducesResponseType<PersonalEventsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -59,6 +61,7 @@ public class ScheduleController : ControllerBase
         int id, [FromBody] CustomCourseRequest request, CancellationToken cancellationToken)
         => Ok(await _scheduleService.UpdatePersonalAsync(User.GetUserId(), id, request, cancellationToken));
 
+    /// <summary>Xoá một lịch cá nhân.</summary>
     [HttpDelete("personal/{id:int}")]
     [ProducesResponseType<PersonalEventsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

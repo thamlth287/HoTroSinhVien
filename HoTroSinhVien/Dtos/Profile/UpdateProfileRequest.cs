@@ -3,7 +3,7 @@ using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Profile;
 
-/// <summary>B2 - Cập nhật hồ sơ (PUT /api/profile).</summary>
+/// <summary>Cập nhật hồ sơ (PUT /api/profile).</summary>
 public class UpdateProfileRequest : IValidatableObject
 {
     [RegularExpression(Genders.Pattern, ErrorMessage = "Giới tính chỉ nhận MALE, FEMALE hoặc OTHER.")]

@@ -7,11 +7,12 @@ using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace HoTroSinhVien.Controllers;
 
-/// <summary>H6 - trình duyệt báo "vẫn đang mở trang".</summary>
+/// <summary>Trình duyệt báo "vẫn đang mở trang".</summary>
 [ApiController]
 [Route("api/presence")]
 [AllowAnonymous]
 [AllowWithTemporaryPassword] // người đang dùng mật khẩu tạm vẫn được đếm là đang mở trang
+[Tags("Hệ thống")]
 public class PresenceController : ControllerBase
 {
     private readonly IPresenceService _presenceService;
@@ -21,6 +22,7 @@ public class PresenceController : ControllerBase
         _presenceService = presenceService;
     }
 
+    /// <summary>Trình duyệt báo vẫn đang mở trang (gọi định kỳ), dùng để đếm người đang trực tuyến.</summary>
     [HttpPost("heartbeat")]
     [ProducesResponseType<HeartbeatResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

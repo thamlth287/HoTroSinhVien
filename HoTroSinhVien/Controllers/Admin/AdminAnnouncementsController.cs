@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers.Admin;
 [Authorize(Roles = UserRoles.Admin)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Quản trị: thông báo chung")]
 public class AdminAnnouncementsController : ControllerBase
 {
     private readonly IAnnouncementService _announcementService;

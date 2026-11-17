@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers.Admin;
 [Authorize(Roles = UserRoles.Admin)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Quản trị: danh mục")]
 public class AdminSectionsController : ControllerBase
 {
     private readonly ISectionService _sectionService;
@@ -24,6 +25,7 @@ public class AdminSectionsController : ControllerBase
         _importService = importService;
     }
 
+    /// <summary>Thêm lớp học phần kèm các buổi học.</summary>
     [HttpPost]
     [ProducesResponseType<SectionResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -45,6 +47,7 @@ public class AdminSectionsController : ControllerBase
     public async Task<ActionResult<SectionResponse>> Update(int id, [FromBody] SectionRequest request, CancellationToken cancellationToken)
         => Ok(await _sectionService.UpdateAsync(User.GetUserId(), id, request, cancellationToken));
 
+    /// <summary>Xoá lớp học phần (không xoá được khi đang có trong thời khoá biểu của sinh viên; khi đó đổi trạng thái sang Huỷ).</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

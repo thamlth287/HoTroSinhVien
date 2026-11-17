@@ -7,6 +7,7 @@ namespace HoTroSinhVien.Controllers;
 /// <summary>Công cụ CHỈ DÙNG KHI PHÁT TRIỂN (Development).</summary>
 [ApiController]
 [Route("api/dev")]
+[Tags("Hệ thống")]
 public class DevController : ControllerBase
 {
     private readonly IEmailService _emailService;
@@ -18,7 +19,7 @@ public class DevController : ControllerBase
         _environment = environment;
     }
 
-    /// <summary>POST /api/dev/test-email - gửi một email thử để kiểm tra cấu hình SMTP.</summary>
+    /// <summary>Gửi một email thử để kiểm tra cấu hình SMTP (chỉ môi trường Development).</summary>
     [HttpPost("test-email")]
     public async Task<IActionResult> SendTestEmail([FromBody] TestEmailRequest request, CancellationToken cancellationToken)
     {

@@ -29,7 +29,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 
 // Bộ sinh tài liệu OpenAPI -> /openapi/v1.json (kèm kiểu xác thực Bearer cho nút "Authorize")
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<ApiDocumentTransformer>();
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
 
 // Chuẩn hoá mọi lỗi thành JSON ProblemDetails
 builder.Services.AddProblemDetails();
@@ -171,6 +175,13 @@ var app = builder.Build();
 // Tạo tài khoản Admin nếu chưa có (BR-03)
 await AdminSeeder.SeedAsync(app.Services);
 
+// Dữ liệu mẫu để demo (chỉ Development): dotnet run -- --seed-demo | --remove-demo, chạy xong thì thoát
+if (DemoDataSeeder.IsRequested(args))
+{
+    await DemoDataSeeder.RunAsync(app.Services, args);
+    return;
+}
+
 // 2.
 app.UseExceptionHandler();
 
@@ -190,6 +201,11 @@ if (app.Environment.IsDevelopment())
         options.DocumentTitle = "HoTroSinhVien API";
         options.EnablePersistAuthorization(); // giữ token đã dán khi tải lại trang Swagger
     });
+}
+else
+{
+    // Production: trình duyệt nhớ chỉ dùng HTTPS cho trang này
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

@@ -10,6 +10,7 @@ namespace HoTroSinhVien.Controllers;
 [Route("api/semesters")]
 [Authorize]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[Tags("Danh mục")]
 public class SemestersController : ControllerBase
 {
     private readonly ISemesterService _semesterService;
@@ -32,6 +33,7 @@ public class SemestersController : ControllerBase
     public async Task<ActionResult<SemesterResponse>> GetCurrent(CancellationToken cancellationToken)
         => Ok(await _semesterService.GetCurrentAsync(cancellationToken));
 
+    /// <summary>Xem một học kỳ.</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType<SemesterResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

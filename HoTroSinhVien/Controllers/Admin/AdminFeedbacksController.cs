@@ -12,6 +12,7 @@ namespace HoTroSinhVien.Controllers.Admin;
 [Authorize(Roles = UserRoles.Admin)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Quản trị: góp ý")]
 public class AdminFeedbacksController : ControllerBase
 {
     private readonly IFeedbackService _feedbackService;

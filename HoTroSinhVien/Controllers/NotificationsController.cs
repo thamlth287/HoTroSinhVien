@@ -11,6 +11,7 @@ namespace HoTroSinhVien.Controllers;
 [Route("api/notifications")]
 [Authorize]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[Tags("Thông báo")]
 public class NotificationsController : ControllerBase
 {
     private readonly INotificationService _notificationService;
@@ -34,12 +35,14 @@ public class NotificationsController : ControllerBase
     public async Task<ActionResult<UnreadCountResponse>> UnreadCount(CancellationToken cancellationToken)
         => Ok(await _notificationService.UnreadCountAsync(User.GetUserId(), cancellationToken));
 
+    /// <summary>Đánh dấu một thông báo là đã đọc.</summary>
     [HttpPost("{id:long}/read")]
     [ProducesResponseType<NotificationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<NotificationResponse>> MarkRead(long id, CancellationToken cancellationToken)
         => Ok(await _notificationService.MarkReadAsync(User.GetUserId(), id, cancellationToken));
 
+    /// <summary>Đánh dấu mọi thông báo là đã đọc.</summary>
     [HttpPost("read-all")]
     [ProducesResponseType<UnreadCountResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<UnreadCountResponse>> MarkAllRead(CancellationToken cancellationToken)

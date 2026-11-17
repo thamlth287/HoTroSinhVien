@@ -11,6 +11,7 @@ namespace HoTroSinhVien.Controllers.Admin;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = UserRoles.Admin)]
+[Tags("Quản trị: người dùng")]
 public class AdminUsersController : ControllerBase
 {
     private readonly IAdminUserService _adminUserService;

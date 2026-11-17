@@ -12,6 +12,7 @@ namespace HoTroSinhVien.Controllers;
 [Authorize(Roles = UserRoles.Student)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Lấy dữ liệu QLĐT")]
 public class QldtController : ControllerBase
 {
     private readonly IQldtService _qldtService;

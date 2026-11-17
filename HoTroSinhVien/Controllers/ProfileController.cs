@@ -11,6 +11,7 @@ namespace HoTroSinhVien.Controllers;
 [Route("api/profile")]
 [Authorize]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[Tags("Hồ sơ")]
 public class ProfileController : ControllerBase
 {
     private readonly IProfileService _profileService;
@@ -20,13 +21,13 @@ public class ProfileController : ControllerBase
         _profileService = profileService;
     }
 
-    /// <summary>B1 - Xem hồ sơ của mình.</summary>
+    /// <summary>Xem hồ sơ của mình.</summary>
     [HttpGet]
     [ProducesResponseType<ProfileResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ProfileResponse>> Get(CancellationToken cancellationToken)
         => Ok(await _profileService.GetAsync(User.GetUserId(), cancellationToken));
 
-    /// <summary>B2 - Cập nhật hồ sơ: ngày sinh, giới tính, SĐT, lớp hành chính (ngành, khóa suy ra từ mã SV).</summary>
+    /// <summary>Cập nhật hồ sơ: ngày sinh, giới tính, SĐT, lớp hành chính (ngành, khóa suy ra từ mã SV).</summary>
     [HttpPut]
     [ProducesResponseType<ProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

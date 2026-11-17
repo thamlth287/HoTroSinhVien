@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Dtos.Admin.Stats;
 
-/// <summary>H7 - Lưu lượng request theo ngày và theo giờ trong ngày (tìm giờ cao điểm).</summary>
+/// <summary>Lưu lượng request theo ngày và theo giờ trong ngày (tìm giờ cao điểm).</summary>
 public record RequestTrafficResponse(
     DateOnly From,
     DateOnly To,

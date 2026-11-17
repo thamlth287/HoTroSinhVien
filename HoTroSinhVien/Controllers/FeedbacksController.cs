@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers;
 [Authorize(Roles = UserRoles.Student)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Góp ý")]
 public class FeedbacksController : ControllerBase
 {
     private readonly IFeedbackService _feedbackService;

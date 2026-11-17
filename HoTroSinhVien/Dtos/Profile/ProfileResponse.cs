@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Dtos.Profile;
 
-/// <summary>B1 - Hồ sơ của người đang đăng nhập.</summary>
+/// <summary>Hồ sơ của người đang đăng nhập.</summary>
 public record ProfileResponse(
     string UserId,
     string FullName,

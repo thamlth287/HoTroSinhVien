@@ -11,6 +11,7 @@ namespace HoTroSinhVien.Controllers;
 [ApiController]
 [Route("api/auth")]
 [AllowWithTemporaryPassword]
+[Tags("Tài khoản")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -22,7 +23,7 @@ public class AuthController : ControllerBase
         _sessionService = sessionService;
     }
 
-    /// <summary>A1 - Đăng ký: tạo tài khoản PENDING và gửi mã xác thực tới email trường.</summary>
+    /// <summary>Đăng ký: tạo tài khoản PENDING và gửi mã xác thực tới email trường.</summary>
     [HttpPost("register")]
     [ProducesResponseType<RegisterResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -37,7 +38,7 @@ public class AuthController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, response);
     }
 
-    /// <summary>Xác thực email bằng mã 6 số: tài khoản PENDING -> ACTIVE.</summary>
+    /// <summary>Xác thực email bằng mã 6 số: tài khoản PENDING → ACTIVE.</summary>
     [HttpPost("verify-email")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -65,7 +66,7 @@ public class AuthController : ControllerBase
         return Ok(await _authService.ResendVerificationAsync(request, GetClientIp(), cancellationToken));
     }
 
-    /// <summary>A2 - Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu.</summary>
+    /// <summary>Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu.</summary>
     [HttpPost("login")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -79,7 +80,7 @@ public class AuthController : ControllerBase
         return Ok(await _authService.LoginAsync(request, GetClientIp(), userAgent, cancellationToken));
     }
 
-    /// <summary>A4 - Đổi refresh token lấy access token mới (refresh token cũ bị thu hồi, nhận refresh token mới).</summary>
+    /// <summary>Đổi refresh token lấy access token mới (refresh token cũ bị thu hồi, nhận refresh token mới).</summary>
     [HttpPost("refresh")]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -93,7 +94,7 @@ public class AuthController : ControllerBase
         return Ok(await _sessionService.RefreshAsync(request.RefreshToken, GetClientIp(), userAgent, cancellationToken));
     }
 
-    /// <summary>A5 - Đăng xuất phiên hiện tại.</summary>
+    /// <summary>Đăng xuất phiên hiện tại.</summary>
     [HttpPost("logout")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -114,7 +115,7 @@ public class AuthController : ControllerBase
         return Ok(await _sessionService.LogoutAllAsync(User.GetUserId(), cancellationToken));
     }
 
-    /// <summary>A3 - Thông tin tài khoản đang đăng nhập.</summary>
+    /// <summary>Thông tin tài khoản đang đăng nhập.</summary>
     [Authorize]
     [HttpGet("me")]
     [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]

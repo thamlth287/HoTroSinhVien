@@ -1,9 +1,9 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Auth;
 
-/// <summary>A8 - Đặt lại mật khẩu bằng mã 6 số nhận qua email (POST /api/auth/reset-password).</summary>
+/// <summary>Đặt lại mật khẩu bằng mã 6 số nhận qua email (POST /api/auth/reset-password).</summary>
 public class ResetPasswordRequest
 {
     [Required(ErrorMessage = "Vui lòng nhập email trường.")]

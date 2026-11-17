@@ -1,6 +1,6 @@
 namespace HoTroSinhVien.Dtos.Admin.Stats;
 
-/// <summary>H7 - Thống kê một chức năng (một mẫu route + phương thức).</summary>
+/// <summary>Thống kê một chức năng (một mẫu route + phương thức).</summary>
 public record EndpointStatItem(
     string HttpMethod,
     string RouteTemplate,

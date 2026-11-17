@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers.Admin;
 [Authorize(Roles = UserRoles.Admin)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Quản trị: danh mục")]
 public class AdminCoursesController : ControllerBase
 {
     private readonly ICourseService _courseService;
@@ -24,6 +25,7 @@ public class AdminCoursesController : ControllerBase
         _importService = importService;
     }
 
+    /// <summary>Thêm môn học.</summary>
     [HttpPost]
     [ProducesResponseType<CourseResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -35,6 +37,7 @@ public class AdminCoursesController : ControllerBase
         return CreatedAtAction(nameof(CoursesController.Get), "Courses", new { id = course.Id }, course);
     }
 
+    /// <summary>Sửa môn học.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType<CourseResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -44,6 +47,7 @@ public class AdminCoursesController : ControllerBase
         int id, [FromBody] CourseRequest request, CancellationToken cancellationToken)
         => Ok(await _courseService.UpdateAsync(User.GetUserId(), id, request, cancellationToken));
 
+    /// <summary>Xoá môn học (không xoá được khi đã có lớp học phần hoặc điểm).</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

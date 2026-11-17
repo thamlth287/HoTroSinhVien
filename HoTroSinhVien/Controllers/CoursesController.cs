@@ -11,6 +11,7 @@ namespace HoTroSinhVien.Controllers;
 [Route("api/courses")]
 [Authorize]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[Tags("Danh mục")]
 public class CoursesController : ControllerBase
 {
     private readonly ICourseService _courseService;
@@ -28,6 +29,7 @@ public class CoursesController : ControllerBase
         [FromQuery] CourseListQuery query, CancellationToken cancellationToken)
         => Ok(await _courseService.GetPageAsync(query, cancellationToken));
 
+    /// <summary>Xem một môn học.</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType<CourseResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

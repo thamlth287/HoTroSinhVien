@@ -1,6 +1,6 @@
-﻿namespace HoTroSinhVien.Dtos.Admin.Stats;
+namespace HoTroSinhVien.Dtos.Admin.Stats;
 
-/// <summary>H4 - Đăng nhập theo ngày + lý do thất bại.</summary>
+/// <summary>Đăng nhập theo ngày + lý do thất bại.</summary>
 public record LoginDailyResponse(
     DateOnly From,
     DateOnly To,

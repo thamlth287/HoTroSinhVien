@@ -77,6 +77,10 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Fill($b)
 dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($b))
 
+# Khoá băm mã xác thực 6 số (HMAC): một chuỗi Base64 ngẫu nhiên 32 byte khác
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Fill($b)
+dotnet user-secrets set "VerificationCode:HmacSecret" ([Convert]::ToBase64String($b))
+
 # Gmail gửi thư (App Password 16 ký tự, không phải mật khẩu đăng nhập Gmail)
 dotnet user-secrets set "Email:Username" "<địa chỉ gmail của hệ thống>"
 dotnet user-secrets set "Email:Password" "<app password>"
@@ -85,6 +89,8 @@ dotnet user-secrets set "Email:Password" "<app password>"
 dotnet user-secrets set "AdminSeed:Email" "<email quản trị viên>"
 dotnet user-secrets set "AdminSeed:Password" "<mật khẩu: 8-100 ký tự, có cả chữ và số>"
 ```
+
+(Tuỳ chọn) `DemoSeed:Password` cho dữ liệu mẫu, xem mục 6.
 
 Bản SQL Server Express thường có tên `localhost\SQLEXPRESS`: thay `Server=localhost` bằng `Server=localhost\SQLEXPRESS`.
 
@@ -126,6 +132,29 @@ Khi phát triển mà không nhận được email (máy chủ thư của trư�
 UPDATE users SET status = 'ACTIVE' WHERE user_id = 'CT080101' AND status = 'PENDING';
 ```
 
+### 6. Dữ liệu mẫu để demo (tuỳ chọn)
+
+Tạo nhanh một bộ dữ liệu giả để trình bày mà không dùng dữ liệu thật. Chỉ chạy được ở môi trường Development, không gửi email nào.
+
+```powershell
+# Mật khẩu chung của các tài khoản mẫu (8-100 ký tự, có chữ và số)
+dotnet user-secrets set "DemoSeed:Password" "<mật khẩu demo>"
+
+dotnet run --launch-profile http -- --seed-demo     # tạo, xong thì thoát
+dotnet run --launch-profile http -- --remove-demo   # xoá toàn bộ dữ liệu mẫu
+```
+
+| Dữ liệu | Nội dung |
+|---|---|
+| Sinh viên | `CT990101` Nguyễn Minh An, `CT990102` Trần Thu Hà, `AT990101` Lê Quốc Bảo. Khóa 99 không có thật nên không trùng sinh viên nào |
+| Danh mục | 12 môn mã `DEMO.…`; 4 lớp học kỳ hiện tại, 3 lớp học kỳ sau (mã lớp `DEMO-…`) |
+| Lịch học | Thời khoá biểu học kỳ hiện tại của cả 3 sinh viên; `CT990101` có thêm lịch cá nhân "CLB tiếng Anh" thứ Bảy |
+| Lập lịch học ảo | `CT990101` có "Phương án 1" ở học kỳ sau, 2 lớp cố ý trùng giờ và 1 lịch học ngoài |
+| Điểm | 2 học kỳ trước đủ điểm, học kỳ hiện tại mới có điểm quá trình; `CT990102` có 1 môn trượt vì điểm thi dưới 2 |
+| Khác | Nhắc lịch bật cho `CT990101`; 1 thông báo chung gửi khóa CT99; 2 góp ý (1 đã được trả lời) |
+
+Lệnh cần học kỳ hiện tại, 2 học kỳ trước và 1 học kỳ sau trong bảng `semesters` (migration đã tạo sẵn các học kỳ 2023-2027) và tài khoản quản trị viên đã được tạo.
+
 ## Kiểm thử
 
 ### Unit test (xUnit)
@@ -146,6 +175,54 @@ dotnet test
 4. Chọn môi trường ở góc trên bên phải, Run collection, bỏ tick "Stop run if an error occurs".
 
 Kết quả mong đợi: 118 request, 478 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
+
+## Đóng gói bản chạy chính thức (Release)
+
+```powershell
+dotnet publish HoTroSinhVien -c Release -o publish
+```
+
+Thư mục `publish` (không đưa lên Git) chứa bản đã biên dịch, gồm `HoTroSinhVien.dll`, các thư viện, `wwwroot` và các file `appsettings`. Bản này chạy ở môi trường **Production**:
+
+| | Development (máy lập trình) | Production (máy chủ) |
+|---|---|---|
+| Bí mật | user-secrets | Biến môi trường, viết `:` thành `__` (VD `Jwt__SigningKey`) |
+| Swagger, `/openapi/v1.json` | Có | Tắt (404). Tài liệu API xem `docs/api` |
+| `/api/health/test-error`, `/api/dev/...` | Có | Trả 404 |
+| Lỗi 500 | Hiện chi tiết lỗi | Chỉ hiện thông báo chung |
+| HTTPS | Tuỳ profile | Bật HSTS |
+| Dữ liệu mẫu `--seed-demo` | Có | Không chạy |
+
+Chạy thử bản Production trên máy mình (script tự lấy bí mật từ user-secrets, không ghi ra file):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\run-production-local.ps1
+```
+
+rồi mở http://localhost:5200.
+
+## Chia sẻ cho người khác dùng thử
+
+Web vẫn chạy trên máy mình, người khác dùng chung CSDL của mình. Chạy script ở trên kèm một tham số:
+
+| Tham số | Ai vào được | Ghi chú |
+|---|---|---|
+| (không có) | Chỉ máy mình | |
+| `-Lan` | Máy khác cùng Wi-Fi, qua `http://<IP máy mình>:5200` | Cần mở cổng 5200 trên Windows Firewall cho mạng Private. Chỉ HTTP, chỉ dùng trong mạng tin cậy |
+| `-Tunnel` | Mọi người, qua link `https://….trycloudflare.com` | Dùng Cloudflare Tunnel, không cần mở cổng router |
+
+Cloudflare Tunnel (cài một lần: `winget install --id Cloudflare.cloudflared`):
+
+```powershell
+# Cửa sổ 1: chạy web
+powershell -ExecutionPolicy Bypass -File deploy\run-production-local.ps1 -Tunnel
+# Cửa sổ 2: mở đường hầm, copy link https://….trycloudflare.com nó in ra
+cloudflared tunnel --url http://localhost:5200
+```
+
+- Hai cửa sổ phải cùng mở; tắt máy hoặc đóng cửa sổ là link ngừng hoạt động. Mỗi lần chạy lại `cloudflared`, link đổi.
+- `-Tunnel` bật `ASPNETCORE_FORWARDEDHEADERS_ENABLED` để nhật ký đăng nhập ghi đúng IP người dùng (không phải `::1`) và app biết trang chạy HTTPS. An toàn vì app chỉ nghe ở localhost, chỉ `cloudflared` trên máy này gửi được các header đó.
+- Mạng chặn UDP (lỗi `QUIC`): thêm `--protocol http2` vào lệnh `cloudflared`.
 
 ## Sao lưu cơ sở dữ liệu
 

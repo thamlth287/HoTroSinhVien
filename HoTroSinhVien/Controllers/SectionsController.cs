@@ -10,6 +10,7 @@ namespace HoTroSinhVien.Controllers;
 [ApiController]
 [Authorize]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+[Tags("Danh mục")]
 public class SectionsController : ControllerBase
 {
     private readonly ISectionService _sectionService;
@@ -33,6 +34,7 @@ public class SectionsController : ControllerBase
         [FromQuery] SectionListQuery query, CancellationToken cancellationToken)
         => Ok(await _sectionService.GetPageAsync(query, cancellationToken));
 
+    /// <summary>Xem một lớp học phần kèm các buổi học.</summary>
     [HttpGet("api/sections/{id:int}")]
     [ProducesResponseType<SectionResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

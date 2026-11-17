@@ -6,7 +6,8 @@ namespace HoTroSinhVien.Controllers;
 
 /// <summary>Kiểm tra API có đang hoạt động hay không.</summary>
 [ApiController]
-[Route("api/[controller]")]   // => /api/health
+[Route("api/health")]
+[Tags("Hệ thống")]
 public class HealthController : ControllerBase
 {
     private readonly IWebHostEnvironment _environment;
@@ -16,7 +17,7 @@ public class HealthController : ControllerBase
         _environment = environment;
     }
 
-    /// <summary>GET /api/health - trả về trạng thái API.</summary>
+    /// <summary>Trạng thái máy chủ: dùng để kiểm tra API còn chạy.</summary>
     [HttpGet]
     [ProducesResponseType<HealthResponse>(StatusCodes.Status200OK)]
     public ActionResult<HealthResponse> Get()
@@ -29,7 +30,7 @@ public class HealthController : ControllerBase
         return Ok(response);
     }
 
-    /// <summary>GET /api/health/test-error/{kind} - CHỈ DÙNG KHI PHÁT TRIỂN để kiểm tra xử lý lỗi.</summary>
+    /// <summary>Cố ý gây lỗi 404, 409, 422 hoặc 500 để kiểm tra cách trả lỗi (chỉ môi trường Development).</summary>
     [HttpGet("test-error/{kind}")]
     public IActionResult TestError(string kind)
     {

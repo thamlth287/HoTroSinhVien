@@ -12,7 +12,7 @@ public record CurrentUserResponse(
     bool MustChangePassword,
     DateTime? LastLoginAt)
 {
-    /// <summary>Chuyển entity User -> DTO, chỉ lấy các trường được phép trả cho client.</summary>
+    /// <summary>Chuyển entity User → DTO, chỉ lấy các trường được phép trả cho client.</summary>
     public static CurrentUserResponse From(User user) => new(
         user.UserId,
         user.FullName,

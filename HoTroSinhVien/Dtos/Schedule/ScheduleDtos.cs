@@ -39,7 +39,7 @@ public record ScheduleDayResponse(
     bool IsToday,
     IReadOnlyList<ScheduleItemResponse> Items);
 
-/// <summary>Lịch học của một tuần (thứ Hai -> Chủ nhật) chứa ngày được hỏi: lớp trong thời khoá biểu QLĐT + lịch cá nhân.</summary>
+/// <summary>Lịch học của một tuần (thứ Hai → Chủ nhật) chứa ngày được hỏi: lớp trong thời khoá biểu QLĐT + lịch cá nhân.</summary>
 public record ScheduleWeekResponse(
     DateOnly Date,
     DateOnly Today,

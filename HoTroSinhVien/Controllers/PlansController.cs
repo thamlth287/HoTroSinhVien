@@ -13,6 +13,7 @@ namespace HoTroSinhVien.Controllers;
 [Authorize(Roles = UserRoles.Student)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+[Tags("Lập lịch học ảo")]
 public class PlansController : ControllerBase
 {
     private readonly IPlanService _planService;
@@ -67,6 +68,7 @@ public class PlansController : ControllerBase
         int id, [FromBody] CopyPlanRequest request, CancellationToken cancellationToken)
         => Ok(await _planService.CopyAsync(User.GetUserId(), id, request, cancellationToken));
 
+    /// <summary>Xoá phương án.</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -91,6 +93,7 @@ public class PlansController : ControllerBase
         int id, [FromBody] AddPlanSectionRequest request, CancellationToken cancellationToken)
         => Ok(await _planService.AddSectionAsync(User.GetUserId(), id, request, cancellationToken));
 
+    /// <summary>Bỏ một lớp học phần khỏi phương án.</summary>
     [HttpDelete("{id:int}/sections/{sectionId:int}")]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -121,6 +124,7 @@ public class PlansController : ControllerBase
         int id, int customId, [FromBody] CustomCourseRequest request, CancellationToken cancellationToken)
         => Ok(await _planService.UpdateCustomCourseAsync(User.GetUserId(), id, customId, request, cancellationToken));
 
+    /// <summary>Xoá một môn cá nhân khỏi phương án.</summary>
     [HttpDelete("{id:int}/custom-courses/{customId:int}")]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

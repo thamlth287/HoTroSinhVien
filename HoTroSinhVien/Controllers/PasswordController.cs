@@ -11,6 +11,7 @@ namespace HoTroSinhVien.Controllers;
 [ApiController]
 [Route("api/auth")]
 [AllowWithTemporaryPassword]
+[Tags("Tài khoản")]
 public class PasswordController : ControllerBase
 {
     private readonly IPasswordService _passwordService;
@@ -20,7 +21,7 @@ public class PasswordController : ControllerBase
         _passwordService = passwordService;
     }
 
-    /// <summary>A6 - Đổi mật khẩu.</summary>
+    /// <summary>Đổi mật khẩu.</summary>
     [Authorize]
     [HttpPost("change-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
@@ -37,7 +38,7 @@ public class PasswordController : ControllerBase
             User.GetUserId(), User.GetSessionId(), request, cancellationToken));
     }
 
-    /// <summary>A7 - Quên mật khẩu: gửi mã 6 số tới email trường (tối đa 3 mã / 15 phút).</summary>
+    /// <summary>Quên mật khẩu: gửi mã 6 số tới email trường (tối đa 3 mã / 15 phút).</summary>
     [HttpPost("forgot-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -53,7 +54,7 @@ public class PasswordController : ControllerBase
         return Ok(await _passwordService.ForgotPasswordAsync(request, requestIp, cancellationToken));
     }
 
-    /// <summary>A8 - Đặt lại mật khẩu bằng mã 6 số.</summary>
+    /// <summary>Đặt lại mật khẩu bằng mã 6 số.</summary>
     [HttpPost("reset-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
