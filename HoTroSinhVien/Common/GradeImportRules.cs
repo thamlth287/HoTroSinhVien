@@ -3,18 +3,22 @@ namespace HoTroSinhVien.Common;
 /// <summary>Quy tắc nhập điểm chính thức từ file PDF của Khảo thí (Quản trị viên).</summary>
 public static class GradeImportRules
 {
-    /// <summary>File PDF tối đa 50 MB (bảng điểm cả khoá có thể vài trăm trang).</summary>
-    public const long MaxFileBytes = 50_000_000;
+    /// <summary>File PDF tối đa 20 MB (giới hạn upload mặc định của máy chủ là 30 MB).</summary>
+    public const long MaxFileBytes = 20_000_000;
+
+    /// <summary>Một file tối đa 20.000 dòng điểm.</summary>
+    public const int MaxRows = 20_000;
 
     public const int FileNameMaxLength = 255;
 
     public const int ErrorMaxLength = 4000;
 
-    /// <summary>Loại đợt nhập: thi lần đầu hay thi lại.</summary>
+    /// <summary>Loại đợt nhập: bảng điểm gốc, thi lại, phúc khảo / đính chính.</summary>
     public static class Types
     {
         public const string Original = "ORIGINAL";
         public const string Retake = "RETAKE";
+        public const string Correction = "CORRECTION";
     }
 
     /// <summary>Trạng thái đợt nhập: DRAFT (còn lỗi) -> VALIDATED (đủ điều kiện) -> IMPORTED (đã ghi điểm).</summary>
@@ -33,6 +37,9 @@ public static class GradeImportRules
         public const string Invalid = "INVALID";
         public const string Skipped = "SKIPPED";
         public const string Imported = "IMPORTED";
+
+        /// <summary>SV chưa có tài khoản (hoặc chưa xác thực email): lưu lại, ghi điểm khi SV xác thực email.</summary>
+        public const string Waiting = "WAITING";
     }
 
     /// <summary>Loại thay đổi ghi vào nhật ký điểm.</summary>

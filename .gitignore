@@ -492,3 +492,6 @@ qldt_all/
 qldt_profile/
 # Ket qua chay test
 TestResults/
+
+# File PDF điểm của Khảo thí (điểm của nhiều sinh viên) - không đưa lên Git
+*.pdf

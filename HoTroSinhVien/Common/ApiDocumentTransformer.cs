@@ -25,6 +25,7 @@ public sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         ("Quản trị: danh mục", "Thêm, sửa, xoá học kỳ, môn học, lớp học phần; nhập từ Excel."),
         ("Quản trị: thông báo chung", "Gửi thông báo tới sinh viên theo tất cả, ngành hoặc khóa."),
         ("Quản trị: góp ý", "Xem, xử lý và trả lời góp ý."),
+        ("Quản trị: nhập điểm", "Nhập điểm chính thức từ file PDF của Khảo thí: bảng điểm, thi lại, phúc khảo, đính chính."),
         ("Quản trị: thống kê", "Đăng nhập, lượt gọi API, người đang trực tuyến."),
     ];
 

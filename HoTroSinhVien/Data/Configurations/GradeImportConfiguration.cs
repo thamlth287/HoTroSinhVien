@@ -12,7 +12,7 @@ public class GradeImportBatchConfiguration : IEntityTypeConfiguration<GradeImpor
     {
         builder.ToTable("grade_import_batches", table =>
         {
-            table.HasCheckConstraint("chk_grade_import_batches_type", "import_type IN ('ORIGINAL','RETAKE')");
+            table.HasCheckConstraint("chk_grade_import_batches_type", "import_type IN ('ORIGINAL','RETAKE','CORRECTION')");
             table.HasCheckConstraint("chk_grade_import_batches_status", "status IN ('DRAFT','VALIDATED','IMPORTED')");
         });
 
@@ -49,7 +49,7 @@ public class GradeImportRowConfiguration : IEntityTypeConfiguration<GradeImportR
         builder.ToTable("grade_import_rows", table =>
         {
             table.HasCheckConstraint("chk_grade_import_rows_status",
-                "status IN ('PENDING','VALID','INVALID','SKIPPED','IMPORTED')");
+                "status IN ('PENDING','VALID','INVALID','SKIPPED','IMPORTED','WAITING')");
         });
 
         builder.HasKey(r => r.GradeImportRowId);

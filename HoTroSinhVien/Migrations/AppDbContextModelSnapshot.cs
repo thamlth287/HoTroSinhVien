@@ -852,7 +852,7 @@ namespace HoTroSinhVien.Migrations
                         {
                             t.HasCheckConstraint("chk_grade_import_batches_status", "status IN ('DRAFT','VALIDATED','IMPORTED')");
 
-                            t.HasCheckConstraint("chk_grade_import_batches_type", "import_type IN ('ORIGINAL','RETAKE')");
+                            t.HasCheckConstraint("chk_grade_import_batches_type", "import_type IN ('ORIGINAL','RETAKE','CORRECTION')");
                         });
                 });
 
@@ -981,7 +981,7 @@ namespace HoTroSinhVien.Migrations
 
                     b.ToTable("grade_import_rows", null, t =>
                         {
-                            t.HasCheckConstraint("chk_grade_import_rows_status", "status IN ('PENDING','VALID','INVALID','SKIPPED','IMPORTED')");
+                            t.HasCheckConstraint("chk_grade_import_rows_status", "status IN ('PENDING','VALID','INVALID','SKIPPED','IMPORTED','WAITING')");
                         });
                 });
 

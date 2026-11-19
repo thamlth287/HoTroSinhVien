@@ -165,6 +165,7 @@ builder.Services.AddScoped<IQldtService, QldtService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
 builder.Services.AddScoped<ISimulationService, SimulationService>();
+builder.Services.AddScoped<HoTroSinhVien.Services.Grades.Import.IGradeImportService, HoTroSinhVien.Services.Grades.Import.GradeImportService>();
 
 builder.Services.AddScoped<ICourseImportService, CourseImportService>();
 

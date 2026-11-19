@@ -6,6 +6,7 @@ using HoTroSinhVien.Entities;
 using HoTroSinhVien.Exceptions;
 using HoTroSinhVien.Options;
 using HoTroSinhVien.Services.Email;
+using HoTroSinhVien.Services.Grades.Import;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ public class AuthService : IAuthService
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IVerificationCodeService _verificationCodes;
     private readonly IEmailService _emailService;
+    private readonly IGradeImportService _gradeImports;
     private readonly ISessionService _sessionService;
     private readonly VerificationCodeOptions _codeOptions;
     private readonly LoginOptions _loginOptions;
@@ -31,6 +33,7 @@ public class AuthService : IAuthService
         IPasswordHasher<User> passwordHasher,
         IVerificationCodeService verificationCodes,
         IEmailService emailService,
+        IGradeImportService gradeImports,
         ISessionService sessionService,
         IOptions<VerificationCodeOptions> codeOptions,
         IOptions<LoginOptions> loginOptions,
@@ -41,6 +44,7 @@ public class AuthService : IAuthService
         _passwordHasher = passwordHasher;
         _verificationCodes = verificationCodes;
         _emailService = emailService;
+        _gradeImports = gradeImports;
         _sessionService = sessionService;
         _codeOptions = codeOptions.Value;
         _loginOptions = loginOptions.Value;
@@ -140,7 +144,23 @@ public class AuthService : IAuthService
         await _db.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Sinh viên {StudentCode} đã xác thực email", user.UserId);
-        return new MessageResponse("Xác thực email thành công. Bạn có thể đăng nhập.");
+
+        // Điểm Khảo thí đã nhập trước khi SV có tài khoản -> ghi vào bảng điểm ngay (lỗi không chặn việc xác thực)
+        var gradeNote = string.Empty;
+        try
+        {
+            var applied = await _gradeImports.ApplyWaitingRowsAsync(user.UserId, cancellationToken);
+            if (applied > 0)
+            {
+                gradeNote = $" Đã có {applied} môn trong bảng điểm từ dữ liệu Khảo thí.";
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Không ghi được điểm đang chờ cho SV {StudentCode}", user.UserId);
+        }
+
+        return new MessageResponse("Xác thực email thành công. Bạn có thể đăng nhập." + gradeNote);
     }
 
     public async Task<MessageResponse> ResendVerificationAsync(ResendVerificationRequest request, string? requestIp, CancellationToken cancellationToken = default)

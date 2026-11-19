@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Nhập điểm - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+  <main class="app-main app-main-wide">
+    <h1>Nhập điểm từ Khảo thí</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="upload-title">
+      <h2 id="upload-title">Tải file PDF</h2>
+      <p class="lead">Nhận file PDF điểm do phòng Khảo thí phát hành: bảng điểm học phần, kết quả thi lại, kết quả phúc khảo, đính chính. Hệ thống đọc điểm rồi cho bạn xem trước, chưa ghi gì vào bảng điểm của sinh viên.</p>
+      <form class="toolbar" id="upload-form" novalidate>
+        <div class="field toolbar-grow">
+          <label for="pdf">File PDF (tối đa 20 MB)</label>
+          <input id="pdf" name="file" type="file" accept=".pdf,application/pdf" required>
+        </div>
+        <button class="button button-primary" type="submit" id="upload">Tải lên và đọc điểm</button>
+      </form>
+      <p class="hint">Học kỳ lấy theo dòng "HỌC KỲ ... NĂM HỌC ..." trong file và phải có sẵn ở trang Học kỳ. Điểm của sinh viên chưa có tài khoản được lưu lại, tự vào bảng điểm khi sinh viên đó đăng ký và xác thực email.</p>
+    </section>
+
+    <section class="panel" id="detail" aria-labelledby="detail-title" hidden>
+      <h2 id="detail-title">Đợt nhập</h2>
+      <p class="lead" id="detail-meta"></p>
+      <div class="stat-cards" id="detail-stats"></div>
+      <ul class="import-notes" id="detail-warnings" hidden></ul>
+      <div class="plan-tabs" id="row-tabs" role="group" aria-label="Lọc theo trạng thái dòng"></div>
+      <form class="toolbar" id="row-filter" role="search">
+        <div class="field toolbar-grow">
+          <label for="row-q">Tìm theo mã SV, tên SV hoặc tên môn</label>
+          <input id="row-q" type="search" maxlength="100" placeholder="VD: CT0802, Toán cao cấp">
+        </div>
+      </form>
+      <p class="lead" id="rows-info" aria-live="polite"></p>
+      <div class="table-wrap table-scroll">
+        <table class="table import-table">
+          <thead>
+            <tr>
+              <th scope="col" class="num">Trang</th>
+              <th scope="col">Sinh viên</th>
+              <th scope="col">Môn học</th>
+              <th scope="col" class="num">TC</th>
+              <th scope="col" class="num">TP1</th>
+              <th scope="col" class="num">TP2</th>
+              <th scope="col" class="num">Thi</th>
+              <th scope="col" class="num">Điểm HP</th>
+              <th scope="col">Chữ / mã</th>
+              <th scope="col">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="actions" id="detail-actions">
+        <label class="check" id="skip-wrap" hidden>
+          <input type="checkbox" id="skip-invalid">
+          <span>Bỏ qua các dòng lỗi</span>
+        </label>
+        <button class="button button-secondary" type="button" id="revalidate">Kiểm tra lại</button>
+        <button class="button button-link danger" type="button" id="delete-batch">Xoá đợt này</button>
+        <button class="button button-primary" type="button" id="commit">Ghi điểm vào bảng điểm</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="batches-title">
+      <h2 id="batches-title">Các đợt đã tải</h2>
+      <p class="lead" id="batches-empty" hidden>Chưa tải file nào.</p>
+      <div class="table-wrap">
+        <table class="table" id="batch-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Học kỳ</th>
+              <th scope="col">Loại</th>
+              <th scope="col">Trạng thái</th>
+              <th scope="col" class="num">Số dòng</th>
+              <th scope="col">Tải lên</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="batch-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-grade-imports.js"></script>
+</body>
+</html>
