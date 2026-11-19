@@ -1,6 +1,6 @@
 # Danh sách API - HoTroSinhVien
 
-Sinh tự động từ tài liệu OpenAPI (`/openapi/v1.json`). Tổng cộng 91 endpoint, 16 nhóm.
+Sinh tự động từ tài liệu OpenAPI (`/openapi/v1.json`). Tổng cộng 106 endpoint, 18 nhóm.
 
 Quyền: *Không cần* = gọi được khi chưa đăng nhập; *Đã đăng nhập* = sinh viên hoặc quản trị viên; *Sinh viên* / *Quản trị viên* = chỉ vai trò đó (vai trò khác nhận 403).
 
@@ -105,12 +105,28 @@ Bảng điểm cá nhân và GPA hệ 4.
 
 | Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
 |---|---|---|---|---|
-| GET | `/api/gpa/dashboard` | Bảng điểm + GPA | Sinh viên | 200, 400, 401, 403 |
+| GET | `/api/gpa/dashboard` | Bảng điểm + GPA. Điểm Khảo thí được ưu tiên; môn học nhiều lần chỉ tính lần mới nhất | Sinh viên | 200, 400, 401, 403 |
 | GET | `/api/gpa/semesters` | Các học kỳ (năm học + kỳ) cho bộ lọc và ô chọn học kỳ | Sinh viên | 200, 401, 403 |
 | GET | `/api/student-courses/courses` | Danh mục môn để chọn (tối đa 100 môn, tìm theo tên hoặc mã) | Sinh viên | 200, 401, 403 |
 | POST | `/api/student-courses` | Thêm môn và điểm vào bảng điểm | Sinh viên | 200, 400, 401, 403, 409, 422 |
-| PUT | `/api/student-courses/{id}` | Sửa môn (tên, tín chỉ, học kỳ, điểm) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
-| DELETE | `/api/student-courses/{id}` | Xoá môn khỏi bảng điểm | Sinh viên | 200, 401, 403, 404 |
+| PUT | `/api/student-courses/{id}` | Sửa môn (tên, tín chỉ, học kỳ, điểm). Môn có điểm Khảo thí không sửa được (422) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
+| DELETE | `/api/student-courses/{id}` | Xoá môn khỏi bảng điểm. Môn có điểm Khảo thí không xoá được (422) | Sinh viên | 200, 401, 403, 404, 422 |
+
+## Giả lập GPA
+
+Bản sao bảng điểm để thử sửa điểm, thêm môn dự kiến, tính điểm cần đạt cho GPA mục tiêu.
+
+| Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
+|---|---|---|---|---|
+| POST | `/api/simulation/initialize` | Tạo bảng giả lập bằng cách chép bảng điểm hiện tại (đã có thì trả bảng đang có) | Sinh viên | 200, 401, 403 |
+| GET | `/api/simulation/dashboard` | Bảng giả lập + GPA + điểm cần đạt cho GPA mục tiêu. Chưa tạo bảng thì trả 404 | Sinh viên | 200, 400, 401, 403, 404 |
+| POST | `/api/simulation/courses` | Thêm môn dự kiến | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
+| PUT | `/api/simulation/courses/{id}` | Sửa điểm thử của một môn (gửi kèm rowVersion của môn) | Sinh viên | 200, 400, 401, 403, 404, 409 |
+| DELETE | `/api/simulation/courses/{id}` | Xoá một môn khỏi bảng giả lập (bảng điểm thật không đổi) | Sinh viên | 200, 400, 401, 403, 404, 409 |
+| PUT | `/api/simulation/target` | Lưu GPA mục tiêu (0-4) | Sinh viên | 200, 400, 401, 403, 404, 409 |
+| POST | `/api/simulation/preview` | Xem trước kết quả của nhiều thay đổi, KHÔNG lưu | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
+| POST | `/api/simulation/save` | Lưu nhiều thay đổi một lần (tất cả hoặc không gì) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
+| POST | `/api/simulation/reset-original` | Bỏ mọi chỉnh sửa, chép lại bảng điểm thật hiện tại (cần confirmReset = true) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
 
 ## Nhắc lịch
 
@@ -193,6 +209,19 @@ Xem, xử lý và trả lời góp ý.
 |---|---|---|---|---|
 | GET | `/api/admin/feedbacks` | Danh sách góp ý, lọc theo trạng thái, loại, từ khoá | Quản trị viên | 200, 400, 401, 403 |
 | PUT | `/api/admin/feedbacks/{id}` | Đổi trạng thái, trả lời; sinh viên nhận thông báo | Quản trị viên | 200, 400, 401, 403, 404, 422 |
+
+## Quản trị: nhập điểm
+
+Nhập điểm chính thức từ file PDF của Khảo thí: bảng điểm, thi lại, phúc khảo, đính chính.
+
+| Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
+|---|---|---|---|---|
+| POST | `/api/admin/grade-imports` | Tải file PDF lên: đọc điểm, lưu vào bảng tạm, CHƯA ghi vào bảng điểm | Quản trị viên | 200, 400, 401, 403, 409, 422 |
+| GET | `/api/admin/grade-imports` | 100 đợt nhập gần nhất | Quản trị viên | 200, 401, 403 |
+| GET | `/api/admin/grade-imports/{id}` | Chi tiết một đợt và các dòng (dòng lỗi lên đầu, tối đa 500 dòng) | Quản trị viên | 200, 401, 403, 404 |
+| DELETE | `/api/admin/grade-imports/{id}` | Xoá đợt chưa ghi điểm | Quản trị viên | 200, 401, 403, 404, 409 |
+| POST | `/api/admin/grade-imports/{id}/revalidate` | Đối chiếu lại (sau khi sửa danh mục môn, tín chỉ...) | Quản trị viên | 200, 401, 403, 404, 409 |
+| POST | `/api/admin/grade-imports/{id}/commit` | Ghi điểm vào bảng điểm SV. SV chưa có tài khoản: lưu chờ, ghi khi SV xác thực email | Quản trị viên | 200, 400, 401, 403, 404, 409, 422 |
 
 ## Quản trị: thống kê
 

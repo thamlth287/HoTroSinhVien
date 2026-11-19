@@ -11,10 +11,10 @@ Kiến trúc Client – Server: ASP.NET Core Web API xử lý nghiệp vụ và 
 | Tài khoản | Đăng ký bằng mã sinh viên + email trường, xác thực email bằng mã 6 số, đăng nhập (JWT + refresh token), quên / đổi mật khẩu, hồ sơ cá nhân |
 | Lịch học | Lấy thời khoá biểu học kỳ hiện tại từ QLĐT, thêm lịch cá nhân, xem theo tuần |
 | Lập lịch học ảo | Lấy các lớp chuẩn bị đăng ký từ QLĐT, tạo nhiều phương án, thêm môn cá nhân, báo trùng lịch |
-| Điểm và GPA | Bảng điểm, tính GPA hệ 4 theo quy chế KMA, nhập từ Khảo thí, lộ trình GPA mục tiêu |
+| Điểm và GPA | Bảng điểm, tính GPA hệ 4 theo quy chế KMA (môn học lại chỉ tính lần mới nhất), điểm chính thức do quản trị viên nhập từ file PDF của Khảo thí, bảng giả lập GPA để thử điểm và tính điểm cần đạt cho GPA mục tiêu |
 | Nhắc lịch, thông báo | Nhắc trước giờ học qua web / email (dịch vụ chạy nền), thông báo chung của quản trị viên |
 | Góp ý | Sinh viên gửi báo lỗi / góp ý, quản trị viên xử lý và trả lời |
-| Quản trị | Người dùng (khoá, mở khoá, mật khẩu tạm, tạo quản trị viên), học kỳ, môn học, lớp học phần, thống kê truy cập |
+| Quản trị | Người dùng (khoá, mở khoá, mật khẩu tạm, tạo quản trị viên), học kỳ, môn học, lớp học phần, nhập điểm từ PDF, thống kê truy cập |
 
 ## Công nghệ
 
@@ -23,6 +23,7 @@ Kiến trúc Client – Server: ASP.NET Core Web API xử lý nghiệp vụ và 
 - Xác thực JWT Bearer, mật khẩu băm bằng `PasswordHasher` của ASP.NET Core Identity
 - HTML, CSS, JavaScript (ES module), không dùng framework giao diện
 - Gửi email qua Gmail SMTP
+- Đọc file PDF điểm của Khảo thí: thư viện PdfPig (`PdfPig` 0.1.16, giấy phép Apache 2.0), lấy từng chữ kèm toạ độ để dựng lại bảng
 - Kiểm thử: xUnit (unit test), Postman / Newman (kiểm thử API)
 
 ## Cấu trúc thư mục
@@ -59,7 +60,7 @@ Các lệnh chạy trong PowerShell hoặc Terminal của Rider.
 ### 1. Lấy mã nguồn
 
 ```powershell
-git clone https://github.com/thamlth287/HoTroSinhVien ThucTapCoSo
+git clone https://github.com/thamlth287/HoTroSinhVien giThucTapCoSo
 cd ThucTapCoSo
 ```
 
@@ -155,6 +156,15 @@ dotnet run --launch-profile http -- --remove-demo   # xoá toàn bộ dữ liệ
 
 Lệnh cần học kỳ hiện tại, 2 học kỳ trước và 1 học kỳ sau trong bảng `semesters` (migration đã tạo sẵn các học kỳ 2023-2027) và tài khoản quản trị viên đã được tạo.
 
+### 7. Nhập điểm chính thức từ Khảo thí (quản trị viên)
+
+1. Đăng nhập bằng tài khoản quản trị viên, mở **Quản trị → Nhập điểm**.
+2. Chọn file PDF điểm do Khảo thí phát hành (bảng điểm học kỳ, thi lại, phúc khảo hoặc đính chính). Học kỳ ghi trong file phải có sẵn ở trang **Học kỳ**.
+3. Xem các dòng đọc được: dòng lỗi lên đầu, có thẻ đếm số dòng của sinh viên chưa có tài khoản. Sửa danh mục môn nếu cần rồi bấm **Kiểm tra lại**.
+4. Bấm **Ghi điểm**. Sinh viên đã có tài khoản thấy điểm ngay; sinh viên chưa có tài khoản sẽ nhận điểm khi đăng ký và xác thực email.
+
+Đợt đã ghi điểm không xoá được. Đừng đưa file PDF điểm vào Git (`.gitignore` đã chặn `*.pdf`).
+
 ## Kiểm thử
 
 ### Unit test (xUnit)
@@ -165,7 +175,7 @@ Lệnh cần học kỳ hiện tại, 2 học kỳ trước và 1 học kỳ sau
 dotnet test
 ```
 
-68 test cho các quy tắc không cần CSDL: chấm điểm và tính GPA (`GpaCalculator`), phát hiện trùng lịch (`PlanConflictFinder`), kiểm tra buổi học cá nhân, mã sinh viên, tên học kỳ, kiểm tra dữ liệu đầu vào của DTO.
+88 test cho các quy tắc không cần CSDL: chấm điểm và tính GPA (`GpaCalculator`, gồm điểm Khảo thí, mã kết quả, học lại), đọc bảng điểm PDF (`GradePdfParser`), phát hiện trùng lịch (`PlanConflictFinder`), kiểm tra buổi học cá nhân, mã sinh viên, tên học kỳ, kiểm tra dữ liệu đầu vào của DTO.
 
 ### Kiểm thử API (Postman)
 
@@ -174,7 +184,15 @@ dotnet test
 3. Ở môi trường **HoTroSinhVien - Local**, điền cột giá trị hiện tại (Current value): `studentId`, `studentPassword` (một tài khoản sinh viên **đã xác thực email**, không dùng mật khẩu tạm), `adminId`, `adminPassword`.
 4. Chọn môi trường ở góc trên bên phải, Run collection, bỏ tick "Stop run if an error occurs".
 
-Kết quả mong đợi: 118 request, 478 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
+Kết quả mong đợi: 143 request, 527 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
+
+Thư mục **V. Giả lập GPA** thêm một môn thử vào bảng giả lập của sinh viên thử rồi xoá, GPA mục tiêu được lưu lại đúng giá trị cũ. Thư mục **I. Nhập điểm từ PDF** chỉ thử phân quyền và các ca bị từ chối, dùng file `tests/postman/khong-phai-pdf.txt`; nếu Postman báo không thấy file, vào **Settings → General → Working directory** chọn thư mục `tests/postman`. Ca tải PDF điểm thật kiểm thử bằng tay trên trang **Nhập điểm**, vì file đó có điểm của sinh viên khác.
+
+Chạy bằng Newman (nếu đã cài Node.js), đứng ở thư mục `tests/postman`:
+
+```powershell
+newman run HoTroSinhVien.postman_collection.json -e HoTroSinhVien.local.postman_environment.json --working-dir . --env-var studentId=<mã SV> --env-var studentPassword=<mật khẩu> --env-var adminId=admin --env-var adminPassword=<mật khẩu>
+```
 
 ## Đóng gói bản chạy chính thức (Release)
 
@@ -253,4 +271,6 @@ Khi chỉ ghi tên file, SQL Server lưu vào thư mục Backup mặc định c�
 - Vai trò (sinh viên / quản trị viên) lấy từ token do máy chủ cấp, không tin giá trị client gửi lên; API quản trị đều có `[Authorize(Roles = "ADMIN")]`.
 - Mọi truy vấn dữ liệu cá nhân lọc theo mã người dùng trong token: sinh viên không xem hay sửa được dữ liệu của người khác (trả 404).
 - Mật khẩu QLĐT chỉ dùng trong lúc lấy dữ liệu, không lưu và không ghi vào log.
-- `.gitignore` chặn đưa lên Git: file sao lưu `.bak`, thư mục dữ liệu cá nhân lấy từ QLĐT (`qldt_all/`, `qldt_profile/`), kết quả chạy test. Bí mật nằm trong user-secrets nên không có trong repo.
+- Chỉ quản trị viên tải được file PDF điểm. File chỉ được đọc rồi bỏ, không lưu lại trên máy chủ (chỉ lưu mã băm SHA-256 để chặn tải trùng). Điểm của sinh viên chưa có tài khoản được giữ ở trạng thái chờ và chỉ ghi vào bảng điểm khi chính sinh viên đó xác thực email trường.
+- Môn có điểm Khảo thí: sinh viên không sửa, không xoá được; mọi lần ghi điểm chính thức đều lưu nhật ký (`grade_change_logs`).
+- `.gitignore` chặn đưa lên Git: file sao lưu `.bak`, thư mục dữ liệu cá nhân lấy từ QLĐT (`qldt_all/`, `qldt_profile/`), kết quả chạy test, mọi file `.pdf` (file điểm có điểm của sinh viên khác). Bí mật nằm trong user-secrets nên không có trong repo.

@@ -40,7 +40,7 @@ public class StudentCoursesController : ControllerBase
         [FromBody] SaveStudentCourseRequest request, CancellationToken cancellationToken)
         => Ok(await _service.CreateAsync(User.GetUserId(), request, cancellationToken));
 
-    /// <summary>Sửa môn (tên, tín chỉ, học kỳ, điểm).</summary>
+    /// <summary>Sửa môn (tên, tín chỉ, học kỳ, điểm). Môn có điểm Khảo thí không sửa được (422).</summary>
     [HttpPut("{id:long}")]
     [ProducesResponseType<StudentCourseSavedResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -51,8 +51,9 @@ public class StudentCoursesController : ControllerBase
         long id, [FromBody] SaveStudentCourseRequest request, CancellationToken cancellationToken)
         => Ok(await _service.UpdateAsync(User.GetUserId(), id, request, cancellationToken));
 
-    /// <summary>Xoá môn khỏi bảng điểm.</summary>
+    /// <summary>Xoá môn khỏi bảng điểm. Môn có điểm Khảo thí không xoá được (422).</summary>
     [HttpDelete("{id:long}")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MessageResponse>> Delete(long id, CancellationToken cancellationToken)

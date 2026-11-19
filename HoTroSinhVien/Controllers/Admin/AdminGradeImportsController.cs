@@ -25,6 +25,7 @@ public class AdminGradeImportsController : ControllerBase
 
     /// <summary>Tải file PDF lên: đọc điểm, lưu vào bảng tạm, CHƯA ghi vào bảng điểm.</summary>
     [HttpPost]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(GradeImportRules.MaxFileBytes + 1_000_000)]
     [ProducesResponseType<GradeImportDetailResponse>(StatusCodes.Status200OK)]
@@ -52,6 +53,7 @@ public class AdminGradeImportsController : ControllerBase
 
     /// <summary>Đối chiếu lại (sau khi sửa danh mục môn, tín chỉ...).</summary>
     [HttpPost("{id:long}/revalidate")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<GradeImportDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<GradeImportDetailResponse>> Revalidate(long id, CancellationToken cancellationToken)
@@ -59,6 +61,8 @@ public class AdminGradeImportsController : ControllerBase
 
     /// <summary>Ghi điểm vào bảng điểm SV. SV chưa có tài khoản: lưu chờ, ghi khi SV xác thực email.</summary>
     [HttpPost("{id:long}/commit")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<GradeImportCommitResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
@@ -68,6 +72,7 @@ public class AdminGradeImportsController : ControllerBase
 
     /// <summary>Xoá đợt chưa ghi điểm.</summary>
     [HttpDelete("{id:long}")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<MessageResponse>> Delete(long id, CancellationToken cancellationToken)

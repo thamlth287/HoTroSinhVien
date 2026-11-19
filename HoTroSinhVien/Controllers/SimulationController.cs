@@ -30,8 +30,9 @@ public class SimulationController : ControllerBase
     public async Task<ActionResult<SimulationInitResponse>> Initialize(CancellationToken cancellationToken)
         => Ok(await _service.InitializeAsync(User.GetUserId(), cancellationToken));
 
-    /// <summary>Bảng giả lập + GPA + điểm cần đạt cho GPA mục tiêu. Chưa tạo bảng -> 404.</summary>
+    /// <summary>Bảng giả lập + GPA + điểm cần đạt cho GPA mục tiêu. Chưa tạo bảng thì trả 404.</summary>
     [HttpGet("dashboard")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SimulationDashboardResponse>> GetDashboard(
@@ -40,6 +41,8 @@ public class SimulationController : ControllerBase
 
     /// <summary>Thêm môn dự kiến.</summary>
     [HttpPost("courses")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationCourseSavedResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
@@ -49,6 +52,7 @@ public class SimulationController : ControllerBase
 
     /// <summary>Sửa điểm thử của một môn (gửi kèm rowVersion của môn).</summary>
     [HttpPut("courses/{id:long}")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationCourseSavedResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -58,6 +62,7 @@ public class SimulationController : ControllerBase
 
     /// <summary>Xoá một môn khỏi bảng giả lập (bảng điểm thật không đổi).</summary>
     [HttpDelete("courses/{id:long}")]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -67,6 +72,8 @@ public class SimulationController : ControllerBase
 
     /// <summary>Lưu GPA mục tiêu (0-4).</summary>
     [HttpPut("target")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationTargetResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<SimulationTargetResponse>> SaveTarget(
@@ -75,6 +82,8 @@ public class SimulationController : ControllerBase
 
     /// <summary>Xem trước kết quả của nhiều thay đổi, KHÔNG lưu.</summary>
     [HttpPost("preview")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
@@ -84,6 +93,8 @@ public class SimulationController : ControllerBase
 
     /// <summary>Lưu nhiều thay đổi một lần (tất cả hoặc không gì).</summary>
     [HttpPost("save")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
@@ -93,6 +104,8 @@ public class SimulationController : ControllerBase
 
     /// <summary>Bỏ mọi chỉnh sửa, chép lại bảng điểm thật hiện tại (cần confirmReset = true).</summary>
     [HttpPost("reset-original")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<SimulationDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]

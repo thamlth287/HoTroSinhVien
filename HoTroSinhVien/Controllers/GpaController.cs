@@ -22,7 +22,7 @@ public class GpaController : ControllerBase
         _gpaService = gpaService;
     }
 
-    /// <summary>Bảng điểm + GPA.</summary>
+    /// <summary>Bảng điểm + GPA. Điểm Khảo thí được ưu tiên; môn học nhiều lần chỉ tính lần mới nhất.</summary>
     [HttpGet("dashboard")]
     [ProducesResponseType<GpaDashboardResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
