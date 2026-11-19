@@ -164,6 +164,7 @@ builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
 builder.Services.AddScoped<IQldtService, QldtService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
+builder.Services.AddScoped<ISimulationService, SimulationService>();
 
 builder.Services.AddScoped<ICourseImportService, CourseImportService>();
 

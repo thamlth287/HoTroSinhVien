@@ -17,6 +17,7 @@ public sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
         ("Lập lịch học ảo", "Phương án thời khoá biểu trước khi đăng ký tín chỉ, báo trùng lịch."),
         ("Lấy dữ liệu QLĐT", "Đăng nhập QLĐT bằng mã sinh viên và mật khẩu (không lưu) để lấy thời khoá biểu và lớp chuẩn bị đăng ký."),
         ("Điểm và GPA", "Bảng điểm cá nhân và GPA hệ 4."),
+        ("Giả lập GPA", "Bản sao bảng điểm để thử sửa điểm, thêm môn dự kiến, tính điểm cần đạt cho GPA mục tiêu."),
         ("Nhắc lịch", "Cài đặt nhắc trước giờ học."),
         ("Thông báo", "Hộp thông báo của người đang đăng nhập."),
         ("Góp ý", "Sinh viên gửi báo lỗi, góp ý và xem câu trả lời."),
