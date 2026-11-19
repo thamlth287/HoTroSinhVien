@@ -25,6 +25,13 @@ const sessionsOverlap = (a, b) =>
   a.startPeriod <= b.endPeriod && b.startPeriod <= a.endPeriod &&
   a.startWeek <= b.endWeek && b.startWeek <= a.endWeek;
 
+// Khoá nhận diện một chỗ trùng: so trước/sau khi thêm để biết có chỗ trùng MỚI hay không
+const conflictKey = (c) => [c.first.kind, c.first.id, c.second.kind, c.second.id, c.dayOfWeek, c.fromPeriod, c.fromWeek].join("|");
+const hasNewConflict = (before, after) => {
+  const old = new Set(before.map(conflictKey));
+  return after.some((c) => !old.has(conflictKey(c)));
+};
+
 const sectionsOverlap = (x, y) => x.sessions.some((a) => y.sessions.some((b) => sessionsOverlap(a, b)));
 
 function readStore() {
@@ -173,10 +180,6 @@ function start() {
 
   function renderTabs() {
     plansEmpty.hidden = plans.length > 0;
-    // Đã có lịch đăng ký thật trên QLĐT -> hết giai đoạn thử: ẩn ô tạo phương án
-    const registered = plans.some((p) => p.source === "QLDT");
-    newForm.hidden = registered;
-    document.getElementById("plans-registered").hidden = !registered;
     tabs.replaceChildren(...plans.map((p) => {
       const button = el("button", "plan-tab");
       button.type = "button";
@@ -248,7 +251,6 @@ function start() {
     planNote.hidden = !plan.note;
     planNote.textContent = plan.note ? `Ghi chú: ${plan.note}` : "";
     setPrimaryButton.hidden = plan.isPrimary || isQldtPlan();
-    copyButton.hidden = isQldtPlan();      // đăng ký xong không tạo phương án thử nữa
     deleteButton.hidden = isQldtPlan();    // lịch thật chỉ đổi khi đồng bộ lại
 
     renderWeekOptions(resetWeek);
@@ -573,10 +575,10 @@ function start() {
       const data = await api(`/api/plans/${plan.id}/sections`, {
         method: "POST", body: { sectionId: s.id, replaceSameCourse },
       });
-      const before = plan.conflicts.length;
+      const before = plan.conflicts;
       showPlan(data);
       const message = replaceSameCourse ? `Đã đổi sang lớp ${s.sectionCode}.` : `Đã thêm lớp ${s.sectionCode}.`;
-      if (data.conflicts.length > before) {
+      if (hasNewConflict(before, data.conflicts)) {
         showAlert(alertBox, "info", `${message} Lớp này trùng lịch với lớp khác trong phương án - xem khung đỏ bên dưới.`);
       } else {
         showAlert(alertBox, "success", message);
@@ -718,14 +720,8 @@ function start() {
         const skipped = data.sync?.warnings ?? [];
         showAlert(alertBox, skipped.length ? "info" : "success",
           skipped.length ? `${data.message} ${skipped.length} ghi chú: ${skipped.slice(0, 3).join(" ")}` : data.message);
-        // phương án "Đã đăng ký trên QLĐT" vừa tạo -> mở nó; đã có -> tải lại để thấy lớp mới
-        const qldtPlanId = data.sync?.registeredPlanId;
-        if (qldtPlanId) {   // phương án thử đã bị xoá -> mở lịch đã đăng ký
-          plan = { ...plan, id: -1 };   // buộc tải lại chi tiết
-          loadPlans(qldtPlanId);
-        } else {
-          loadPlans(plan.id);
-        }
+        // Ở lại phương án đang xếp; tải lại danh sách để thấy phương án "Đã đăng ký trên QLĐT" (nếu có)
+        loadPlans(plan.id);
       } else {
         showAlert(alertBox, "info",
           `${data.message} Danh sách này thuộc ${data.semesterDisplayName}, khác học kỳ của phương án đang xem - chọn học kỳ đó ở trên để dùng.`);
@@ -751,12 +747,13 @@ function start() {
       const data = editing
         ? await api(`/api/plans/${plan.id}/custom-courses/${editing.id}`, { method: "PUT", body })
         : await api(`/api/plans/${plan.id}/custom-courses`, { method: "POST", body });
-      const before = plan.conflicts.length;
+      const before = plan.conflicts;
       closeCustom();
       showPlan(data);
       const message = editing ? `Đã lưu môn cá nhân "${body.name}".` : `Đã thêm môn cá nhân "${body.name}".`;
-      showAlert(alertBox, data.conflicts.length > before ? "info" : "success",
-        data.conflicts.length > before ? `${message} Môn này trùng lịch với mục khác - xem khung đỏ.` : message);
+      const clash = hasNewConflict(before, data.conflicts);
+      showAlert(alertBox, clash ? "info" : "success",
+        clash ? `${message} Môn này trùng lịch với mục khác - xem khung đỏ.` : message);
       loadPlans(plan.id);
     },
   });

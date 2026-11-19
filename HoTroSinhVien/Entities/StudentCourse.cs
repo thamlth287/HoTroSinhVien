@@ -42,6 +42,21 @@ public class StudentCourse
     /// <summary>Điểm học phần - cột tính toán của SQL Server (chỉ đọc).</summary>
     public decimal? CourseScore { get; private set; }
 
+    /// <summary>Điểm học phần do Khảo thí công bố (nhập từ PDF); có thì ưu tiên hơn điểm tự tính.</summary>
+    public decimal? OfficialCourseScore { get; set; }
+
+    /// <summary>Điểm chữ do Khảo thí công bố.</summary>
+    public string? OfficialLetterGrade { get; set; }
+
+    /// <summary>Mã kết quả của Khảo thí: N25, V (vắng thi), K, DC, TKD…</summary>
+    public string? OfficialResultCode { get; set; }
+
+    /// <summary>Đợt nhập PDF gần nhất ghi vào môn này.</summary>
+    public long? LastImportBatchId { get; set; }
+
+    /// <summary>Kết quả này là của đợt thi lại.</summary>
+    public bool IsRetakeResult { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public DateTime UpdatedAt { get; set; }
@@ -51,4 +66,6 @@ public class StudentCourse
     public Semester Semester { get; set; } = null!;
 
     public Course? Course { get; set; }
+
+    public GradeImportBatch? LastImportBatch { get; set; }
 }

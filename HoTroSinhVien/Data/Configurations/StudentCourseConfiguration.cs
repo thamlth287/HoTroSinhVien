@@ -34,6 +34,8 @@ public class StudentCourseConfiguration : IEntityTypeConfiguration<StudentCourse
             table.HasCheckConstraint("chk_sc_completed",
                 "study_status <> 'COMPLETED' OR (component_score_1 IS NOT NULL AND component_score_2 IS NOT NULL " +
                 "AND final_exam_score IS NOT NULL AND special_grade_code IS NULL)");
+            table.HasCheckConstraint("chk_sc_official_score",
+                "official_course_score IS NULL OR official_course_score BETWEEN 0 AND 10");
             table.HasCheckConstraint("chk_sc_special_code",
                 "special_grade_code IS NULL OR (special_grade_code LIKE 'N[0-9]%' AND final_exam_score IS NULL)");
         });
@@ -48,6 +50,9 @@ public class StudentCourseConfiguration : IEntityTypeConfiguration<StudentCourse
         builder.Property(sc => sc.ComponentScore2).HasColumnType("decimal(4,2)");
         builder.Property(sc => sc.FinalExamScore).HasColumnType("decimal(4,2)");
         builder.Property(sc => sc.SpecialGradeCode).HasMaxLength(20).IsUnicode(false);
+        builder.Property(sc => sc.OfficialCourseScore).HasColumnType("decimal(4,2)");
+        builder.Property(sc => sc.OfficialLetterGrade).HasMaxLength(2).IsUnicode(false);
+        builder.Property(sc => sc.OfficialResultCode).HasMaxLength(20);
 
         // KHÔNG đặt HasDefaultValue cho cột bool: EF coi false là "chưa gán" và để SQL điền mặc định
 
@@ -74,6 +79,12 @@ public class StudentCourseConfiguration : IEntityTypeConfiguration<StudentCourse
         builder.HasOne(sc => sc.Course).WithMany()
             .HasForeignKey(sc => sc.CourseId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        // Đợt nhập PDF gần nhất; không xoá đợt nhập đã ghi điểm
+        builder.HasOne(sc => sc.LastImportBatch).WithMany()
+            .HasForeignKey(sc => sc.LastImportBatchId)
+            .OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(sc => sc.LastImportBatchId);
 
         // Một môn chỉ xuất hiện 1 lần trong 1 học kỳ của 1 SV (học lại thì ở học kỳ khác)
         builder.HasIndex(sc => new { sc.StudentId, sc.SemesterId, sc.CourseId })

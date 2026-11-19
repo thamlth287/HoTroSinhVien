@@ -14,7 +14,9 @@ public static class PlanConflictFinder
     public static List<PlanConflictResponse> Find(
         IReadOnlyList<SectionResponse> sections, IReadOnlyList<CustomCourseResponse> customCourses)
     {
+        // Lớp đã huỷ không học nữa: không tính trùng lịch (giao diện vẫn cảnh báo để SV đổi lớp)
         var items = sections
+            .Where(s => s.Status != SectionRules.Statuses.Cancelled)
             .Select(s => new Item(new PlanItemRef(PlanRules.ItemKinds.Section, s.Id, s.SectionCode),
                 s.Sessions.Select(x => new Slot(x.DayOfWeek, x.StartPeriod, x.EndPeriod, x.StartWeek, x.EndWeek)).ToList()))
             .Concat(customCourses.Select(c => new Item(new PlanItemRef(PlanRules.ItemKinds.Custom, c.Id, c.Name),
@@ -51,7 +53,8 @@ public static class PlanConflictFinder
             .ToList();
     }
 
-    /// <summary>Tổng tín chỉ các lớp của trường, mỗi môn tính 1 lần; môn chưa rõ tín chỉ không tính.</summary>
+    /// <summary>Tổng tín chỉ các lớp của trường, mỗi môn tính 1 lần; môn chưa rõ tín chỉ và lớp đã huỷ không tính.</summary>
     public static int TotalCredits(IEnumerable<SectionResponse> sections) =>
-        sections.GroupBy(s => s.CourseId).Sum(g => g.First().Credits ?? 0);
+        sections.Where(s => s.Status != SectionRules.Statuses.Cancelled)
+            .GroupBy(s => s.CourseId).Sum(g => g.First().Credits ?? 0);
 }

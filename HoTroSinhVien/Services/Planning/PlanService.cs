@@ -412,26 +412,25 @@ public class PlanService : IPlanService
 
     // Hàm dùng chung
 
-    /// <summary>Phương án QLĐT phản ánh lớp đã đăng ký thật: chỉ đồng bộ mới đổi lớp (môn cá nhân vẫn thêm được).</summary>
+    /// <summary>
+    /// Phương án QLĐT phản ánh lớp đã đăng ký thật: chỉ đồng bộ mới đổi lớp (môn cá nhân vẫn thêm được).
+    /// Muốn thử đổi lớp: sao chép thành phương án thử.
+    /// </summary>
     private static void EnsureEditableSections(SchedulePlan plan)
     {
         if (plan.Source == PlanRules.Sources.Qldt)
         {
             throw new BusinessRuleException(
-                "Lịch đã đăng ký trên QLĐT chỉ thay đổi khi đồng bộ lại. Muốn đổi lớp, hãy đổi trên QLĐT (trong đợt đăng ký) rồi đồng bộ.");
+                "Lịch đã đăng ký trên QLĐT chỉ thay đổi khi đồng bộ lại. Muốn thử đổi lớp, bấm \"Sao chép\" để tạo phương án thử từ lịch này.");
         }
     }
 
+    /// <summary>
+    /// Phương án thử luôn tạo được (kể cả khi đã có lịch đăng ký trên QLĐT): sinh viên xếp thử các lớp
+    /// đang mở đăng ký và lịch cá nhân, lưu lại phương án thay vì chụp màn hình (người dùng chốt 19/11/2026).
+    /// </summary>
     private async Task EnsureCanAddPlanAsync(string studentId, int semesterId, string name, CancellationToken cancellationToken)
     {
-        // Đã đăng ký thật trên QLĐT -> hết giai đoạn thử, học kỳ chỉ còn lịch đã đăng ký (người dùng chốt 09/11/2026)
-        if (await _db.SchedulePlans.AnyAsync(p => p.StudentId == studentId && p.SemesterId == semesterId
-                                                  && p.Source == PlanRules.Sources.Qldt, cancellationToken))
-        {
-            throw new BusinessRuleException(
-                $"Bạn đã đăng ký lớp trên QLĐT cho học kỳ này nên không tạo phương án thử nữa. Lịch của bạn là \"{PlanRules.QldtPlanName}\".");
-        }
-
         var names = await _db.SchedulePlans
             .Where(p => p.StudentId == studentId && p.SemesterId == semesterId)
             .Select(p => p.Name)
@@ -463,8 +462,13 @@ public class PlanService : IPlanService
         {
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 } sql)
         {
+            // 2 yêu cầu tạo phương án đầu tiên cùng lúc: cả 2 muốn làm phương án chính
+            if (sql.Message.Contains("ux_schedule_plans_primary", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ConflictException("Bạn vừa tạo một phương án khác cùng lúc. Tải lại trang rồi thử lại.");
+            }
             throw new ConflictException($"Bạn đã có phương án tên \"{name}\" trong học kỳ này.");
         }
     }

@@ -100,4 +100,14 @@ public class PlanConflictFinderTests
 
         Assert.Equal(5, PlanConflictFinder.TotalCredits([lt, th, khac, chuaRo]));
     }
+
+    [Fact]
+    public void LopDaHuy_KhongTinhTrung_KhongTinhTinChi()
+    {
+        var a = Section(1, 10, 3, (2, 1, 3, 1, 15));
+        var huy = Section(2, 11, 2, (2, 1, 3, 1, 15)) with { Status = "CANCELLED" };   // cùng giờ nhưng lớp đã huỷ
+
+        Assert.Empty(PlanConflictFinder.Find([a, huy], []));
+        Assert.Equal(3, PlanConflictFinder.TotalCredits([a, huy]));
+    }
 }

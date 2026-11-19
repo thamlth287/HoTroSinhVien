@@ -47,9 +47,7 @@ public record SectionSyncSummary(
     IReadOnlyList<string> Warnings,
     int? RegisteredPlanId = null,
     bool RegisteredPlanCreated = false,
-    int RegisteredSections = 0,
-    int DeletedPlans = 0,
-    int MovedCustomCourses = 0);
+    int RegisteredSections = 0);
 
 /// <summary>Kết quả lấy thời khoá biểu học kỳ hiện tại từ QLĐT.</summary>
 public record TimetableSyncResponse(

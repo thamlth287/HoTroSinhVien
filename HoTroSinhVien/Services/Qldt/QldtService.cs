@@ -212,7 +212,7 @@ public partial class QldtService : IQldtService
         var summary = await UpsertSectionsAsync(semester, page.Courses, courseOfOption, classesByOption, registeredRows, warnings, now, cancellationToken);
 
         // 4.
-        (int? Id, bool Created, int Count, int Deleted, int Moved) plan = (null, false, 0, 0, 0);
+        (int? Id, bool Created, int Count) plan = (null, false, 0);
         var rows = page.Courses.Select(option =>
         {
             var registered = RegisteredOf(option, registeredRows);
@@ -265,14 +265,12 @@ public partial class QldtService : IQldtService
                       + (noSections > 0 ? $" {noSections} môn vẫn chưa có lớp nào." : "")
                       + (page.RegistrationPeriod is { } period ? $" Hạn đăng ký trên QLĐT: {period}." : "")
             + (plan.Id is null
-                ? " QLĐT chưa ghi nhận lớp nào bạn đã đăng ký."
+                ? ""
                 : plan.Created
-                    ? $" Đã tạo phương án \"{PlanRules.QldtPlanName}\" ({plan.Count} lớp) và đặt làm phương án chính."
-                    : $" Phương án \"{PlanRules.QldtPlanName}\" đã cập nhật ({plan.Count} lớp).")
-            + (plan.Deleted > 0
-                ? $" Đã xoá {plan.Deleted} phương án thử vì bạn đã đăng ký thật"
-                  + (plan.Moved > 0 ? $" (chuyển {plan.Moved} môn cá nhân sang lịch đã đăng ký)." : ".")
-                : "");
+                    ? $" Đã tạo phương án \"{PlanRules.QldtPlanName}\" ({plan.Count} lớp đã đăng ký) để đối chiếu; các phương án thử của bạn giữ nguyên."
+                    : plan.Count == 0
+                        ? $" QLĐT không còn lớp nào bạn đã đăng ký, phương án \"{PlanRules.QldtPlanName}\" đã được làm trống."
+                        : $" Phương án \"{PlanRules.QldtPlanName}\" đã cập nhật ({plan.Count} lớp).");
         return result with
         {
             Message = message,
@@ -282,22 +280,38 @@ public partial class QldtService : IQldtService
                 Warnings = warnings.Distinct().Take(30).ToList(),
                 RegisteredPlanId = plan.Id,
                 RegisteredPlanCreated = plan.Created,
-                RegisteredSections = plan.Count,
-                DeletedPlans = plan.Deleted,
-                MovedCustomCourses = plan.Moved
+                RegisteredSections = plan.Count
             }
         };
     }
 
-    /// <summary>Phương án "Đã đăng ký trên QLĐT" = đúng các lớp QLĐT ghi nhận bạn đã đăng ký. Người dùng chốt (09/11/2026).</summary>
-    private async Task<(int? Id, bool Created, int Count, int Deleted, int Moved)> UpsertRegisteredPlanAsync(
+    /// <summary>
+    /// Phương án "Đã đăng ký trên QLĐT" = đúng các lớp QLĐT ghi nhận bạn đã đăng ký, chỉ để đối chiếu.
+    /// Không đụng tới phương án thử của sinh viên (người dùng chốt 19/11/2026: lập lịch ảo là để xếp thử rồi lưu lại).
+    /// </summary>
+    private async Task<(int? Id, bool Created, int Count)> UpsertRegisteredPlanAsync(
         string studentId, Semester semester, IReadOnlyList<QldtStudyRegisterPage.ClassRow> registeredRows,
         List<string> warnings, DateTime now, CancellationToken cancellationToken)
     {
         var codes = registeredRows.Select(r => SectionRules.Normalize(r.SectionCode)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        var plan = await _db.SchedulePlans.Include(p => p.Sections)
+            .FirstOrDefaultAsync(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId
+                                      && p.Source == PlanRules.Sources.Qldt, cancellationToken);
+
         if (codes.Count == 0)
         {
-            return (null, false, 0, 0, 0);
+            if (plan is null)
+            {
+                return (null, false, 0);
+            }
+
+            // Đã huỷ hết lớp trên QLĐT -> lịch đăng ký không còn lớp nào (môn cá nhân giữ nguyên)
+            plan.Sections.Clear();
+            plan.SyncedAt = now;
+            plan.UpdatedAt = now;
+            await _db.SaveChangesAsync(cancellationToken);
+            return (plan.PlanId, false, 0);
         }
 
         var sectionIds = await _db.CourseSections
@@ -309,9 +323,6 @@ public partial class QldtService : IQldtService
             warnings.Add($"Lớp đã đăng ký {missing} không đọc được lịch nên chưa có trong phương án.");
         }
 
-        var plan = await _db.SchedulePlans.Include(p => p.Sections).Include(p => p.CustomCourses)
-            .FirstOrDefaultAsync(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId
-                                      && p.Source == PlanRules.Sources.Qldt, cancellationToken);
         var created = plan is null;
         if (plan is null)
         {
@@ -332,7 +343,8 @@ public partial class QldtService : IQldtService
                 Name = name,
                 Source = PlanRules.Sources.Qldt,
                 Note = "Tự tạo từ các lớp đã đăng ký trên QLĐT. Đồng bộ lại để cập nhật.",
-                IsPrimary = false,
+                // Chưa có phương án nào -> thành phương án chính; đã có thì giữ lựa chọn của sinh viên
+                IsPrimary = names.Count == 0,
                 CreatedAt = now
             };
             _db.SchedulePlans.Add(plan);
@@ -347,51 +359,9 @@ public partial class QldtService : IQldtService
         }
         plan.SyncedAt = now;
         plan.UpdatedAt = now;
-
-        // Phương án thử của học kỳ: chuyển môn cá nhân của phương án đang là chính, rồi xoá hết
-        var trials = await _db.SchedulePlans
-            .Include(p => p.CustomCourses).ThenInclude(c => c.Sessions)
-            .Where(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId && p.Source != PlanRules.Sources.Qldt)
-            .AsSplitQuery()
-            .ToListAsync(cancellationToken);
-
-        var moved = 0;
-        var donor = trials.FirstOrDefault(p => p.IsPrimary) ?? trials.OrderByDescending(p => p.UpdatedAt).FirstOrDefault();
-        if (donor is not null)
-        {
-            foreach (var custom in donor.CustomCourses.OrderBy(c => c.CreatedAt))
-            {
-                if (plan.CustomCourses.Count >= PlanRules.MaxCustomCoursesPerPlan
-                    || plan.CustomCourses.Any(c => string.Equals(c.Name, custom.Name, StringComparison.CurrentCultureIgnoreCase)))
-                {
-                    continue;
-                }
-                plan.CustomCourses.Add(new PlanCustomCourse
-                {
-                    Name = custom.Name,
-                    Note = custom.Note,
-                    CreatedAt = now,
-                    Sessions = custom.Sessions.Select(x => new PlanCustomSession
-                    {
-                        DayOfWeek = x.DayOfWeek, StartPeriod = x.StartPeriod, EndPeriod = x.EndPeriod,
-                        Room = x.Room, StartWeek = x.StartWeek, EndWeek = x.EndWeek
-                    }).ToList()
-                });
-                moved++;
-            }
-        }
-
-        _db.SchedulePlans.RemoveRange(trials);   // lớp đã chọn + môn cá nhân của chúng xoá theo (CASCADE)
         await _db.SaveChangesAsync(cancellationToken);
 
-        // Phương án thử (có thể là chính cũ) đã xoá ở lần lưu trên -> giờ mới đặt phương án QLĐT làm chính
-        if (!plan.IsPrimary)
-        {
-            plan.IsPrimary = true;
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-
-        return (plan.PlanId, created, wanted.Count, trials.Count, moved);
+        return (plan.PlanId, created, wanted.Count);
     }
 
     /// <summary>Với mỗi môn: chọn môn ở ô "Chọn học phần" rồi bấm "Hiển thị lớp" (một lần gửi form ASP.NET).</summary>

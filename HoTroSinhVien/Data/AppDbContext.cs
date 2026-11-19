@@ -21,6 +21,11 @@ public class AppDbContext : DbContext
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<GradeConversion> GradeConversions => Set<GradeConversion>();
     public DbSet<StudentCourse> StudentCourses => Set<StudentCourse>();
+    public DbSet<GradeImportBatch> GradeImportBatches => Set<GradeImportBatch>();
+    public DbSet<GradeImportRow> GradeImportRows => Set<GradeImportRow>();
+    public DbSet<GradeChangeLog> GradeChangeLogs => Set<GradeChangeLog>();
+    public DbSet<SimulationPlan> SimulationPlans => Set<SimulationPlan>();
+    public DbSet<SimulationCourse> SimulationCourses => Set<SimulationCourse>();
     public DbSet<ClassPeriod> ClassPeriods => Set<ClassPeriod>();
     public DbSet<CourseSection> CourseSections => Set<CourseSection>();
     public DbSet<SectionSession> SectionSessions => Set<SectionSession>();
