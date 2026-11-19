@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Grades;
 
-/// <summary>Chuyển từ GpaService của bản GPA-Nhaphockma, GIỮ NGUYÊN quy tắc tính.</summary>
+/// <summary>Bảng điểm và GPA của sinh viên (GPA v2: học lại lấy lần mới nhất, ưu tiên điểm Khảo thí).</summary>
 public class GpaService : IGpaService
 {
     private readonly AppDbContext _db;
@@ -34,48 +34,40 @@ public class GpaService : IGpaService
 
     public async Task<GpaDashboardResponse> GetDashboardAsync(string studentId, GpaDashboardQuery query, CancellationToken cancellationToken = default)
     {
-        // 1.
         var conversions = await _db.GradeConversions.AsNoTracking()
             .OrderByDescending(g => g.MinScore)
             .ToListAsync(cancellationToken);
 
-        // 2.
-        var rows = _db.StudentCourses.AsNoTracking()
-            .Where(sc => sc.StudentId == studentId);
-
-        // Lọc năm học / kỳ theo tên học kỳ: "2025-2026" + kỳ 1 -> tên "2025_2026_1"
-        if (!string.IsNullOrWhiteSpace(query.AcademicYear))
-        {
-            var prefix = query.AcademicYear.Replace('-', '_') + "_";
-            rows = rows.Where(sc => sc.Semester.Name.StartsWith(prefix));
-        }
-
-        if (query.TermNo is { } term)
-        {
-            var suffix = "_" + term;
-            rows = rows.Where(sc => sc.Semester.Name.EndsWith(suffix));
-        }
-
-        var items = await rows
-            .OrderBy(sc => sc.Semester.StartDate)
-            .Select(sc => new
+        // Lấy MỌI lần học rồi mới chọn lần mới nhất, sau đó mới lọc năm học/kỳ (giống bản GPA-Nhaphockma)
+        var all = await _db.StudentCourses.AsNoTracking()
+            .Where(sc => sc.StudentId == studentId)
+            .Select(sc => new Row
             {
-                sc.StudentCourseId,
-                sc.CourseId,
-                sc.SemesterId,
+                Id = sc.StudentCourseId,
+                CourseId = sc.CourseId,
+                SemesterId = sc.SemesterId,
                 SemesterName = sc.Semester.Name,
+                SemesterStart = sc.Semester.StartDate,
+                UpdatedAt = sc.UpdatedAt,
                 CourseName = sc.CourseId != null ? sc.Course!.Name : sc.CustomName!,
                 CourseCode = sc.CourseId != null ? sc.Course!.Code : sc.CustomCode,
                 Credits = sc.CourseId != null ? (int?)sc.Course!.Credits : sc.CustomCredits,
                 CountsTowardGpa = sc.CourseId != null ? sc.Course!.CountsTowardGpa : sc.CustomCountsTowardGpa!.Value,
-                sc.ComponentScore1,
-                sc.ComponentScore2,
-                sc.ComponentScore,
-                sc.FinalExamScore,
-                sc.CourseScore,
-                sc.SpecialGradeCode
+                ComponentScore1 = sc.ComponentScore1,
+                ComponentScore2 = sc.ComponentScore2,
+                ComponentScore = sc.ComponentScore,
+                FinalExamScore = sc.FinalExamScore,
+                CourseScore = sc.CourseScore,
+                SpecialGradeCode = sc.SpecialGradeCode,
+                OfficialCourseScore = sc.OfficialCourseScore,
+                OfficialLetterGrade = sc.OfficialLetterGrade,
+                OfficialResultCode = sc.OfficialResultCode,
+                FromImport = sc.LastImportBatchId != null,
+                IsRetakeResult = sc.IsRetakeResult
             })
             .ToListAsync(cancellationToken);
+
+        var latest = CourseAttemptRules.SelectLatest(all);
 
         var result = new GpaDashboardResponse();
         result.Summary.AcademicYear = query.AcademicYear;
@@ -83,14 +75,30 @@ public class GpaService : IGpaService
 
         var gpaCourses = new List<(decimal Grade4, int Credits)>();
 
-        foreach (var item in items.OrderBy(i => i.SemesterName).ThenBy(i => i.CourseName))
+        foreach (var (item, attempts) in latest.OrderBy(x => x.Attempt.SemesterStart)
+                     .ThenBy(x => x.Attempt.SemesterName).ThenBy(x => x.Attempt.CourseName))
         {
             SemesterRules.TryParseName(item.SemesterName, out var academicYear, out var termNo);
+
+            // Lọc năm học "2025-2026" / kỳ 1..3
+            if (!string.IsNullOrWhiteSpace(query.AcademicYear) && academicYear != query.AcademicYear)
+            {
+                continue;
+            }
+
+            if (query.TermNo is { } term && termNo != term)
+            {
+                continue;
+            }
+
             var credits = item.Credits ?? 0;
+            var input = new GpaCalculator.GradeInput(item.CourseScore, item.FinalExamScore, item.SpecialGradeCode,
+                item.OfficialCourseScore, item.OfficialLetterGrade, item.OfficialResultCode, item.FromImport);
+            var outcome = GpaCalculator.Evaluate(input, conversions);
 
             var row = new GpaCourseResult
             {
-                StudentCourseId = item.StudentCourseId,
+                StudentCourseId = item.Id,
                 CourseId = item.CourseId,
                 SemesterId = item.SemesterId,
                 CourseName = item.CourseName,
@@ -102,8 +110,15 @@ public class GpaService : IGpaService
                 TP2 = item.ComponentScore2,
                 ComponentScore = item.ComponentScore,
                 FinalExam = item.FinalExamScore,
-                SpecialGradeCode = item.SpecialGradeCode,
-                IncludeInGpa = item.CountsTowardGpa
+                SpecialGradeCode = input.Code.Length == 0 ? null : input.Code,
+                IncludeInGpa = item.CountsTowardGpa,
+                Status = outcome.Status,
+                LetterGrade = outcome.LetterGrade,
+                Grade4 = outcome.Grade4,
+                CourseScore = outcome.CourseScore,
+                IsOfficial = input.IsOfficial,
+                IsRetakeResult = item.IsRetakeResult,
+                Attempts = attempts
             };
 
             // Tín chỉ đăng ký
@@ -111,15 +126,6 @@ public class GpaService : IGpaService
             if (item.Credits is null)
             {
                 result.Summary.MissingCreditCourses++;
-            }
-
-            var outcome = GpaCalculator.Evaluate(item.CourseScore, item.FinalExamScore, item.SpecialGradeCode, conversions);
-            row.Status = outcome.Status;
-            row.LetterGrade = outcome.LetterGrade;
-            row.Grade4 = outcome.Grade4;
-            if (outcome.Status is not (GpaCalculator.Statuses.Debt or GpaCalculator.Statuses.Pending))
-            {
-                row.CourseScore = item.CourseScore;
             }
 
             if (outcome.IsPassed)
@@ -148,5 +154,33 @@ public class GpaService : IGpaService
         }
 
         return result;
+    }
+
+    /// <summary>Một lần học đọc từ CSDL.</summary>
+    private sealed class Row : CourseAttemptRules.IAttempt
+    {
+        public long Id { get; init; }
+        public int? CourseId { get; init; }
+        public int SemesterId { get; init; }
+        public string SemesterName { get; init; } = string.Empty;
+        public DateOnly SemesterStart { get; init; }
+        public DateTime UpdatedAt { get; init; }
+        public string CourseName { get; init; } = string.Empty;
+        public string? CourseCode { get; init; }
+        public int? Credits { get; init; }
+        public bool CountsTowardGpa { get; init; }
+        public decimal? ComponentScore1 { get; init; }
+        public decimal? ComponentScore2 { get; init; }
+        public decimal? ComponentScore { get; init; }
+        public decimal? FinalExamScore { get; init; }
+        public decimal? CourseScore { get; init; }
+        public string? SpecialGradeCode { get; init; }
+        public decimal? OfficialCourseScore { get; init; }
+        public string? OfficialLetterGrade { get; init; }
+        public string? OfficialResultCode { get; init; }
+        public bool FromImport { get; init; }
+        public bool IsRetakeResult { get; init; }
+
+        public string Code => GpaCalculator.NormalizeCode(OfficialResultCode ?? SpecialGradeCode);
     }
 }

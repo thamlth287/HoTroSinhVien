@@ -64,8 +64,17 @@ public class GpaCourseResult
 
     public decimal? Grade4 { get; set; }
 
-    /// <summary>N100, N25...</summary>
+    /// <summary>Mã kết quả đang áp dụng: N100, N25 (SV nhập) hoặc V, K, DC, TKD… (Khảo thí).</summary>
     public string? SpecialGradeCode { get; set; }
+
+    /// <summary>Có kết quả chính thức của Khảo thí (nhập từ PDF): SV không tự sửa điểm môn này.</summary>
+    public bool IsOfficial { get; set; }
+
+    /// <summary>Kết quả của đợt thi lại.</summary>
+    public bool IsRetakeResult { get; set; }
+
+    /// <summary>Số lần học môn này; lớn hơn 1 = học lại, chỉ lần mới nhất được tính.</summary>
+    public int Attempts { get; set; } = 1;
 
     /// <summary>PASSED, FAILED, DEBT, PENDING, UNMAPPED.</summary>
     public string Status { get; set; } = "PENDING";

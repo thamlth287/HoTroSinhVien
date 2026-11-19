@@ -55,6 +55,7 @@ public class StudentCourseService : IStudentCourseService
     public async Task<StudentCourseSavedResponse> UpdateAsync(string studentId, long id, SaveStudentCourseRequest request, CancellationToken cancellationToken = default)
     {
         var item = await FindOwnAsync(studentId, id, cancellationToken);
+        EnsureNotOfficial(item);
         await ApplyAsync(item, request, cancellationToken);
         await SaveAsync(cancellationToken);
 
@@ -64,8 +65,16 @@ public class StudentCourseService : IStudentCourseService
     public async Task<MessageResponse> DeleteAsync(string studentId, long id, CancellationToken cancellationToken = default)
     {
         var item = await FindOwnAsync(studentId, id, cancellationToken);
+        EnsureNotOfficial(item);
+
+        // Bảng giả lập đang chép môn này: bỏ liên kết trước (khoá ngoại không xoá dây chuyền được)
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        await _db.SimulationCourses
+            .Where(c => c.SourceStudentCourseId == item.StudentCourseId)
+            .ExecuteUpdateAsync(u => u.SetProperty(c => c.SourceStudentCourseId, (long?)null), cancellationToken);
         _db.StudentCourses.Remove(item);
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return new MessageResponse("Đã xóa học phần khỏi bảng điểm.");
     }
@@ -76,6 +85,16 @@ public class StudentCourseService : IStudentCourseService
     private async Task<StudentCourse> FindOwnAsync(string studentId, long id, CancellationToken cancellationToken) =>
         await _db.StudentCourses.FirstOrDefaultAsync(sc => sc.StudentCourseId == id && sc.StudentId == studentId, cancellationToken)
         ?? throw new NotFoundException("Không tìm thấy học phần.");
+
+    /// <summary>Môn đã có điểm chính thức từ Khảo thí: SV không tự sửa/xoá (thử điểm khác ở bảng giả lập).</summary>
+    private static void EnsureNotOfficial(StudentCourse item)
+    {
+        if (item.LastImportBatchId is not null)
+        {
+            throw new BusinessRuleException(
+                "Môn này đã có điểm chính thức từ Khảo thí nên không sửa hay xoá được. Muốn thử điểm khác, dùng bảng giả lập GPA.");
+        }
+    }
 
     private async Task ApplyAsync(StudentCourse item, SaveStudentCourseRequest request, CancellationToken cancellationToken)
     {
