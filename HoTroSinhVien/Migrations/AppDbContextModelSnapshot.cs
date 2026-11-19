@@ -598,6 +598,60 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeChangeLog", b =>
+                {
+                    b.Property<long>("GradeChangeLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("grade_change_log_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("GradeChangeLogId"));
+
+                    b.Property<string>("AfterJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("after_json");
+
+                    b.Property<string>("BeforeJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("before_json");
+
+                    b.Property<string>("ChangeType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("change_type");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("changed_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<long>("GradeImportBatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("grade_import_batch_id");
+
+                    b.Property<long>("StudentCourseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("student_course_id");
+
+                    b.HasKey("GradeChangeLogId")
+                        .HasName("pk_grade_change_logs");
+
+                    b.HasIndex("GradeImportBatchId")
+                        .HasDatabaseName("ix_grade_change_logs_grade_import_batch_id");
+
+                    b.HasIndex("StudentCourseId", "ChangedAt")
+                        .HasDatabaseName("ix_grade_change_logs_student_course_id_changed_at");
+
+                    b.ToTable("grade_change_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_grade_change_logs_type", "change_type IN ('IMPORT','CORRECTION','RETAKE')");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.GradeConversion", b =>
                 {
                     b.Property<string>("LetterGrade")
@@ -708,6 +762,226 @@ namespace HoTroSinhVien.Migrations
                             IsPassed = false,
                             MaxScore = 3.9m,
                             MinScore = 0.0m
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportBatch", b =>
+                {
+                    b.Property<long>("GradeImportBatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("grade_import_batch_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("GradeImportBatchId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("FileSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("char(64)")
+                        .HasColumnName("file_sha_256")
+                        .IsFixedLength();
+
+                    b.Property<string>("ImportType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("import_type");
+
+                    b.Property<DateTime?>("ImportedAt")
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("imported_at");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("row_version");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("status");
+
+                    b.HasKey("GradeImportBatchId")
+                        .HasName("pk_grade_import_batches");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_grade_import_batches_created_by");
+
+                    b.HasIndex("FileSha256")
+                        .IsUnique()
+                        .HasDatabaseName("uq_grade_import_batches_file_sha_256");
+
+                    b.HasIndex("SemesterId")
+                        .HasDatabaseName("ix_grade_import_batches_semester_id");
+
+                    b.ToTable("grade_import_batches", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_grade_import_batches_status", "status IN ('DRAFT','VALIDATED','IMPORTED')");
+
+                            t.HasCheckConstraint("chk_grade_import_batches_type", "import_type IN ('ORIGINAL','RETAKE')");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportRow", b =>
+                {
+                    b.Property<long>("GradeImportRowId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("grade_import_row_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("GradeImportRowId"));
+
+                    b.Property<string>("ClassName")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("class_name");
+
+                    b.Property<decimal?>("ComponentScore1")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("component_score_1");
+
+                    b.Property<decimal?>("ComponentScore2")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("component_score_2");
+
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("course_code");
+
+                    b.Property<string>("CourseName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("course_name");
+
+                    b.Property<decimal?>("CourseScore")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("course_score");
+
+                    b.Property<byte?>("Credits")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("credits");
+
+                    b.Property<decimal?>("FinalExamScore")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("final_exam_score");
+
+                    b.Property<long>("GradeImportBatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("grade_import_batch_id");
+
+                    b.Property<string>("LetterGrade")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("letter_grade");
+
+                    b.Property<int?>("MatchedCourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("matched_course_id");
+
+                    b.Property<string>("MatchedStudentId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("matched_student_id");
+
+                    b.Property<int>("PageNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("page_number");
+
+                    b.Property<string>("RawDataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("raw_data_json");
+
+                    b.Property<string>("ResultCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("result_code");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("int")
+                        .HasColumnName("row_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StudentCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_code");
+
+                    b.Property<string>("StudentName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("student_name");
+
+                    b.Property<string>("ValidationErrors")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("validation_errors");
+
+                    b.HasKey("GradeImportRowId")
+                        .HasName("pk_grade_import_rows");
+
+                    b.HasIndex("MatchedCourseId")
+                        .HasDatabaseName("ix_grade_import_rows_matched_course_id");
+
+                    b.HasIndex("MatchedStudentId")
+                        .HasDatabaseName("ix_grade_import_rows_matched_student_id");
+
+                    b.HasIndex("GradeImportBatchId", "Status")
+                        .HasDatabaseName("ix_grade_import_rows_grade_import_batch_id_status");
+
+                    b.HasIndex("GradeImportBatchId", "PageNumber", "RowNumber")
+                        .IsUnique()
+                        .HasDatabaseName("uq_grade_import_rows_grade_import_batch_id_page_number_row_number");
+
+                    b.ToTable("grade_import_rows", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_grade_import_rows_status", "status IN ('PENDING','VALID','INVALID','SKIPPED','IMPORTED')");
                         });
                 });
 
@@ -1410,6 +1684,173 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.SimulationCourse", b =>
+                {
+                    b.Property<long>("SimulationCourseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("simulation_course_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SimulationCourseId"));
+
+                    b.Property<decimal?>("ComponentScore1")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("component_score_1");
+
+                    b.Property<decimal?>("ComponentScore2")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("component_score_2");
+
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("course_code");
+
+                    b.Property<string>("CourseName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("course_name");
+
+                    b.Property<decimal?>("CourseScore")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("course_score");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<byte?>("Credits")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("credits");
+
+                    b.Property<decimal?>("FinalExamScore")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("final_exam_score");
+
+                    b.Property<bool>("IncludeInGpa")
+                        .HasColumnType("bit")
+                        .HasColumnName("include_in_gpa");
+
+                    b.Property<string>("LetterGrade")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("letter_grade");
+
+                    b.Property<string>("ResultCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("result_code");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("row_version");
+
+                    b.Property<int>("SemesterId")
+                        .HasColumnType("int")
+                        .HasColumnName("semester_id");
+
+                    b.Property<long>("SimulationPlanId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("simulation_plan_id");
+
+                    b.Property<long?>("SourceStudentCourseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_student_course_id");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("SimulationCourseId")
+                        .HasName("pk_simulation_courses");
+
+                    b.HasIndex("SemesterId")
+                        .HasDatabaseName("ix_simulation_courses_semester_id");
+
+                    b.HasIndex("SourceStudentCourseId")
+                        .HasDatabaseName("ix_simulation_courses_source_student_course_id");
+
+                    b.HasIndex("SimulationPlanId", "SemesterId")
+                        .HasDatabaseName("ix_simulation_courses_simulation_plan_id_semester_id");
+
+                    b.HasIndex(new[] { "SimulationPlanId", "SourceStudentCourseId" }, "ux_simulation_courses_source")
+                        .IsUnique()
+                        .HasDatabaseName("ux_simulation_courses_source")
+                        .HasFilter("source_student_course_id IS NOT NULL");
+
+                    b.ToTable("simulation_courses", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_simulation_courses_credits", "credits IS NULL OR credits BETWEEN 1 AND 15");
+
+                            t.HasCheckConstraint("chk_simulation_courses_scores", "(component_score_1 IS NULL OR component_score_1 BETWEEN 0 AND 10) AND (component_score_2 IS NULL OR component_score_2 BETWEEN 0 AND 10) AND (final_exam_score IS NULL OR final_exam_score BETWEEN 0 AND 10) AND (course_score IS NULL OR course_score BETWEEN 0 AND 10)");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SimulationPlan", b =>
+                {
+                    b.Property<long>("SimulationPlanId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("simulation_plan_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SimulationPlanId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("InitialSnapshotJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("initial_snapshot_json");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<decimal>("TargetGpa")
+                        .HasColumnType("decimal(3,2)")
+                        .HasColumnName("target_gpa");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("SimulationPlanId")
+                        .HasName("pk_simulation_plans");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_simulation_plans_student_id");
+
+                    b.ToTable("simulation_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_simulation_plans_target", "target_gpa BETWEEN 0 AND 4");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentCourse", b =>
                 {
                     b.Property<long>("StudentCourseId")
@@ -1471,6 +1912,29 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("decimal(4,2)")
                         .HasColumnName("final_exam_score");
 
+                    b.Property<bool>("IsRetakeResult")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_retake_result");
+
+                    b.Property<long?>("LastImportBatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_import_batch_id");
+
+                    b.Property<decimal?>("OfficialCourseScore")
+                        .HasColumnType("decimal(4,2)")
+                        .HasColumnName("official_course_score");
+
+                    b.Property<string>("OfficialLetterGrade")
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(2)")
+                        .HasColumnName("official_letter_grade");
+
+                    b.Property<string>("OfficialResultCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("official_result_code");
+
                     b.Property<int>("SemesterId")
                         .HasColumnType("int")
                         .HasColumnName("semester_id");
@@ -1509,6 +1973,9 @@ namespace HoTroSinhVien.Migrations
                     b.HasIndex("CourseId")
                         .HasDatabaseName("ix_student_courses_course_id");
 
+                    b.HasIndex("LastImportBatchId")
+                        .HasDatabaseName("ix_student_courses_last_import_batch_id");
+
                     b.HasIndex("SemesterId")
                         .HasDatabaseName("ix_student_courses_semester_id");
 
@@ -1537,6 +2004,8 @@ namespace HoTroSinhVien.Migrations
                             t.HasCheckConstraint("chk_sc_custom_credits", "custom_credits IS NULL OR custom_credits BETWEEN 1 AND 15");
 
                             t.HasCheckConstraint("chk_sc_final", "final_exam_score IS NULL OR final_exam_score BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("chk_sc_official_score", "official_course_score IS NULL OR official_course_score BETWEEN 0 AND 10");
 
                             t.HasCheckConstraint("chk_sc_special_code", "special_grade_code IS NULL OR (special_grade_code LIKE 'N[0-9]%' AND final_exam_score IS NULL)");
 
@@ -2045,6 +2514,76 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeChangeLog", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.GradeImportBatch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("GradeImportBatchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_change_logs_grade_import_batch_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.StudentCourse", "StudentCourse")
+                        .WithMany()
+                        .HasForeignKey("StudentCourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_change_logs_student_course_id");
+
+                    b.Navigation("Batch");
+
+                    b.Navigation("StudentCourse");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportBatch", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_import_batches_created_by");
+
+                    b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_import_batches_semester_id");
+
+                    b.Navigation("Creator");
+
+                    b.Navigation("Semester");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportRow", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.GradeImportBatch", "Batch")
+                        .WithMany("Rows")
+                        .HasForeignKey("GradeImportBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_grade_import_rows_grade_import_batch_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.Course", "MatchedCourse")
+                        .WithMany()
+                        .HasForeignKey("MatchedCourseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_grade_import_rows_matched_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.User", "MatchedStudent")
+                        .WithMany()
+                        .HasForeignKey("MatchedStudentId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_grade_import_rows_matched_student_id");
+
+                    b.Navigation("Batch");
+
+                    b.Navigation("MatchedCourse");
+
+                    b.Navigation("MatchedStudent");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.LoginHistory", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.User", null)
@@ -2239,6 +2778,47 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Section");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.SimulationCourse", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
+                        .WithMany()
+                        .HasForeignKey("SemesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_simulation_courses_semester_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.SimulationPlan", "Plan")
+                        .WithMany("Courses")
+                        .HasForeignKey("SimulationPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_simulation_courses_simulation_plan_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.StudentCourse", "SourceStudentCourse")
+                        .WithMany()
+                        .HasForeignKey("SourceStudentCourseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_simulation_courses_source_student_course_id");
+
+                    b.Navigation("Plan");
+
+                    b.Navigation("Semester");
+
+                    b.Navigation("SourceStudentCourse");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SimulationPlan", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_simulation_plans_student_id");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentCourse", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.Course", "Course")
@@ -2246,6 +2826,12 @@ namespace HoTroSinhVien.Migrations
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("fk_student_courses_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.GradeImportBatch", "LastImportBatch")
+                        .WithMany()
+                        .HasForeignKey("LastImportBatchId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_student_courses_last_import_batch_id");
 
                     b.HasOne("HoTroSinhVien.Entities.Semester", "Semester")
                         .WithMany()
@@ -2262,6 +2848,8 @@ namespace HoTroSinhVien.Migrations
                         .HasConstraintName("fk_student_courses_student_id");
 
                     b.Navigation("Course");
+
+                    b.Navigation("LastImportBatch");
 
                     b.Navigation("Semester");
 
@@ -2382,6 +2970,11 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Sessions");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportBatch", b =>
+                {
+                    b.Navigation("Rows");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.PersonalEvent", b =>
                 {
                     b.Navigation("Sessions");
@@ -2397,6 +2990,11 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("CustomCourses");
 
                     b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.SimulationPlan", b =>
+                {
+                    b.Navigation("Courses");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentTimetable", b =>
