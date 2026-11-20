@@ -69,11 +69,20 @@ public class SemesterService : ISemesterService
     public async Task<MessageResponse> DeleteAsync(string actorId, int id, CancellationToken cancellationToken = default)
     {
         var semester = await FindAsync(id, tracking: true, cancellationToken);
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        // Bản nháp TRỐNG được tạo sẵn khi sinh viên mở trang Lập lịch học: không phải dữ liệu, không được chặn xoá học kỳ.
+        // Bản nháp có lớp / lịch cá nhân vẫn chặn như phương án đã lưu.
+        await _db.SchedulePlans
+            .Where(p => p.SemesterId == id && p.Source == PlanRules.Sources.Draft
+                        && !p.Sections.Any() && !p.CustomCourses.Any())
+            .ExecuteDeleteAsync(cancellationToken);
         _db.Semesters.Remove(semester);
 
         try
         {
             await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         {

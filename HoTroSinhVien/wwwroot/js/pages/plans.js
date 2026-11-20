@@ -1,4 +1,5 @@
-// Lập lịch học ảo: sinh viên tạo phương án thời khoá biểu, chọn lớp học phần, xem chỗ trùng lịch.
+// Lập lịch học ảo: sinh viên xếp lớp học phần và lịch cá nhân vào bản nháp, xem chỗ trùng lịch,
+// xếp xong mới đặt tên và lưu thành phương án (người dùng chốt 20/11/2026).
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
 import { setupCustomCourseForm } from "../custom-course-form.js";
@@ -97,16 +98,14 @@ if (requireLogin()) {
 function start() {
   const alertBox = document.getElementById("alert");
   const semesterSelect = document.getElementById("semester");
-  const newForm = document.getElementById("new-plan-form");
-  const newName = document.getElementById("new-plan-name");
-  const newSubmit = document.getElementById("new-plan-submit");
-  const plansEmpty = document.getElementById("plans-empty");
   const tabs = document.getElementById("plan-tabs");
 
   const planPanel = document.getElementById("plan-panel");
   const planName = document.getElementById("plan-name");
   const planSummary = document.getElementById("plan-summary");
   const planNote = document.getElementById("plan-note");
+  const saveDraftButton = document.getElementById("save-draft");
+  const clearDraftButton = document.getElementById("clear-draft");
   const setPrimaryButton = document.getElementById("set-primary");
   const renameButton = document.getElementById("rename");
   const copyButton = document.getElementById("copy");
@@ -142,9 +141,10 @@ function start() {
 
   let semesters = [];
   let periods = [];
-  let plans = [];
-  let plan = null;           // chi tiết phương án đang xem
-  let editMode = null;       // "rename" | "copy"
+  let plans = [];            // phương án đã lưu (không gồm bản nháp)
+  let draft = null;          // bản nháp của học kỳ đang xem (chi tiết)
+  let plan = null;           // chi tiết phương án / bản nháp đang xem
+  let editMode = null;       // "save" (lưu bản nháp) | "rename"
   let findPage = 1;
   let regCourses = null;     // môn được đăng ký (QLĐT) của học kỳ đang xem
   let regRequest = 0;
@@ -156,31 +156,61 @@ function start() {
 
   // Danh sách phương án
 
+  // selectId: mã phương án muốn mở, hoặc "draft". Không truyền: giữ phương án đang xem, nếu không thì mở bản nháp.
   async function loadPlans(selectId) {
     const requestNo = ++listRequest;
     const semesterId = Number(semesterSelect.value);
     try {
-      const data = await api(`/api/plans?semesterId=${semesterId}`);
+      // Bản nháp luôn có (chưa có thì máy chủ tạo trống): vào trang là xếp lớp được ngay
+      const [list, draftData] = await Promise.all([
+        api(`/api/plans?semesterId=${semesterId}`),
+        api("/api/plans/draft", { method: "POST", body: { semesterId } }),
+      ]);
       if (requestNo !== listRequest) return;
-      plans = data;
-      renderTabs();
-      const wanted = plans.find((p) => p.id === selectId) ?? plans.find((p) => p.id === plan?.id) ?? plans[0];
-      if (wanted) {
-        if (wanted.id !== plan?.id) await loadPlan(wanted.id);
-        else renderTabs();
+      plans = list;
+      draft = draftData;
+      const ids = new Set([draft.id, ...plans.map((p) => p.id)]);
+      const wanted = selectId === "draft" ? draft.id
+        : ids.has(selectId) ? selectId
+          : ids.has(plan?.id) ? plan.id
+            : draft.id;
+      if (wanted === draft.id) {
+        planRequest++;            // bỏ kết quả của lần tải phương án cũ còn đang chờ
+        showPlan(draft);
+      } else if (wanted !== plan?.id) {
+        await loadPlan(wanted);
       } else {
-        plan = null;
-        planPanel.hidden = true;
-        findPanel.hidden = true;
+        renderTabs();
       }
     } catch (error) {
       showAlert(alertBox, "error", error.message);
     }
   }
 
+  const isDraft = () => plan?.source === "DRAFT";
+  const isEmpty = (p) => p.sections.length === 0 && p.customCourses.length === 0;
+
+  function draftTab() {
+    const button = el("button", "plan-tab plan-tab-draft");
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(draft.id === plan?.id));
+    const title = el("span", "plan-tab-name", "Bản nháp");
+    title.append(" ", el("span", "badge badge-draft", "Chưa lưu"));
+    const facts = isEmpty(draft)
+      ? ["Trống, bấm vào để xếp lớp"]
+      : [`${draft.sections.length} lớp`, `${draft.totalCredits} TC`]
+        .concat(draft.customCourses.length ? [`${draft.customCourses.length} môn cá nhân`] : [])
+        .concat(draft.conflicts.length ? [`${draft.conflicts.length} chỗ trùng`] : []);
+    button.append(title, el("span", draft.conflicts.length ? "plan-tab-sub is-warning" : "plan-tab-sub", facts.join(", ")));
+    button.addEventListener("click", () => {
+      if (draft.id !== plan?.id) loadPlan(draft.id);
+    });
+    return button;
+  }
+
   function renderTabs() {
-    plansEmpty.hidden = plans.length > 0;
-    tabs.replaceChildren(...plans.map((p) => {
+    if (!draft) return;
+    tabs.replaceChildren(draftTab(), ...plans.map((p) => {
       const button = el("button", "plan-tab");
       button.type = "button";
       button.setAttribute("aria-pressed", String(p.id === plan?.id));
@@ -218,6 +248,7 @@ function start() {
   function showPlan(data) {
     const changedPlan = data.id !== plan?.id;
     plan = data;
+    if (data.source === "DRAFT") draft = data;   // thẻ Bản nháp luôn khớp nội dung mới nhất
     writeStore({ semesterId: plan.semesterId, planId: plan.id });
     if (changedPlan) {
       closeEdit();
@@ -241,6 +272,7 @@ function start() {
     planPanel.hidden = false;
     findPanel.hidden = false;
     planName.textContent = plan.name;
+    if (isDraft()) planName.append(" ", el("span", "badge badge-draft", "Chưa lưu"));
     if (plan.isPrimary) {
       planName.append(" ", el("span", "badge badge-active", "Phương án chính"));
     }
@@ -250,8 +282,18 @@ function start() {
       + (isQldtPlan() && plan.syncedAt ? `, đồng bộ QLĐT lúc ${formatTime(plan.syncedAt)}` : "");
     planNote.hidden = !plan.note;
     planNote.textContent = plan.note ? `Ghi chú: ${plan.note}` : "";
-    setPrimaryButton.hidden = plan.isPrimary || isQldtPlan();
-    deleteButton.hidden = isQldtPlan();    // lịch thật chỉ đổi khi đồng bộ lại
+    const draftEmpty = isDraft() && isEmpty(plan);
+    saveDraftButton.hidden = !isDraft();
+    saveDraftButton.disabled = draftEmpty;
+    saveDraftButton.title = draftEmpty ? "Thêm ít nhất một lớp hoặc lịch cá nhân rồi mới lưu." : "";
+    clearDraftButton.hidden = !isDraft() || draftEmpty;
+    setPrimaryButton.hidden = isDraft() || plan.isPrimary || isQldtPlan();
+    renameButton.hidden = isDraft() || isQldtPlan();   // lịch QLĐT do hệ thống đặt tên
+    copyButton.hidden = isDraft();
+    deleteButton.hidden = isDraft() || isQldtPlan();    // lịch thật chỉ đổi khi đồng bộ lại
+    chosenEmpty.textContent = isDraft()
+      ? "Bản nháp đang trống. Tìm lớp ở khung \"Tìm lớp học phần\" bên dưới rồi bấm \"Thêm\", hoặc thêm môn cá nhân. Xếp xong bấm \"Lưu thành phương án\" để đặt tên."
+      : "Phương án chưa có lớp nào. Tìm lớp ở khung bên dưới rồi bấm \"Thêm\", hoặc thêm môn cá nhân."
 
     renderWeekOptions(resetWeek);
     renderConflicts();
@@ -792,35 +834,17 @@ function start() {
 
   // Tạo, đổi tên, sao chép, đặt chính, xoá
 
-  newForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearErrors(newForm);
-    hideAlert(alertBox);
-    setBusy(newSubmit, true, "Đang tạo…");
-    try {
-      const data = await api("/api/plans", {
-        method: "POST", body: { semesterId: Number(semesterSelect.value), name: newName.value.trim() },
-      });
-      newName.value = "";
-      showPlan(data);
-      showAlert(alertBox, "success", `Đã tạo phương án "${data.name}". Tìm lớp ở khung "Tìm lớp học phần" để thêm vào.`);
-      loadPlans(data.id);
-    } catch (error) {
-      handleFormError(newForm, alertBox, error);
-    } finally {
-      setBusy(newSubmit, false);
-    }
-  });
-
+  // Ô cuối cùng của luồng xếp lịch: đặt tên khi lưu bản nháp (hoặc đổi tên phương án đã lưu)
   function openEdit(mode) {
     editMode = mode;
     closeCustom();
     clearErrors(editForm);
     editForm.hidden = false;
-    editNoteField.hidden = mode === "copy";
-    editNameLabel.textContent = mode === "copy" ? "Tên phương án mới" : "Tên phương án";
-    editSubmit.textContent = mode === "copy" ? "Sao chép" : "Lưu";
-    editName.value = mode === "copy" ? `${plan.name} (bản sao)`.slice(0, 100) : plan.name;
+    editNoteField.hidden = false;
+    editNameLabel.textContent = mode === "save" ? "Đặt tên cho phương án" : "Tên phương án";
+    editSubmit.textContent = mode === "save" ? "Lưu phương án" : "Lưu";
+    editName.placeholder = mode === "save" ? `VD: Phương án ${String.fromCharCode(65 + Math.min(plans.length, 25))} - học buổi sáng` : "";
+    editName.value = mode === "save" ? "" : plan.name;
     editNote.value = plan.note ?? "";
     editName.focus();
     editName.select();
@@ -832,8 +856,39 @@ function start() {
   }
 
   renameButton.addEventListener("click", () => openEdit("rename"));
-  copyButton.addEventListener("click", () => openEdit("copy"));
+  saveDraftButton.addEventListener("click", () => openEdit("save"));
   editCancel.addEventListener("click", closeEdit);
+
+  // Chép một phương án đã lưu sang bản nháp để sửa thành phương án khác (đặt tên khi lưu)
+  copyButton.addEventListener("click", async () => {
+    if (draft && !isEmpty(draft) && !window.confirm(
+      `Bản nháp đang có ${draft.sections.length} lớp, ${draft.customCourses.length} môn cá nhân chưa lưu. Thay bằng nội dung của "${plan.name}"?`)) return;
+    hideAlert(alertBox);
+    setBusy(copyButton, true, "Đang chép…");
+    const sourceName = plan.name;
+    try {
+      const data = await api(`/api/plans/${plan.id}/copy-to-draft`, { method: "POST" });
+      showPlan(data);
+      showAlert(alertBox, "success", `Đã chép "${sourceName}" sang bản nháp. Sửa xong bấm "Lưu thành phương án" và đặt tên mới.`);
+    } catch (error) {
+      showAlert(alertBox, "error", error.message);
+    } finally {
+      setBusy(copyButton, false);
+    }
+  });
+
+  clearDraftButton.addEventListener("click", async () => {
+    if (!window.confirm("Xoá toàn bộ lớp và lịch cá nhân trong bản nháp?")) return;
+    hideAlert(alertBox);
+    try {
+      await api(`/api/plans/${plan.id}`, { method: "DELETE" });
+      plan = null;
+      await loadPlans("draft");     // máy chủ tạo bản nháp trống mới
+      showAlert(alertBox, "success", "Đã xoá bản nháp.");
+    } catch (error) {
+      showAlert(alertBox, "error", error.message);
+    }
+  });
 
   editForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -841,15 +896,18 @@ function start() {
     hideAlert(alertBox);
     setBusy(editSubmit, true, "Đang lưu…");
     try {
-      const data = editMode === "copy"
-        ? await api(`/api/plans/${plan.id}/copy`, { method: "POST", body: { name: editName.value.trim() } })
-        : await api(`/api/plans/${plan.id}`, {
-          method: "PUT", body: { name: editName.value.trim(), note: editNote.value.trim() || null },
-        });
-      const copied = editMode === "copy";
+      const saving = editMode === "save";
+      const body = { name: editName.value.trim(), note: editNote.value.trim() || null };
+      const data = saving
+        ? await api(`/api/plans/${plan.id}/save`, { method: "POST", body })
+        : await api(`/api/plans/${plan.id}`, { method: "PUT", body });
       closeEdit();
       showPlan(data);
-      showAlert(alertBox, "success", copied ? `Đã sao chép thành "${data.name}".` : "Đã lưu.");
+      showAlert(alertBox, "success", saving
+        ? `Đã lưu phương án "${data.name}"${data.isPrimary ? " (phương án chính)" : ""}. Bản nháp đã trống để bạn xếp phương án tiếp theo.`
+        : "Đã lưu.");
+      // Form đặt tên đóng lại làm trang ngắn đi: đưa thông báo + thẻ phương án mới vào tầm nhìn
+      if (saving) alertBox.scrollIntoView({ block: "start" });
       loadPlans(data.id);
     } catch (error) {
       handleFormError(editForm, alertBox, error);
@@ -890,6 +948,8 @@ function start() {
 
   semesterSelect.addEventListener("change", () => {
     plan = null;
+    draft = null;
+    planRequest++;           // phương án học kỳ cũ đang tải về muộn thì bỏ
     regCourses = null;
     planPanel.hidden = true;
     findPanel.hidden = true;
@@ -919,7 +979,6 @@ function start() {
 
       if (semesters.length === 0) {
         showAlert(alertBox, "info", "Chưa có học kỳ nào. Hãy chờ quản trị viên tạo học kỳ và nhập lịch học.");
-        newForm.hidden = true;
         return;
       }
       const stored = readStore();

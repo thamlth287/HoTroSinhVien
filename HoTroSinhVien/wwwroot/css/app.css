@@ -1020,18 +1020,6 @@ details summary {
   white-space: nowrap;
 }
 
-.plan-new {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: start;
-  gap: var(--space-3);
-  flex: 1 1 24rem;
-}
-
-.plan-new .button {
-  margin-top: calc(var(--text-sm) * 1.55 + var(--space-1));   /* ngang hàng ô nhập (dưới nhãn) */
-}
-
 .plan-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1391,6 +1379,20 @@ details summary {
 .badge-qldt {
   background: #e3ecfb;
   color: #1d4ea8;
+}
+
+/* Bản nháp: nơi xếp lớp trước khi đặt tên; viền nét đứt = chưa lưu */
+.badge-draft {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.plan-tab-draft {
+  border-style: dashed;
+}
+
+.plan-tab-draft[aria-pressed="true"] {
+  border-style: solid;
 }
 
 /* Lịch học */

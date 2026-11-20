@@ -20,6 +20,14 @@ public interface IPlanService
 
     Task<PlanDetailResponse> SetPrimaryAsync(string studentId, int planId, CancellationToken cancellationToken = default);
 
+    // Bản nháp: xếp lớp trước, đặt tên khi lưu
+
+    Task<PlanDetailResponse> GetOrCreateDraftAsync(string studentId, DraftRequest request, CancellationToken cancellationToken = default);
+
+    Task<PlanDetailResponse> SaveDraftAsync(string studentId, int planId, SaveDraftRequest request, CancellationToken cancellationToken = default);
+
+    Task<PlanDetailResponse> CopyToDraftAsync(string studentId, int planId, CancellationToken cancellationToken = default);
+
     Task<PlanDetailResponse> AddSectionAsync(string studentId, int planId, AddPlanSectionRequest request, CancellationToken cancellationToken = default);
 
     Task<PlanDetailResponse> RemoveSectionAsync(string studentId, int planId, int sectionId, CancellationToken cancellationToken = default);

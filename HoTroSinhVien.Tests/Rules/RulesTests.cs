@@ -2,7 +2,7 @@ using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Tests.Rules;
 
-/// <summary>Các quy tắc nghiệp vụ nhỏ: mã sinh viên, học kỳ, góp ý, thông báo chung.</summary>
+/// <summary>Các quy tắc nghiệp vụ nhỏ: mã sinh viên, học kỳ, góp ý, thông báo chung, tên phương án.</summary>
 public class RulesTests
 {
     [Theory]
@@ -84,5 +84,32 @@ public class RulesTests
     public void Announcement_MoTaDoiTuongNhan(string audience, string? target, string expected)
     {
         Assert.Equal(expected, AnnouncementRules.Describe(audience, target));
+    }
+
+    [Theory]
+    [InlineData("Bản nháp")]
+    [InlineData("bản NHÁP")]
+    [InlineData("#draft")]
+    [InlineData("Đã đăng ký trên QLĐT")]
+    [InlineData("Đã đăng ký trên QLĐT (2)")]
+    public void TenPhuongAn_TenHeThong_BiChan(string name)
+    {
+        Assert.True(PlanRules.IsReservedName(name));
+    }
+
+    [Theory]
+    [InlineData("Phương án A")]
+    [InlineData("Bản nháp 2")]          // chỉ chặn đúng tên "Bản nháp"
+    [InlineData("Lịch đã đăng ký trên QLĐT")]
+    public void TenPhuongAn_TenThuong_DuocDung(string name)
+    {
+        Assert.False(PlanRules.IsReservedName(name));
+    }
+
+    [Fact]
+    public void TenHienThi_BanNhap_LaBanNhap()
+    {
+        Assert.Equal("Bản nháp", PlanRules.DisplayName(PlanRules.Sources.Draft, PlanRules.DraftStoredName));
+        Assert.Equal("PA A", PlanRules.DisplayName(PlanRules.Sources.Manual, "PA A"));
     }
 }

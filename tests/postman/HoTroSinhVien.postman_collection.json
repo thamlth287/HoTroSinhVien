@@ -2914,8 +2914,396 @@
               }
             }
           ]
+        },
+        {
+          "name": "P-09 Mở bản nháp của học kỳ (chưa có thì tạo trống) -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "draft"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"semesterId\": {{testSemesterId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Là bản nháp, chưa phải phương án chính\", () => { pm.expect(d.source).to.eql(\"DRAFT\"); pm.expect(d.name).to.eql(\"Bản nháp\"); pm.expect(d.isPrimary).to.be.false; });",
+                  "pm.environment.set(\"testDraftId\", d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-10 Lưu bản nháp đang trống -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/{{testDraftId}}/save",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "{{testDraftId}}",
+                "save"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phương án từ bản nháp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-11 Thêm lớp vào bản nháp -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/{{testDraftId}}/sections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "{{testDraftId}}",
+                "sections"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sectionId\": {{testSectionId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bản nháp có 1 lớp\", () => pm.expect(pm.response.json().sections.length).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-12 Đặt tên trùng tên hệ thống \"Bản nháp\" -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/{{testDraftId}}/save",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "{{testDraftId}}",
+                "save"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bản nháp\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().status).to.eql(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-13 Lưu bản nháp thành phương án, đặt tên lúc lưu -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/{{testDraftId}}/save",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "{{testDraftId}}",
+                "save"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phương án từ bản nháp\",\n  \"note\": \"Kiểm thử\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Thành phương án đã lưu, giữ lớp đã xếp\", () => { pm.expect(d.source).to.eql(\"MANUAL\"); pm.expect(d.name).to.eql(\"Phương án từ bản nháp\"); pm.expect(d.sections.length).to.eql(1); });",
+                  "pm.environment.set(\"testPlanId\", d.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-14 Danh sách phương án: có phương án vừa lưu, không có bản nháp",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans?semesterId={{testSemesterId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans"
+              ],
+              "query": [
+                {
+                  "key": "semesterId",
+                  "value": "{{testSemesterId}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Có phương án vừa lưu\", () => pm.expect(list.some(p => p.id === Number(pm.environment.get(\"testPlanId\")))).to.be.true);",
+                  "pm.test(\"Không có bản nháp\", () => pm.expect(list.some(p => p.source === \"DRAFT\")).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-15 Mở lại bản nháp: bản nháp mới, trống -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "draft"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"semesterId\": {{testSemesterId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Bản nháp mới trống\", () => { pm.expect(d.id).to.not.eql(Number(pm.environment.get(\"testPlanId\"))); pm.expect(d.sections.length).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "P-16 Xoá phương án vừa lưu -> 200",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/plans/{{testPlanId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "plans",
+                "{{testPlanId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "description": "P-09…P-16: bản nháp - xếp lớp trước, đặt tên khi lưu. Bản nháp trống còn lại trong học kỳ thử được xoá cùng học kỳ ở Z-03."
     },
     {
       "name": "S. Lịch học, lịch cá nhân (UC08)",
@@ -4343,7 +4731,7 @@
           ]
         },
         {
-          "name": "V-02 Xem bảng giả lập, nhớ GPA mục tiêu hiện tại",
+          "name": "V-02 Xem bảng giả lập, nhớ GPA mục tiêu, dọn môn thử còn sót",
           "request": {
             "method": "GET",
             "header": [
@@ -4374,9 +4762,30 @@
                   "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
                   "const d = pm.response.json();",
                   "pm.test(\"Có GPA, mục tiêu, danh sách môn, phiên bản\", () => pm.expect(d).to.include.keys(\"summary\", \"goal\", \"courses\", \"rowVersion\"));",
-                  "pm.test(\"Chưa có môn thử từ lần chạy trước\", () => pm.expect(d.courses.some(x => x.courseName === \"[Kiểm thử] Môn giả lập\")).to.be.false);",
+                  "// Lần chạy trước dừng giữa chừng có thể để lại môn thử: xoá lần lượt, xong mới lấy phiên bản mới",
+                  "const auth = { Authorization: \"Bearer \" + pm.environment.get(\"studentToken\") };",
+                  "const base = pm.environment.get(\"baseUrl\") + \"/api/simulation\";",
+                  "const left = d.courses.filter(x => x.courseName === \"[Kiểm thử] Môn giả lập\");",
                   "pm.environment.set(\"simRowVersion\", d.rowVersion);",
-                  "pm.environment.set(\"simTargetBackup\", String(d.targetGpa));"
+                  "pm.environment.set(\"simTargetBackup\", String(d.targetGpa));",
+                  "function cleanNext(i) {",
+                  "    if (i >= left.length) {",
+                  "        if (left.length > 0) {",
+                  "            pm.sendRequest({ url: base + \"/dashboard\", header: auth },",
+                  "                (err, res) => pm.environment.set(\"simRowVersion\", res.json().rowVersion));",
+                  "        }",
+                  "        return;",
+                  "    }",
+                  "    const x = left[i];",
+                  "    pm.sendRequest({",
+                  "        url: base + \"/courses/\" + x.simulationCourseId + \"?rowVersion=\" + encodeURIComponent(x.rowVersion),",
+                  "        method: \"DELETE\", header: auth",
+                  "    }, (err, res) => {",
+                  "        pm.test(\"Dọn môn thử còn sót từ lần chạy trước\", () => pm.expect(res.code).to.eql(200));",
+                  "        cleanNext(i + 1);",
+                  "    });",
+                  "}",
+                  "cleanNext(0);"
                 ]
               }
             }
@@ -4573,7 +4982,8 @@
                   "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.environment.set(\"simCourseId\", r.simulationCourseId);",
-                  "pm.environment.set(\"simCourseRv\", r.rowVersion);"
+                  "pm.environment.set(\"simCourseRv\", r.rowVersion);",
+                  "pm.environment.set(\"simCourseRvUrl\", encodeURIComponent(r.rowVersion));   // \"+\", \"/\", \"=\" phải mã hoá khi đặt trên URL"
                 ]
               }
             }
@@ -4728,7 +5138,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
-                  "pm.environment.set(\"simCourseRv\", pm.response.json().rowVersion);"
+                  "pm.environment.set(\"simCourseRv\", pm.response.json().rowVersion);",
+                  "pm.environment.set(\"simCourseRvUrl\", encodeURIComponent(pm.response.json().rowVersion));"
                 ]
               }
             }
@@ -4994,7 +5405,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/simulation/courses/{{simCourseId}}?rowVersion={{simCourseRv}}",
+              "raw": "{{baseUrl}}/api/simulation/courses/{{simCourseId}}?rowVersion={{simCourseRvUrl}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -5007,7 +5418,7 @@
               "query": [
                 {
                   "key": "rowVersion",
-                  "value": "{{simCourseRv}}"
+                  "value": "{{simCourseRvUrl}}"
                 }
               ]
             },
@@ -5064,7 +5475,7 @@
     },
     {
       "name": "I. Nhập điểm từ PDF (quản trị)",
-      "description": "Chỉ kiểm thử phân quyền và các ca bị từ chối. File PDF điểm thật có điểm của sinh viên khác nên không đưa vào Git; ca tải PDF thật kiểm thử thủ công trên trang Nhập điểm. I-03, I-04 gửi file khong-phai-pdf.txt nằm cạnh bộ Postman: nếu Postman báo không thấy file, đặt Working directory (Settings > General) là thư mục tests/postman hoặc chọn lại file ở tab Body.",
+      "description": "Chỉ kiểm thử phân quyền và các ca bị từ chối. File PDF điểm thật có điểm của sinh viên khác nên không đưa vào Git; ca tải PDF thật kiểm thử thủ công trên trang Nhập điểm. I-03, I-04 tự dựng nội dung file .txt ngay trong Body (multipart), không cần chọn file trên máy.",
       "item": [
         {
           "name": "I-01 Sinh viên xem đợt nhập điểm -> 403",
@@ -5145,6 +5556,11 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{studentToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----HoTroSinhVienKiemThu",
+                "type": "text"
               }
             ],
             "url": {
@@ -5160,14 +5576,13 @@
             },
             "description": "",
             "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "file",
-                  "type": "file",
-                  "src": "khong-phai-pdf.txt"
+              "mode": "raw",
+              "raw": "------HoTroSinhVienKiemThu\r\nContent-Disposition: form-data; name=\"file\"; filename=\"khong-phai-pdf.txt\"\r\nContent-Type: text/plain\r\n\r\nDay khong phai file PDF, dung cho kiem thu Postman I-03, I-04.\r\n------HoTroSinhVienKiemThu--\r\n",
+              "options": {
+                "raw": {
+                  "language": "text"
                 }
-              ]
+              }
             }
           },
           "event": [
@@ -5190,6 +5605,11 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "multipart/form-data; boundary=----HoTroSinhVienKiemThu",
+                "type": "text"
               }
             ],
             "url": {
@@ -5205,14 +5625,13 @@
             },
             "description": "",
             "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "file",
-                  "type": "file",
-                  "src": "khong-phai-pdf.txt"
+              "mode": "raw",
+              "raw": "------HoTroSinhVienKiemThu\r\nContent-Disposition: form-data; name=\"file\"; filename=\"khong-phai-pdf.txt\"\r\nContent-Type: text/plain\r\n\r\nDay khong phai file PDF, dung cho kiem thu Postman I-03, I-04.\r\n------HoTroSinhVienKiemThu--\r\n",
+              "options": {
+                "raw": {
+                  "language": "text"
                 }
-              ]
+              }
             }
           },
           "event": [

@@ -612,7 +612,9 @@ public class SimulationService : ISimulationService
         byte[] input;
         try
         {
-            input = Convert.FromBase64String(version ?? string.Empty);
+            // rowVersion gửi trên URL (DELETE ...?rowVersion=) chưa mã hoá thì "+" bị đọc thành dấu cách.
+            // Base64 không bao giờ có dấu cách nên đổi lại "+" là an toàn.
+            input = Convert.FromBase64String((version ?? string.Empty).Replace(' ', '+'));
         }
         catch (FormatException)
         {

@@ -21,15 +21,37 @@ public static class PlanRules
     /// <summary>Một môn cá nhân tối đa 10 buổi/tuần khác nhau.</summary>
     public const int MaxCustomSessions = 10;
 
-    /// <summary>Nguồn phương án : sinh viên tự lập, hay hệ thống tạo từ các lớp ĐÃ đăng ký trên QLĐT.</summary>
+    /// <summary>
+    /// Nguồn phương án: sinh viên tự lập và đã lưu (MANUAL), hệ thống tạo từ các lớp ĐÃ đăng ký trên QLĐT (QLDT),
+    /// hay bản nháp đang xếp, chưa đặt tên (DRAFT - mỗi SV 1 bản nháp / học kỳ).
+    /// </summary>
     public static class Sources
     {
         public const string Manual = "MANUAL";
         public const string Qldt = "QLDT";
+        public const string Draft = "DRAFT";
     }
 
     /// <summary>Tên phương án tạo từ QLĐT.</summary>
     public const string QldtPlanName = "Đã đăng ký trên QLĐT";
+
+    /// <summary>
+    /// Tên lưu trong CSDL của bản nháp. Chỉ để thoả cột name bắt buộc và index (SV, học kỳ, tên) duy nhất
+    /// - nhờ index này mỗi SV chỉ có 1 bản nháp / học kỳ. Giao diện hiện DraftDisplayName.
+    /// </summary>
+    public const string DraftStoredName = "#draft";
+
+    public const string DraftDisplayName = "Bản nháp";
+
+    /// <summary>Tên hệ thống dùng (bản nháp, lịch QLĐT): sinh viên không đặt được để tránh 2 phương án trông giống nhau.</summary>
+    public static bool IsReservedName(string name) =>
+        string.Equals(name, DraftStoredName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, DraftDisplayName, StringComparison.CurrentCultureIgnoreCase)
+        || name.StartsWith(QldtPlanName, StringComparison.CurrentCultureIgnoreCase);
+
+    /// <summary>Tên hiện cho người dùng.</summary>
+    public static string DisplayName(string source, string name) =>
+        source == Sources.Draft ? DraftDisplayName : name;
 
     public static class ItemKinds
     {

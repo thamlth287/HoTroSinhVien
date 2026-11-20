@@ -36,7 +36,7 @@ public class PlanService : IPlanService
         }
 
         var plans = await _db.SchedulePlans.AsNoTracking()
-            .Where(p => p.StudentId == studentId && p.SemesterId == semesterId)
+            .Where(p => p.StudentId == studentId && p.SemesterId == semesterId && p.Source != PlanRules.Sources.Draft)
             .Include(p => p.Sections)
             .Include(p => p.CustomCourses).ThenInclude(c => c.Sessions)
             .AsSplitQuery()
@@ -80,7 +80,7 @@ public class PlanService : IPlanService
             plan.PlanId, plan.SemesterId, semester.Name, SemesterRules.DisplayNameOf(semester.Name), semester.StartDate,
             SemesterRules.WeeksBetween(semester.StartDate, semester.EndDate),
             SemesterRules.WeekOf(semester.StartDate, semester.EndDate, today),
-            plan.Name, plan.Note, plan.IsPrimary,
+            PlanRules.DisplayName(plan.Source, plan.Name), plan.Note, plan.IsPrimary,
             PlanConflictFinder.TotalCredits(sections), sections, customs,
             PlanConflictFinder.Find(sections, customs), plan.UpdatedAt, plan.Source, plan.SyncedAt);
     }
@@ -106,7 +106,7 @@ public class PlanService : IPlanService
             Name = name,
             Note = Clean(request.Note),
             // Phương án đầu tiên của học kỳ tự thành phương án chính
-            IsPrimary = !await _db.SchedulePlans.AnyAsync(p => p.StudentId == studentId && p.SemesterId == semesterId, cancellationToken),
+            IsPrimary = !await HasSavedPlanAsync(studentId, semesterId, cancellationToken),
             CreatedAt = now,
             UpdatedAt = now
         };
@@ -121,6 +121,18 @@ public class PlanService : IPlanService
     {
         var plan = await FindOwnedAsync(studentId, planId, cancellationToken);
         var name = PlanRules.Normalize(request.Name);
+        if (plan.Source == PlanRules.Sources.Draft)
+        {
+            throw new BusinessRuleException("Bản nháp chưa có tên. Bấm \"Lưu thành phương án\" để đặt tên.");
+        }
+        if (plan.Source == PlanRules.Sources.Qldt && name != plan.Name)
+        {
+            throw new BusinessRuleException("Lịch đã đăng ký trên QLĐT do hệ thống đặt tên, không đổi tên được (vẫn sửa được ghi chú).");
+        }
+        if (plan.Source != PlanRules.Sources.Qldt && PlanRules.IsReservedName(name))
+        {
+            throw ReservedName(name);
+        }
         if (await _db.SchedulePlans.AnyAsync(p => p.StudentId == studentId && p.SemesterId == plan.SemesterId
                                                   && p.Name == name && p.PlanId != planId, cancellationToken))
         {
@@ -157,17 +169,7 @@ public class PlanService : IPlanService
             CreatedAt = now,
             UpdatedAt = now,
             Sections = source.Sections.Select(s => new PlanSection { SectionId = s.SectionId, AddedAt = now }).ToList(),
-            CustomCourses = source.CustomCourses.Select(c => new PlanCustomCourse
-            {
-                Name = c.Name,
-                Note = c.Note,
-                CreatedAt = now,
-                Sessions = c.Sessions.Select(x => new PlanCustomSession
-                {
-                    DayOfWeek = x.DayOfWeek, StartPeriod = x.StartPeriod, EndPeriod = x.EndPeriod,
-                    Room = x.Room, StartWeek = x.StartWeek, EndWeek = x.EndWeek
-                }).ToList()
-            }).ToList()
+            CustomCourses = CopyCustomCourses(source.CustomCourses, now)
         };
         _db.SchedulePlans.Add(copy);
         await SaveAsync(name, cancellationToken);
@@ -192,7 +194,7 @@ public class PlanService : IPlanService
         if (plan.IsPrimary)
         {
             var next = await _db.SchedulePlans
-                .Where(p => p.StudentId == studentId && p.SemesterId == plan.SemesterId)
+                .Where(p => p.StudentId == studentId && p.SemesterId == plan.SemesterId && p.Source != PlanRules.Sources.Draft)
                 .OrderBy(p => p.CreatedAt).ThenBy(p => p.PlanId)
                 .FirstOrDefaultAsync(cancellationToken);
             if (next is not null)
@@ -204,12 +206,18 @@ public class PlanService : IPlanService
 
         await transaction.CommitAsync(cancellationToken);
         _logger.LogInformation("Sinh viên {StudentId} xoá phương án {PlanId}", studentId, planId);
-        return new MessageResponse($"Đã xoá phương án \"{plan.Name}\".");
+        return new MessageResponse(plan.Source == PlanRules.Sources.Draft
+            ? "Đã xoá bản nháp."
+            : $"Đã xoá phương án \"{plan.Name}\".");
     }
 
     public async Task<PlanDetailResponse> SetPrimaryAsync(string studentId, int planId, CancellationToken cancellationToken = default)
     {
         var plan = await FindOwnedAsync(studentId, planId, cancellationToken);
+        if (plan.Source == PlanRules.Sources.Draft)
+        {
+            throw new BusinessRuleException("Bản nháp chưa lưu không làm phương án chính được. Lưu thành phương án trước.");
+        }
         if (!plan.IsPrimary)
         {
             // Hai bước trong 1 giao dịch: bỏ phương án chính cũ TRƯỚC, rồi mới đặt phương án mới.
@@ -234,6 +242,146 @@ public class PlanService : IPlanService
 
         return await GetAsync(studentId, planId, cancellationToken);
     }
+
+    // Bản nháp
+
+    /// <summary>
+    /// Bản nháp của học kỳ (chưa có thì tạo trống). Sinh viên xếp lớp, lịch cá nhân vào đây trước,
+    /// đặt tên khi lưu (người dùng chốt 20/11/2026). Mọi thao tác trên bản nháp lưu ngay vào CSDL
+    /// nên đóng trang hay mở trên máy khác vẫn còn.
+    /// </summary>
+    public async Task<PlanDetailResponse> GetOrCreateDraftAsync(string studentId, DraftRequest request, CancellationToken cancellationToken = default)
+    {
+        var semesterId = request.SemesterId!.Value;
+        var draftId = await FindDraftIdAsync(studentId, semesterId, cancellationToken);
+        if (draftId is null)
+        {
+            if (!await _db.Semesters.AnyAsync(s => s.SemesterId == semesterId, cancellationToken))
+            {
+                throw new BusinessRuleException("Học kỳ không tồn tại.");
+            }
+
+            var now = _timeProvider.GetVietnamNow();
+            var draft = new SchedulePlan
+            {
+                StudentId = studentId,
+                SemesterId = semesterId,
+                Name = PlanRules.DraftStoredName,
+                Source = PlanRules.Sources.Draft,
+                IsPrimary = false,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            _db.SchedulePlans.Add(draft);
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+                draftId = draft.PlanId;
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                // 2 tab cùng mở trang: tab kia vừa tạo bản nháp (index tên duy nhất chặn bản thứ 2)
+                _db.ChangeTracker.Clear();
+                draftId = await FindDraftIdAsync(studentId, semesterId, cancellationToken)
+                          ?? throw new ConflictException("Không tạo được bản nháp. Tải lại trang rồi thử lại.");
+            }
+        }
+
+        return await GetAsync(studentId, draftId.Value, cancellationToken);
+    }
+
+    /// <summary>Đặt tên cho bản nháp -> thành phương án đã lưu. Lần sau mở trang sẽ có bản nháp trống mới.</summary>
+    public async Task<PlanDetailResponse> SaveDraftAsync(string studentId, int planId, SaveDraftRequest request, CancellationToken cancellationToken = default)
+    {
+        var plan = await _db.SchedulePlans.Include(p => p.Sections).Include(p => p.CustomCourses)
+                       .FirstOrDefaultAsync(p => p.PlanId == planId && p.StudentId == studentId, cancellationToken)
+                   ?? throw PlanNotFound(planId);
+        if (plan.Source != PlanRules.Sources.Draft)
+        {
+            throw new BusinessRuleException("Phương án này đã được lưu. Muốn đổi tên, bấm \"Đổi tên\".");
+        }
+        if (plan.Sections.Count == 0 && plan.CustomCourses.Count == 0)
+        {
+            throw new BusinessRuleException("Bản nháp đang trống. Thêm ít nhất một lớp hoặc lịch cá nhân rồi mới lưu.");
+        }
+
+        var name = PlanRules.Normalize(request.Name);
+        await EnsureCanAddPlanAsync(studentId, plan.SemesterId, name, cancellationToken);
+
+        var now = _timeProvider.GetVietnamNow();
+        plan.Name = name;
+        plan.Note = Clean(request.Note);
+        plan.Source = PlanRules.Sources.Manual;
+        plan.IsPrimary = !await HasSavedPlanAsync(studentId, plan.SemesterId, cancellationToken);
+        plan.CreatedAt = now;      // thứ tự phương án tính từ lúc lưu, không phải lúc bắt đầu nháp
+        plan.UpdatedAt = now;
+        await SaveAsync(name, cancellationToken);
+
+        _logger.LogInformation("Sinh viên {StudentId} lưu bản nháp {PlanId} thành phương án", studentId, planId);
+        return await GetAsync(studentId, planId, cancellationToken);
+    }
+
+    /// <summary>Chép lớp và lịch cá nhân của một phương án vào bản nháp (thay nội dung bản nháp) để sửa rồi lưu thành phương án mới.</summary>
+    public async Task<PlanDetailResponse> CopyToDraftAsync(string studentId, int planId, CancellationToken cancellationToken = default)
+    {
+        var source = await _db.SchedulePlans.AsNoTracking()
+                         .Include(p => p.Sections)
+                         .Include(p => p.CustomCourses).ThenInclude(c => c.Sessions)
+                         .AsSplitQuery()
+                         .FirstOrDefaultAsync(p => p.PlanId == planId && p.StudentId == studentId, cancellationToken)
+                     ?? throw PlanNotFound(planId);
+        if (source.Source == PlanRules.Sources.Draft)
+        {
+            throw new BusinessRuleException("Đây đã là bản nháp.");
+        }
+
+        var draftId = (await GetOrCreateDraftAsync(studentId, new DraftRequest { SemesterId = source.SemesterId }, cancellationToken)).Id;
+        var draft = await _db.SchedulePlans
+            .Include(p => p.Sections)
+            .Include(p => p.CustomCourses)
+            .AsSplitQuery()
+            .FirstAsync(p => p.PlanId == draftId, cancellationToken);
+
+        var now = _timeProvider.GetVietnamNow();
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+        // Xoá nội dung cũ trước (lớp có thể trùng khoá với lớp sắp chép vào)
+        _db.PlanSections.RemoveRange(draft.Sections);
+        _db.PlanCustomCourses.RemoveRange(draft.CustomCourses);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        draft.Note = source.Note;
+        draft.UpdatedAt = now;
+        draft.Sections = source.Sections.Select(s => new PlanSection { SectionId = s.SectionId, AddedAt = now }).ToList();
+        draft.CustomCourses = CopyCustomCourses(source.CustomCourses, now);
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return await GetAsync(studentId, draftId, cancellationToken);
+    }
+
+    private async Task<int?> FindDraftIdAsync(string studentId, int semesterId, CancellationToken cancellationToken) =>
+        await _db.SchedulePlans
+            .Where(p => p.StudentId == studentId && p.SemesterId == semesterId && p.Source == PlanRules.Sources.Draft)
+            .Select(p => (int?)p.PlanId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <summary>Đã có phương án lưu (tự lập hoặc QLĐT) trong học kỳ chưa - bản nháp không tính.</summary>
+    private Task<bool> HasSavedPlanAsync(string studentId, int semesterId, CancellationToken cancellationToken) =>
+        _db.SchedulePlans.AnyAsync(p => p.StudentId == studentId && p.SemesterId == semesterId
+                                        && p.Source != PlanRules.Sources.Draft, cancellationToken);
+
+    private static List<PlanCustomCourse> CopyCustomCourses(IEnumerable<PlanCustomCourse> courses, DateTime now) =>
+        courses.Select(c => new PlanCustomCourse
+        {
+            Name = c.Name,
+            Note = c.Note,
+            CreatedAt = now,
+            Sessions = c.Sessions.Select(x => new PlanCustomSession
+            {
+                DayOfWeek = x.DayOfWeek, StartPeriod = x.StartPeriod, EndPeriod = x.EndPeriod,
+                Room = x.Room, StartWeek = x.StartWeek, EndWeek = x.EndWeek
+            }).ToList()
+        }).ToList();
 
     // Lớp trong phương án
 
@@ -431,8 +579,13 @@ public class PlanService : IPlanService
     /// </summary>
     private async Task EnsureCanAddPlanAsync(string studentId, int semesterId, string name, CancellationToken cancellationToken)
     {
+        if (PlanRules.IsReservedName(name))
+        {
+            throw ReservedName(name);
+        }
+
         var names = await _db.SchedulePlans
-            .Where(p => p.StudentId == studentId && p.SemesterId == semesterId)
+            .Where(p => p.StudentId == studentId && p.SemesterId == semesterId && p.Source != PlanRules.Sources.Draft)
             .Select(p => p.Name)
             .ToListAsync(cancellationToken);
 
@@ -452,6 +605,9 @@ public class PlanService : IPlanService
         ?? throw PlanNotFound(planId);
 
     private static NotFoundException PlanNotFound(int planId) => new($"Không tìm thấy phương án có mã {planId}.");
+
+    private static BusinessRuleException ReservedName(string name) =>
+        new($"Tên \"{name}\" do hệ thống dùng (bản nháp, lịch QLĐT). Hãy đặt tên khác.");
 
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : PlanRules.Normalize(value);

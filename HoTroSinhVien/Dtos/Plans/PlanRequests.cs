@@ -29,6 +29,25 @@ public class UpdatePlanRequest
     public string? Note { get; set; }
 }
 
+/// <summary>POST /api/plans/draft - lấy (chưa có thì tạo) bản nháp của học kỳ.</summary>
+public class DraftRequest
+{
+    [Required(ErrorMessage = "Chọn học kỳ.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Học kỳ không hợp lệ.")]
+    public int? SemesterId { get; set; }
+}
+
+/// <summary>POST /api/plans/{id}/save - lưu bản nháp thành phương án, đặt tên ở bước này.</summary>
+public class SaveDraftRequest
+{
+    [Required(ErrorMessage = "Nhập tên phương án.")]
+    [StringLength(PlanRules.NameMaxLength, ErrorMessage = "Tên phương án tối đa {1} ký tự.")]
+    public string Name { get; set; } = string.Empty;
+
+    [StringLength(PlanRules.NoteMaxLength, ErrorMessage = "Ghi chú tối đa {1} ký tự.")]
+    public string? Note { get; set; }
+}
+
 /// <summary>POST /api/plans/{id}/copy - sao chép phương án sang phương án mới cùng học kỳ.</summary>
 public class CopyPlanRequest
 {

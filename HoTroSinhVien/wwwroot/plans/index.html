@@ -34,7 +34,7 @@
   <main class="app-main app-main-wide">
     <div>
       <h1>Lập lịch học</h1>
-      <p class="lead">Thử ghép các lớp học phần thành thời khoá biểu trước khi đăng ký. Tạo nhiều phương án để so sánh, hệ thống báo chỗ trùng lịch.</p>
+      <p class="lead">Xếp thử lớp học phần và lịch cá nhân vào bản nháp, hệ thống báo chỗ trùng lịch. Xếp xong bấm "Lưu thành phương án" rồi đặt tên; lưu nhiều phương án để so sánh trước khi đăng ký trên QLĐT.</p>
     </div>
     <div class="alert" id="alert"></div>
 
@@ -45,17 +45,8 @@
           <label for="semester">Học kỳ</label>
           <select id="semester"></select>
         </div>
-        <form class="plan-new" id="new-plan-form" novalidate>
-          <div class="field toolbar-grow">
-            <label for="new-plan-name">Phương án mới</label>
-            <input id="new-plan-name" name="name" maxlength="100" placeholder="VD: Phương án A - học buổi sáng" aria-describedby="new-plan-name-error">
-            <p class="field-error" id="new-plan-name-error"></p>
-          </div>
-          <button class="button button-primary" type="submit" id="new-plan-submit">Tạo phương án</button>
-        </form>
       </div>
-      <p class="lead" id="plans-empty" hidden>Học kỳ này bạn chưa có phương án nào. Đặt tên rồi bấm "Tạo phương án" để bắt đầu.</p>
-      <div class="plan-tabs" id="plan-tabs" role="group" aria-label="Chọn phương án"></div>
+      <div class="plan-tabs" id="plan-tabs" role="group" aria-label="Chọn bản nháp hoặc phương án đã lưu"></div>
     </section>
 
     <section class="panel" aria-labelledby="plan-name" id="plan-panel" hidden>
@@ -66,9 +57,11 @@
           <p class="lead" id="plan-note" hidden></p>
         </div>
         <div class="actions">
+          <button class="button button-primary" type="button" id="save-draft">Lưu thành phương án</button>
+          <button class="button button-link danger" type="button" id="clear-draft">Xoá bản nháp</button>
           <button class="button button-secondary" type="button" id="set-primary">Đặt làm phương án chính</button>
           <button class="button button-secondary" type="button" id="rename">Đổi tên</button>
-          <button class="button button-secondary" type="button" id="copy">Sao chép</button>
+          <button class="button button-secondary" type="button" id="copy">Chép sang bản nháp</button>
           <button class="button button-link danger" type="button" id="delete">Xoá</button>
         </div>
       </div>
@@ -137,7 +130,7 @@
         </div>
       </form>
 
-      <p class="lead" id="chosen-empty">Chưa có gì. Tìm lớp ở khung bên dưới rồi bấm "Thêm", hoặc thêm môn cá nhân.</p>
+      <p class="lead" id="chosen-empty"></p>
       <div class="table-wrap">
         <table class="table" id="chosen-table" hidden>
           <thead>

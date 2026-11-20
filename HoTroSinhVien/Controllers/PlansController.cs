@@ -37,7 +37,7 @@ public class PlansController : ControllerBase
     public async Task<ActionResult<PlanDetailResponse>> Get(int id, CancellationToken cancellationToken)
         => Ok(await _planService.GetAsync(User.GetUserId(), id, cancellationToken));
 
-    /// <summary>Tạo phương án trống.</summary>
+    /// <summary>Tạo phương án trống, đặt tên trước (giao diện dùng bản nháp: xếp trước, đặt tên khi lưu).</summary>
     [HttpPost]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -47,12 +47,13 @@ public class PlansController : ControllerBase
         [FromBody] CreatePlanRequest request, CancellationToken cancellationToken)
         => Ok(await _planService.CreateAsync(User.GetUserId(), request, cancellationToken));
 
-    /// <summary>Đổi tên, ghi chú.</summary>
+    /// <summary>Đổi tên, ghi chú (bản nháp: dùng /save; lịch QLĐT: chỉ sửa ghi chú).</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<PlanDetailResponse>> Update(
         int id, [FromBody] UpdatePlanRequest request, CancellationToken cancellationToken)
         => Ok(await _planService.UpdateAsync(User.GetUserId(), id, request, cancellationToken));
@@ -68,7 +69,7 @@ public class PlansController : ControllerBase
         int id, [FromBody] CopyPlanRequest request, CancellationToken cancellationToken)
         => Ok(await _planService.CopyAsync(User.GetUserId(), id, request, cancellationToken));
 
-    /// <summary>Xoá phương án.</summary>
+    /// <summary>Xoá phương án, hoặc xoá bản nháp (lần sau mở trang có bản nháp trống mới).</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -79,8 +80,40 @@ public class PlansController : ControllerBase
     [HttpPost("{id:int}/primary")]
     [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<PlanDetailResponse>> SetPrimary(int id, CancellationToken cancellationToken)
         => Ok(await _planService.SetPrimaryAsync(User.GetUserId(), id, cancellationToken));
+
+    // Bản nháp: xếp lớp trước, đặt tên khi lưu
+
+    /// <summary>Bản nháp của học kỳ (chưa có thì tạo trống). Thêm/bỏ lớp, lịch cá nhân dùng các API như phương án thường.</summary>
+    [HttpPost("draft")]
+    [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<PlanDetailResponse>> GetOrCreateDraft(
+        [FromBody] DraftRequest request, CancellationToken cancellationToken)
+        => Ok(await _planService.GetOrCreateDraftAsync(User.GetUserId(), request, cancellationToken));
+
+    /// <summary>Lưu bản nháp thành phương án (đặt tên ở bước này).</summary>
+    [HttpPost("{id:int}/save")]
+    [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<PlanDetailResponse>> SaveDraft(
+        int id, [FromBody] SaveDraftRequest request, CancellationToken cancellationToken)
+        => Ok(await _planService.SaveDraftAsync(User.GetUserId(), id, request, cancellationToken));
+
+    /// <summary>Chép một phương án vào bản nháp (thay nội dung bản nháp) để sửa rồi lưu thành phương án mới.</summary>
+    [HttpPost("{id:int}/copy-to-draft")]
+    [ProducesResponseType<PlanDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<PlanDetailResponse>> CopyToDraft(int id, CancellationToken cancellationToken)
+        => Ok(await _planService.CopyToDraftAsync(User.GetUserId(), id, cancellationToken));
 
     /// <summary>Thêm lớp học phần.</summary>
     [HttpPost("{id:int}/sections")]

@@ -327,8 +327,10 @@ public partial class QldtService : IQldtService
         if (plan is null)
         {
             // Tên không trùng phương án SV tự đặt
+            // Bản nháp không tính: tên riêng, không bao giờ là phương án chính
             var names = await _db.SchedulePlans
-                .Where(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId)
+                .Where(p => p.StudentId == studentId && p.SemesterId == semester.SemesterId
+                            && p.Source != PlanRules.Sources.Draft)
                 .Select(p => p.Name).ToListAsync(cancellationToken);
             var name = PlanRules.QldtPlanName;
             for (var i = 2; names.Contains(name, StringComparer.CurrentCultureIgnoreCase); i++)

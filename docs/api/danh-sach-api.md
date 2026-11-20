@@ -1,6 +1,6 @@
 # Danh sách API - HoTroSinhVien
 
-Sinh tự động từ tài liệu OpenAPI (`/openapi/v1.json`). Tổng cộng 106 endpoint, 18 nhóm.
+Sinh tự động từ tài liệu OpenAPI (`/openapi/v1.json`). Tổng cộng 109 endpoint, 18 nhóm.
 
 Quyền: *Không cần* = gọi được khi chưa đăng nhập; *Đã đăng nhập* = sinh viên hoặc quản trị viên; *Sinh viên* / *Quản trị viên* = chỉ vai trò đó (vai trò khác nhận 403).
 
@@ -76,12 +76,15 @@ Phương án thời khoá biểu trước khi đăng ký tín chỉ, báo trùng
 | Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
 |---|---|---|---|---|
 | GET | `/api/plans` | Các phương án của tôi trong một học kỳ (phương án chính đứng đầu) | Sinh viên | 200, 401, 403 |
-| POST | `/api/plans` | Tạo phương án trống | Sinh viên | 200, 400, 401, 403, 409, 422 |
+| POST | `/api/plans` | Tạo phương án trống, đặt tên trước (giao diện dùng bản nháp: xếp trước, đặt tên khi lưu) | Sinh viên | 200, 400, 401, 403, 409, 422 |
 | GET | `/api/plans/{id}` | Chi tiết phương án: lớp đã chọn, buổi học, tổng tín chỉ, chỗ trùng lịch | Sinh viên | 200, 401, 403, 404 |
-| PUT | `/api/plans/{id}` | Đổi tên, ghi chú | Sinh viên | 200, 400, 401, 403, 404, 409 |
-| DELETE | `/api/plans/{id}` | Xoá phương án | Sinh viên | 200, 401, 403, 404 |
+| PUT | `/api/plans/{id}` | Đổi tên, ghi chú (bản nháp: dùng /save; lịch QLĐT: chỉ sửa ghi chú) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
+| DELETE | `/api/plans/{id}` | Xoá phương án, hoặc xoá bản nháp (lần sau mở trang có bản nháp trống mới) | Sinh viên | 200, 401, 403, 404 |
 | POST | `/api/plans/{id}/copy` | Sao chép thành phương án mới (để thử đổi vài lớp mà không mất phương án cũ) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
-| POST | `/api/plans/{id}/primary` | Đặt làm phương án chính của học kỳ (phương án chính cũ thôi là chính) | Sinh viên | 200, 401, 403, 404 |
+| POST | `/api/plans/{id}/primary` | Đặt làm phương án chính của học kỳ (phương án chính cũ thôi là chính) | Sinh viên | 200, 401, 403, 404, 422 |
+| POST | `/api/plans/draft` | Bản nháp của học kỳ (chưa có thì tạo trống). Thêm/bỏ lớp, lịch cá nhân dùng các API như phương án thường | Sinh viên | 200, 400, 401, 403, 409, 422 |
+| POST | `/api/plans/{id}/save` | Lưu bản nháp thành phương án (đặt tên ở bước này) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
+| POST | `/api/plans/{id}/copy-to-draft` | Chép một phương án vào bản nháp (thay nội dung bản nháp) để sửa rồi lưu thành phương án mới | Sinh viên | 200, 401, 403, 404, 422 |
 | POST | `/api/plans/{id}/sections` | Thêm lớp học phần | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
 | DELETE | `/api/plans/{id}/sections/{sectionId}` | Bỏ một lớp học phần khỏi phương án | Sinh viên | 200, 401, 403, 404 |
 | POST | `/api/plans/{id}/custom-courses` | Thêm môn cá nhân (học thêm, câu lạc bộ, việc làm thêm…) để xem cùng các lớp của trường | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |

@@ -10,7 +10,7 @@ Kiến trúc Client – Server: ASP.NET Core Web API xử lý nghiệp vụ và 
 |---|---|
 | Tài khoản | Đăng ký bằng mã sinh viên + email trường, xác thực email bằng mã 6 số, đăng nhập (JWT + refresh token), quên / đổi mật khẩu, hồ sơ cá nhân |
 | Lịch học | Lấy thời khoá biểu học kỳ hiện tại từ QLĐT, thêm lịch cá nhân, xem theo tuần |
-| Lập lịch học ảo | Lấy các lớp chuẩn bị đăng ký từ QLĐT, tạo nhiều phương án, thêm môn cá nhân, báo trùng lịch |
+| Lập lịch học ảo | Lấy các lớp chuẩn bị đăng ký từ QLĐT, xếp lớp và lịch cá nhân vào bản nháp (báo trùng lịch), xếp xong mới đặt tên và lưu thành phương án; lưu nhiều phương án để so sánh |
 | Điểm và GPA | Bảng điểm, tính GPA hệ 4 theo quy chế KMA (môn học lại chỉ tính lần mới nhất), điểm chính thức do quản trị viên nhập từ file PDF của Khảo thí, bảng giả lập GPA để thử điểm và tính điểm cần đạt cho GPA mục tiêu |
 | Nhắc lịch, thông báo | Nhắc trước giờ học qua web / email (dịch vụ chạy nền), thông báo chung của quản trị viên |
 | Góp ý | Sinh viên gửi báo lỗi / góp ý, quản trị viên xử lý và trả lời |
@@ -175,7 +175,7 @@ Lệnh cần học kỳ hiện tại, 2 học kỳ trước và 1 học kỳ sau
 dotnet test
 ```
 
-88 test cho các quy tắc không cần CSDL: chấm điểm và tính GPA (`GpaCalculator`, gồm điểm Khảo thí, mã kết quả, học lại), đọc bảng điểm PDF (`GradePdfParser`), phát hiện trùng lịch (`PlanConflictFinder`), kiểm tra buổi học cá nhân, mã sinh viên, tên học kỳ, kiểm tra dữ liệu đầu vào của DTO.
+97 test cho các quy tắc không cần CSDL: chấm điểm và tính GPA (`GpaCalculator`, gồm điểm Khảo thí, mã kết quả, học lại), đọc bảng điểm PDF (`GradePdfParser`), phát hiện trùng lịch (`PlanConflictFinder`), kiểm tra buổi học cá nhân, mã sinh viên, tên học kỳ, tên phương án dành cho hệ thống, kiểm tra dữ liệu đầu vào của DTO.
 
 ### Kiểm thử API (Postman)
 
@@ -184,9 +184,9 @@ dotnet test
 3. Ở môi trường **HoTroSinhVien - Local**, điền cột giá trị hiện tại (Current value): `studentId`, `studentPassword` (một tài khoản sinh viên **đã xác thực email**, không dùng mật khẩu tạm), `adminId`, `adminPassword`.
 4. Chọn môi trường ở góc trên bên phải, Run collection, bỏ tick "Stop run if an error occurs".
 
-Kết quả mong đợi: 143 request, 527 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
+Kết quả mong đợi: 151 request, 542 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
 
-Thư mục **V. Giả lập GPA** thêm một môn thử vào bảng giả lập của sinh viên thử rồi xoá, GPA mục tiêu được lưu lại đúng giá trị cũ. Thư mục **I. Nhập điểm từ PDF** chỉ thử phân quyền và các ca bị từ chối, dùng file `tests/postman/khong-phai-pdf.txt`; nếu Postman báo không thấy file, vào **Settings → General → Working directory** chọn thư mục `tests/postman`. Ca tải PDF điểm thật kiểm thử bằng tay trên trang **Nhập điểm**, vì file đó có điểm của sinh viên khác.
+Thư mục **V. Giả lập GPA** thêm một môn thử vào bảng giả lập của sinh viên thử rồi xoá (lần chạy trước dừng giữa chừng còn sót môn thử thì V-02 tự xoá), GPA mục tiêu được lưu lại đúng giá trị cũ. Thư mục **I. Nhập điểm từ PDF** chỉ thử phân quyền và các ca bị từ chối; I-03, I-04 tự dựng nội dung file ngay trong Body nên không cần chọn file trên máy. Ca tải PDF điểm thật kiểm thử bằng tay trên trang **Nhập điểm**, vì file đó có điểm của sinh viên khác.
 
 Chạy bằng Newman (nếu đã cài Node.js), đứng ở thư mục `tests/postman`:
 
