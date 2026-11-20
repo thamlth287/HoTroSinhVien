@@ -21,8 +21,8 @@ Kiểm tra máy chủ, đếm người đang mở trang.
 
 | Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
 |---|---|---|---|---|
-| POST | `/api/auth/register` | Đăng ký: tạo tài khoản PENDING và gửi mã xác thực tới email trường | Không cần | 201, 400, 409, 429, 503 |
-| POST | `/api/auth/verify-email` | Xác thực email bằng mã 6 số: tài khoản PENDING → ACTIVE | Không cần | 200, 400, 404, 409, 422 |
+| POST | `/api/auth/register` | Đăng ký: tạo tài khoản PENDING (chưa có mật khẩu) và gửi mã xác thực tới email trường | Không cần | 201, 400, 409, 429, 503 |
+| POST | `/api/auth/verify-email` | Xác thực email bằng mã 6 số và đặt mật khẩu: tài khoản PENDING → ACTIVE | Không cần | 200, 400, 404, 409, 422 |
 | POST | `/api/auth/resend-verification` | Gửi lại mã xác thực email (tối đa 3 lần / 15 phút) | Không cần | 200, 404, 409, 429, 503 |
 | POST | `/api/auth/login` | Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu | Không cần | 200, 400, 401, 403 |
 | POST | `/api/auth/refresh` | Đổi refresh token lấy access token mới (refresh token cũ bị thu hồi, nhận refresh token mới) | Không cần | 200, 400, 401, 403 |

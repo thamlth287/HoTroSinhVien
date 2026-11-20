@@ -22,8 +22,6 @@ public class RequestValidationTests
         StudentCode = "CT080101",
         FullName = "Nguyễn Văn A",
         Email = "ct080101@actvn.edu.vn",
-        Password = "matkhau123",
-        ConfirmPassword = "matkhau123",
     };
 
     [Fact]
@@ -45,13 +43,31 @@ public class RequestValidationTests
     [InlineData("chiCoChuThoi")]   // không có số
     [InlineData("12345678")]       // không có chữ
     [InlineData("ab1")]            // quá ngắn
-    public void Register_MatKhauYeu_LoiPassword(string password)
+    public void XacThucEmail_MatKhauYeu_LoiPassword(string password)
     {
-        var request = ValidRegister();
-        request.Password = password;
-        request.ConfirmPassword = password;
+        var request = new VerifyEmailRequest
+        {
+            Email = "ct080101@actvn.edu.vn",
+            Code = "123456",
+            Password = password,
+            ConfirmPassword = password
+        };
 
         Assert.Contains("Password", Errors(request));
+    }
+
+    [Fact]
+    public void XacThucEmail_MatKhauNhapLaiKhongKhop_LoiConfirmPassword()
+    {
+        var request = new VerifyEmailRequest
+        {
+            Email = "ct080101@actvn.edu.vn",
+            Code = "123456",
+            Password = "matkhau123",
+            ConfirmPassword = "matkhau124"
+        };
+
+        Assert.Equal(["ConfirmPassword"], Errors(request));
     }
 
     [Fact]

@@ -125,13 +125,15 @@ Lần chạy đầu, hệ thống tạo tài khoản quản trị viên `admin` 
 
 ### 5. Tài khoản sinh viên để thử
 
-Đăng ký trên trang web bằng mã sinh viên dạng `CT080101` và email trường `<mã SV>@actvn.edu.vn`, rồi nhập mã 6 số gửi về email.
+Đăng ký trên trang web bằng mã sinh viên dạng `CT080101` (email trường `<mã SV>@actvn.edu.vn` tự điền), rồi ở trang xác thực nhập mã 6 số gửi về email **và đặt mật khẩu**. Mật khẩu chỉ đặt ở bước này, không đặt lúc đăng ký.
 
 Khi phát triển mà không nhận được email (máy chủ thư của trường gặp sự cố...), có thể kích hoạt tài khoản vừa đăng ký trực tiếp trong SSMS. Chỉ làm trên CSDL của máy mình:
 
 ```sql
 UPDATE users SET status = 'ACTIVE' WHERE user_id = 'CT080101' AND status = 'PENDING';
 ```
+
+Tài khoản đang chờ chưa có mật khẩu dùng được, nên sau lệnh trên, đăng nhập bằng quản trị viên, vào **Người dùng**, bấm **Mật khẩu tạm** ở dòng tài khoản đó; sinh viên đăng nhập bằng mật khẩu tạm rồi đổi mật khẩu.
 
 ### 6. Dữ liệu mẫu để demo (tuỳ chọn)
 
@@ -175,7 +177,7 @@ Lệnh cần học kỳ hiện tại, 2 học kỳ trước và 1 học kỳ sau
 dotnet test
 ```
 
-97 test cho các quy tắc không cần CSDL: chấm điểm và tính GPA (`GpaCalculator`, gồm điểm Khảo thí, mã kết quả, học lại), đọc bảng điểm PDF (`GradePdfParser`), phát hiện trùng lịch (`PlanConflictFinder`), kiểm tra buổi học cá nhân, mã sinh viên, tên học kỳ, tên phương án dành cho hệ thống, kiểm tra dữ liệu đầu vào của DTO.
+98 test cho các quy tắc không cần CSDL: chấm điểm và tính GPA (`GpaCalculator`, gồm điểm Khảo thí, mã kết quả, học lại), đọc bảng điểm PDF (`GradePdfParser`), phát hiện trùng lịch (`PlanConflictFinder`), kiểm tra buổi học cá nhân, mã sinh viên, tên học kỳ, tên phương án dành cho hệ thống, kiểm tra dữ liệu đầu vào của DTO.
 
 ### Kiểm thử API (Postman)
 
@@ -184,7 +186,7 @@ dotnet test
 3. Ở môi trường **HoTroSinhVien - Local**, điền cột giá trị hiện tại (Current value): `studentId`, `studentPassword` (một tài khoản sinh viên **đã xác thực email**, không dùng mật khẩu tạm), `adminId`, `adminPassword`.
 4. Chọn môi trường ở góc trên bên phải, Run collection, bỏ tick "Stop run if an error occurs".
 
-Kết quả mong đợi: 151 request, 542 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
+Kết quả mong đợi: 152 request, 547 điều kiện kiểm tra đều đạt. Bộ kiểm thử tự tạo dữ liệu thử trong học kỳ giả `2040_2041_1` rồi xoá ở cuối; không gửi email thật, không đổi mật khẩu thật. Lưu ý: bộ kiểm thử khoá rồi mở khoá tài khoản sinh viên thử và đăng xuất tài khoản đó khỏi mọi thiết bị ở cuối.
 
 Thư mục **V. Giả lập GPA** thêm một môn thử vào bảng giả lập của sinh viên thử rồi xoá (lần chạy trước dừng giữa chừng còn sót môn thử thì V-02 tự xoá), GPA mục tiêu được lưu lại đúng giá trị cũ. Thư mục **I. Nhập điểm từ PDF** chỉ thử phân quyền và các ca bị từ chối; I-03, I-04 tự dựng nội dung file ngay trong Body nên không cần chọn file trên máy. Ca tải PDF điểm thật kiểm thử bằng tay trên trang **Nhập điểm**, vì file đó có điểm của sinh viên khác.
 
@@ -268,6 +270,7 @@ Khi chỉ ghi tên file, SQL Server lưu vào thư mục Backup mặc định c�
 ## Bảo mật
 
 - Mật khẩu người dùng chỉ lưu dạng băm; API không bao giờ trả mật khẩu hay mã băm.
+- Mật khẩu chỉ được đặt ở bước xác thực email, sau khi nhập đúng mã gửi về email trường: người khác đăng ký mã SV của bạn không đặt được mật khẩu nên không chiếm được tài khoản. Tài khoản đang chờ xác thực không đăng nhập được.
 - Vai trò (sinh viên / quản trị viên) lấy từ token do máy chủ cấp, không tin giá trị client gửi lên; API quản trị đều có `[Authorize(Roles = "ADMIN")]`.
 - Mọi truy vấn dữ liệu cá nhân lọc theo mã người dùng trong token: sinh viên không xem hay sửa được dữ liệu của người khác (trả 404).
 - Mật khẩu QLĐT chỉ dùng trong lúc lấy dữ liệu, không lưu và không ghi vào log.

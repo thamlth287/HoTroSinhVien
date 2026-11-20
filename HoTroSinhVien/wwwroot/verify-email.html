@@ -23,7 +23,7 @@
     <main class="auth-panel">
       <div class="auth-panel-inner">
         <h1>Xác thực email trường</h1>
-        <p class="lead" id="lead">Nhập mã 6 số trong email chúng tôi vừa gửi. Không thấy thư thì xem cả mục Junk/Spam.</p>
+        <p class="lead" id="lead">Nhập mã 6 số trong email chúng tôi vừa gửi rồi đặt mật khẩu cho tài khoản. Không thấy thư thì xem cả mục Junk/Spam.</p>
         <div class="alert" id="alert"></div>
         <form class="form" id="verify-form" novalidate>
           <div class="field">
@@ -36,7 +36,18 @@
             <input id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required aria-describedby="code-error">
             <p class="field-error" id="code-error"></p>
           </div>
-          <button class="button button-primary button-block" type="submit">Xác thực</button>
+          <div class="field">
+            <label for="password">Đặt mật khẩu</label>
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="100" aria-describedby="password-hint password-error">
+            <p class="hint" id="password-hint">Ít nhất 8 ký tự, có cả chữ và số.</p>
+            <p class="field-error" id="password-error"></p>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Nhập lại mật khẩu</label>
+            <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required maxlength="100" aria-describedby="confirmPassword-error">
+            <p class="field-error" id="confirmPassword-error"></p>
+          </div>
+          <button class="button button-primary button-block" type="submit">Xác thực và tạo tài khoản</button>
         </form>
         <div class="form-row">
           <p class="auth-switch">Chưa nhận được mã?</p>

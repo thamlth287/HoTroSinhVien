@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
@@ -71,9 +72,9 @@ public class AuthService : IAuthService
 
         if (user is not null)
         {
-            // BR-30: mã SV đang PENDING -> cập nhật thông tin và gửi mã mới (chỉ chủ email mới xác thực được)
+            // BR-30: mã SV đang PENDING -> cập nhật họ tên (sửa chỗ gõ nhầm) và gửi mã mới.
+            // Không còn mật khẩu để ghi đè: mật khẩu chỉ được đặt khi nhập đúng mã trong email trường.
             user.FullName = fullName;
-            user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
             user.UpdatedAt = _timeProvider.GetVietnamNow();
         }
         else
@@ -93,7 +94,9 @@ public class AuthService : IAuthService
                 Status = UserStatuses.Pending,
                 StudentProfile = NewStudentProfile(studentCode)
             };
-            user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
+            // Cột password_hash bắt buộc: điền mã băm của một chuỗi ngẫu nhiên không ai biết.
+            // Tài khoản PENDING không đăng nhập được; mật khẩu thật đặt ở bước xác thực email.
+            user.PasswordHash = _passwordHasher.HashPassword(user, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
             _db.Users.Add(user);
         }
 
@@ -119,7 +122,7 @@ public class AuthService : IAuthService
             user.Role,
             user.Status,
             user.CreatedAt,
-            $"Đã gửi mã xác thực tới {user.Email}. Mã có hiệu lực trong {_codeOptions.LifetimeMinutes} phút.");
+            $"Đã gửi mã xác thực tới {user.Email}. Nhập mã và đặt mật khẩu trong {_codeOptions.LifetimeMinutes} phút.");
     }
 
     public async Task<MessageResponse> VerifyEmailAsync(VerifyEmailRequest request, CancellationToken cancellationToken = default)
@@ -139,8 +142,13 @@ public class AuthService : IAuthService
         // Sai hoặc hết hạn -> BusinessRuleException (422) từ VerificationCodeService
         await _verificationCodes.VerifyAsync(user, VerificationPurposes.EmailVerification, request.Code, cancellationToken);
 
+        // Nhập đúng mã = chủ email trường -> người này đặt mật khẩu (sửa 20/11/2026: trước đây mật khẩu đặt lúc
+        // đăng ký nên người khác đăng ký lại mã SV đang chờ có thể chiếm tài khoản).
+        var now = _timeProvider.GetVietnamNow();
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
+        user.PasswordChangedAt = now;
         user.Status = UserStatuses.Active;
-        user.UpdatedAt = _timeProvider.GetVietnamNow();
+        user.UpdatedAt = now;
         await _db.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Sinh viên {StudentCode} đã xác thực email", user.UserId);

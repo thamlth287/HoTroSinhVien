@@ -22,16 +22,8 @@ public class RegisterRequest : IValidatableObject
         ErrorMessage = "Email phải là email trường dạng <mã SV>@actvn.edu.vn, VD: ct080101@actvn.edu.vn.")]
     public string Email { get; set; } = string.Empty;
 
-    /// <summary>BR-02: tối thiểu 8 ký tự, có cả chữ và số.</summary>
-    [Required(ErrorMessage = "Vui lòng nhập mật khẩu.")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "Mật khẩu dài từ 8 đến 100 ký tự.")]
-    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$",
-        ErrorMessage = "Mật khẩu phải có cả chữ và số.")]
-    public string Password { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "Vui lòng nhập lại mật khẩu.")]
-    [Compare(nameof(Password), ErrorMessage = "Mật khẩu nhập lại không khớp.")]
-    public string ConfirmPassword { get; set; } = string.Empty;
+    // Không có mật khẩu: sinh viên đặt mật khẩu ở bước xác thực email (VerifyEmailRequest), để chỉ chủ email
+    // mới đặt được mật khẩu - người khác đăng ký mã SV của bạn không chiếm được tài khoản (sửa 20/11/2026).
 
     /// <summary>Chạy SAU khi các thuộc tính trên đều hợp lệ: email phải đúng là email của mã SV đã nhập.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

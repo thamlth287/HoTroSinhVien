@@ -102,9 +102,9 @@
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "  pm.expect(pm.response.json().status).to.eql(400);",
                   "});",
-                  "pm.test(\"Báo lỗi đúng ô: StudentCode, FullName, Email, Password, ConfirmPassword\", () => {",
+                  "pm.test(\"Báo lỗi đúng ô: StudentCode, FullName, Email\", () => {",
                   "  const errors = pm.response.json().errors || {};",
-                  "  for (const f of [\"StudentCode\", \"FullName\", \"Email\", \"Password\", \"ConfirmPassword\"]) pm.expect(errors, f).to.have.property(f);",
+                  "  for (const f of [\"StudentCode\", \"FullName\", \"Email\"]) pm.expect(errors, f).to.have.property(f);",
                   "});"
                 ]
               }
@@ -135,7 +135,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"studentCode\": \"AB12\",\n  \"fullName\": \"Nguyễn Văn A\",\n  \"email\": \"AB12@actvn.edu.vn\",\n  \"password\": \"matkhau123\",\n  \"confirmPassword\": \"matkhau123\"\n}",
+              "raw": "{\n  \"studentCode\": \"AB12\",\n  \"fullName\": \"Nguyễn Văn A\",\n  \"email\": \"AB12@actvn.edu.vn\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -194,7 +194,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"studentCode\": \"CT080101\",\n  \"fullName\": \"Nguyễn Văn A\",\n  \"email\": \"CT080102@actvn.edu.vn\",\n  \"password\": \"matkhau123\",\n  \"confirmPassword\": \"matkhau123\"\n}",
+              "raw": "{\n  \"studentCode\": \"CT080101\",\n  \"fullName\": \"Nguyễn Văn A\",\n  \"email\": \"CT080102@actvn.edu.vn\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -230,7 +230,7 @@
           ]
         },
         {
-          "name": "A-04 Mật khẩu không có chữ số -> 400",
+          "name": "A-04 Đặt mật khẩu (xác thực email) không có chữ số -> 400",
           "request": {
             "method": "POST",
             "header": [
@@ -240,20 +240,20 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
+              "raw": "{{baseUrl}}/api/auth/verify-email",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "auth",
-                "register"
+                "verify-email"
               ]
             },
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"studentCode\": \"CT080101\",\n  \"fullName\": \"Nguyễn Văn A\",\n  \"email\": \"CT080101@actvn.edu.vn\",\n  \"password\": \"chiCoChuThoi\",\n  \"confirmPassword\": \"chiCoChuThoi\"\n}",
+              "raw": "{\n  \"email\": \"{{studentId}}@actvn.edu.vn\",\n  \"code\": \"000000\",\n  \"password\": \"chiCoChuThoi\",\n  \"confirmPassword\": \"chiCoChuThoi\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -289,7 +289,7 @@
           ]
         },
         {
-          "name": "A-05 Nhập lại mật khẩu không khớp -> 400",
+          "name": "A-05 Đặt mật khẩu: nhập lại không khớp -> 400",
           "request": {
             "method": "POST",
             "header": [
@@ -299,20 +299,20 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
+              "raw": "{{baseUrl}}/api/auth/verify-email",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "auth",
-                "register"
+                "verify-email"
               ]
             },
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"studentCode\": \"CT080101\",\n  \"fullName\": \"Nguyễn Văn A\",\n  \"email\": \"CT080101@actvn.edu.vn\",\n  \"password\": \"matkhau123\",\n  \"confirmPassword\": \"matkhau124\"\n}",
+              "raw": "{\n  \"email\": \"{{studentId}}@actvn.edu.vn\",\n  \"code\": \"000000\",\n  \"password\": \"matkhau123\",\n  \"confirmPassword\": \"matkhau124\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -371,7 +371,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"studentCode\": \"{{studentId}}\",\n  \"fullName\": \"Trùng mã\",\n  \"email\": \"{{studentId}}@actvn.edu.vn\",\n  \"password\": \"matkhau123\",\n  \"confirmPassword\": \"matkhau123\"\n}",
+              "raw": "{\n  \"studentCode\": \"{{studentId}}\",\n  \"fullName\": \"Trùng mã\",\n  \"email\": \"{{studentId}}@actvn.edu.vn\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1297,7 +1297,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"{{studentId}}@actvn.edu.vn\",\n  \"code\": \"000000\"\n}",
+              "raw": "{\n  \"email\": \"{{studentId}}@actvn.edu.vn\",\n  \"code\": \"000000\",\n  \"password\": \"KhongPhaiMatKhauThat1\",\n  \"confirmPassword\": \"KhongPhaiMatKhauThat1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1322,6 +1322,65 @@
                   "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "  pm.expect(pm.response.json().status).to.eql(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A-28 Xác thực email thiếu mật khẩu -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/verify-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verify-email"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentId}}@actvn.edu.vn\",\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kiểm tra dùng chung cho mọi request",
+                  "pm.test(\"Không trả mật khẩu / mã băm trong phản hồi\", () => {",
+                  "  const text = pm.response.text().toLowerCase();",
+                  "  pm.expect(text).to.not.include(\"passwordhash\");",
+                  "  pm.expect(text).to.not.include(\"password_hash\");",
+                  "});",
+                  "pm.test(\"Thời gian phản hồi dưới 2 giây\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test(\"Mã trạng thái 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().status).to.eql(400);",
+                  "});",
+                  "pm.test(\"Báo lỗi đúng ô: Password\", () => {",
+                  "  const errors = pm.response.json().errors || {};",
+                  "  for (const f of [\"Password\"]) pm.expect(errors, f).to.have.property(f);",
                   "});"
                 ]
               }

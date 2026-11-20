@@ -23,7 +23,7 @@
     <main class="auth-panel">
       <div class="auth-panel-inner">
         <h1>Tạo tài khoản</h1>
-        <p class="lead">Mã xác thực sẽ được gửi tới email trường của bạn. Hãy chắc chắn bạn mở được hộp thư đó.</p>
+        <p class="lead">Mã xác thực sẽ được gửi tới email trường của bạn. Bước sau, bạn nhập mã và đặt mật khẩu.</p>
         <div class="alert" id="alert"></div>
         <form class="form" id="register-form" novalidate>
           <div class="field">
@@ -43,18 +43,7 @@
             <p class="hint" id="email-hint">Tự điền theo mã sinh viên.</p>
             <p class="field-error" id="email-error"></p>
           </div>
-          <div class="field">
-            <label for="password">Mật khẩu</label>
-            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="100" aria-describedby="password-hint password-error">
-            <p class="hint" id="password-hint">Ít nhất 8 ký tự, có cả chữ và số.</p>
-            <p class="field-error" id="password-error"></p>
-          </div>
-          <div class="field">
-            <label for="confirmPassword">Nhập lại mật khẩu</label>
-            <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required maxlength="100" aria-describedby="confirmPassword-error">
-            <p class="field-error" id="confirmPassword-error"></p>
-          </div>
-          <button class="button button-primary button-block" type="submit">Tạo tài khoản và gửi mã</button>
+          <button class="button button-primary button-block" type="submit">Gửi mã xác thực</button>
         </form>
         <p class="auth-switch">Đã có tài khoản? <a href="/index.html">Đăng nhập</a></p>
       </div>

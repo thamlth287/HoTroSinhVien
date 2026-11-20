@@ -29,7 +29,7 @@ form.addEventListener("submit", async (event) => {
   hideAlert(alertBox);
 
   const values = readForm(form);
-  setBusy(submit, true, "Đang tạo tài khoản...");
+  setBusy(submit, true, "Đang gửi mã...");
   try {
     const result = await api("/api/auth/register", { method: "POST", body: values, auth: false });
     window.location.href = `/verify-email.html?email=${encodeURIComponent(result.email)}&sent=1`;

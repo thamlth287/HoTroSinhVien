@@ -23,7 +23,7 @@ public class AuthController : ControllerBase
         _sessionService = sessionService;
     }
 
-    /// <summary>Đăng ký: tạo tài khoản PENDING và gửi mã xác thực tới email trường.</summary>
+    /// <summary>Đăng ký: tạo tài khoản PENDING (chưa có mật khẩu) và gửi mã xác thực tới email trường.</summary>
     [HttpPost("register")]
     [ProducesResponseType<RegisterResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -38,7 +38,7 @@ public class AuthController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, response);
     }
 
-    /// <summary>Xác thực email bằng mã 6 số: tài khoản PENDING → ACTIVE.</summary>
+    /// <summary>Xác thực email bằng mã 6 số và đặt mật khẩu: tài khoản PENDING → ACTIVE.</summary>
     [HttpPost("verify-email")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
