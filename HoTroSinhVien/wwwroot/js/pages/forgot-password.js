@@ -16,8 +16,8 @@ function showStep(step) {
   requestForm.hidden = step !== "request";
   resetForm.hidden = step !== "reset";
   lead.textContent = step === "request"
-    ? "Nhập email trường. Chúng tôi sẽ gửi mã 6 số để bạn đặt mật khẩu mới."
-    : `Nhập mã 6 số đã gửi tới ${resetForm.email.value} và mật khẩu mới.`;
+    ? "Nhập email trường để yêu cầu mã đặt lại mật khẩu."
+    : `Nếu nhận được mã 6 số tại ${resetForm.email.value}, hãy nhập mã và mật khẩu mới.`;
 }
 
 // Bước 1: xin mã
@@ -33,7 +33,7 @@ requestForm.addEventListener("submit", async (event) => {
     const result = await api("/api/auth/forgot-password", { method: "POST", body: values, auth: false });
     resetForm.email.value = values.email;
     showStep("reset");
-    showAlert(alertBox, "success", result.message);
+    showAlert(alertBox, "info", result.message);
     resetForm.code.focus();
   } catch (error) {
     handleFormError(requestForm, alertBox, error);

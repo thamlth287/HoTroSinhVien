@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
 using HoTroSinhVien.Dtos;
@@ -17,6 +18,11 @@ namespace HoTroSinhVien.Services.Auth;
 /// <summary>Xử lý nghiệp vụ tài khoản.</summary>
 public class AuthService : IAuthService
 {
+    // Vẫn thực hiện phép băm mật khẩu khi mã đăng nhập không khớp tài khoản nào.
+    private static readonly User DummyUser = new();
+    private static readonly string DummyPasswordHash = new PasswordHasher<User>().HashPassword(
+        DummyUser, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IVerificationCodeService _verificationCodes;
@@ -188,60 +194,41 @@ public class AuthService : IAuthService
         // Collation CI: "ct080101" tìm được "CT080101"
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == loginName, cancellationToken);
 
-        // Các trường hợp bị từ chối trước khi kiểm tra mật khẩu
+        var result = _passwordHasher.VerifyHashedPassword(
+            user ?? DummyUser, user?.PasswordHash ?? DummyPasswordHash, request.Password);
+
         if (user is null)
         {
-            await RejectAsync(null, loginName, LoginFailureReasons.UserNotFound, requestIp, userAgent, now,
-                new UnauthorizedException($"Tài khoản {loginName} không tồn tại."), cancellationToken);
+            throw await RejectAsync(null, loginName, LoginFailureReasons.UserNotFound, requestIp, userAgent, now, cancellationToken);
         }
 
-        if (user!.Status == UserStatuses.Pending)
+        if (user.Status == UserStatuses.Pending)
         {
-            // BR-31: chưa xác thực email -> chưa được đăng nhập
-            await RejectAsync(user.UserId, loginName, LoginFailureReasons.NotVerified, requestIp, userAgent, now,
-                new ForbiddenException($"Tài khoản chưa xác thực email. Vui lòng nhập mã đã gửi tới {user.Email} hoặc yêu cầu gửi lại mã."),
-                cancellationToken);
+            throw await RejectAsync(user.UserId, loginName, LoginFailureReasons.NotVerified, requestIp, userAgent, now, cancellationToken);
         }
 
         if (user.Status == UserStatuses.Locked)
         {
-            // BR-05: bị quản trị viên khoá
-            await RejectAsync(user.UserId, loginName, LoginFailureReasons.AccountLocked, requestIp, userAgent, now,
-                new ForbiddenException("Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên."), cancellationToken);
+            throw await RejectAsync(user.UserId, loginName, LoginFailureReasons.AccountLocked, requestIp, userAgent, now, cancellationToken);
         }
 
-        if (user.LockedUntil is { } lockedUntil && lockedUntil > now)
+        if (user.LockedUntil > now)
         {
-            // BR-04: đang trong thời gian khoá tạm
-            var minutesLeft = (int)Math.Ceiling((lockedUntil - now).TotalMinutes);
-            await RejectAsync(user.UserId, loginName, LoginFailureReasons.TemporarilyLocked, requestIp, userAgent, now,
-                new ForbiddenException($"Tài khoản đang tạm khoá do nhập sai mật khẩu nhiều lần. Vui lòng thử lại sau {minutesLeft} phút."),
-                cancellationToken);
+            throw await RejectAsync(user.UserId, loginName, LoginFailureReasons.TemporarilyLocked, requestIp, userAgent, now, cancellationToken);
         }
-
-        // Kiểm tra mật khẩu
-        var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
         if (result == PasswordVerificationResult.Failed)
         {
-            // BR-04: báo rõ sai mật khẩu; đủ số lần thì khoá tạm
+            // BR-04: tiếp tục đếm và khoá tạm khi đạt ngưỡng.
             user.FailedLoginCount++;
-            string message;
             if (user.FailedLoginCount >= _loginOptions.MaxFailedAttempts)
             {
                 user.FailedLoginCount = 0;
                 user.LockedUntil = now.AddMinutes(_loginOptions.LockoutMinutes);
-                message = $"Sai mật khẩu. Tài khoản bị tạm khoá {_loginOptions.LockoutMinutes} phút do nhập sai {_loginOptions.MaxFailedAttempts} lần.";
-            }
-            else
-            {
-                var remaining = _loginOptions.MaxFailedAttempts - user.FailedLoginCount;
-                message = $"Sai mật khẩu. Bạn còn {remaining} lần thử.";
             }
 
             user.UpdatedAt = now;
-            await RejectAsync(user.UserId, loginName, LoginFailureReasons.WrongPassword, requestIp, userAgent, now,
-                new UnauthorizedException(message), cancellationToken);
+            throw await RejectAsync(user.UserId, loginName, LoginFailureReasons.WrongPassword, requestIp, userAgent, now, cancellationToken);
         }
 
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
@@ -274,14 +261,14 @@ public class AuthService : IAuthService
 
     // Hàm dùng chung (private)
 
-    /// <summary>Ghi nhật ký đăng nhập thất bại (H4), lưu thay đổi, rồi ném lỗi tương ứng.</summary>
-    private async Task RejectAsync(string? userId, string loginName, string reason, string? requestIp, string? userAgent,
-        DateTime now, AppException error, CancellationToken cancellationToken)
+    /// <summary>Ghi nhật ký đăng nhập thất bại (H4), lưu thay đổi và tạo lỗi chung.</summary>
+    private async Task<UnauthorizedException> RejectAsync(string? userId, string loginName, string reason, string? requestIp, string? userAgent,
+        DateTime now, CancellationToken cancellationToken)
     {
         _db.LoginHistories.Add(NewLoginHistory(userId, loginName, reason, requestIp, userAgent, now));
         await _db.SaveChangesAsync(cancellationToken);
         _logger.LogWarning("Đăng nhập thất bại: {LoginName} - {Reason}", loginName, reason);
-        throw error;
+        return new UnauthorizedException("Không thể đăng nhập. Vui lòng kiểm tra thông tin đăng nhập và thử lại.");
     }
 
     private static LoginHistory NewLoginHistory(string? userId, string loginName, string? failureReason,
