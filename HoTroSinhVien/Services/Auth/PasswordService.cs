@@ -111,16 +111,25 @@ public class PasswordService : IPasswordService
         CancellationToken cancellationToken = default)
     {
         var user = await FindStudentByEmailAsync(request.Email, cancellationToken);
-        EnsureCanResetPassword(user);
+        if (user is { Status: UserStatuses.Active })
+        {
+            try
+            {
+                // Giữ giới hạn cấp mã và cách vô hiệu mã cũ (BR-26, BR-27).
+                var code = await _verificationCodes.IssueAsync(user, VerificationPurposes.PasswordReset, requestIp, cancellationToken);
+                var (subject, body) = EmailTemplates.PasswordReset(user.FullName, code, _codeOptions.LifetimeMinutes);
+                await _emailService.SendAsync(user.Email, subject, body, cancellationToken);
+                _logger.LogInformation("{UserId} yêu cầu mã đặt lại mật khẩu", user.UserId);
+            }
+            catch (AppException ex) when (ex is TooManyRequestsException or ExternalServiceException)
+            {
+                // Phản hồi công khai giống nhau cả khi đạt giới hạn cấp mã hoặc SMTP lỗi.
+                _logger.LogWarning("Yêu cầu đặt lại mật khẩu không gửi được mã: {ErrorType}", ex.GetType().Name);
+            }
+        }
 
-        // Quá 3 mã / 15 phút -> 429 (BR-27); mã cũ chưa dùng bị vô hiệu (BR-26)
-        var code = await _verificationCodes.IssueAsync(user, VerificationPurposes.PasswordReset, requestIp, cancellationToken);
-        var (subject, body) = EmailTemplates.PasswordReset(user.FullName, code, _codeOptions.LifetimeMinutes);
-        await _emailService.SendAsync(user.Email, subject, body, cancellationToken);
-
-        _logger.LogInformation("{UserId} yêu cầu mã đặt lại mật khẩu", user.UserId);
         return new MessageResponse(
-            $"Đã gửi mã đặt lại mật khẩu tới {user.Email}. Mã có hiệu lực trong {_codeOptions.LifetimeMinutes} phút.");
+            "Nếu email thuộc tài khoản đủ điều kiện, bạn sẽ nhận được mã đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.");
     }
 
     // A8 - ĐẶT LẠI MẬT KHẨU
@@ -129,10 +138,19 @@ public class PasswordService : IPasswordService
     {
         var now = _timeProvider.GetVietnamNow();
         var user = await FindStudentByEmailAsync(request.Email, cancellationToken);
-        EnsureCanResetPassword(user);
+        if (user is not { Status: UserStatuses.Active })
+        {
+            throw InvalidResetCode();
+        }
 
-        // Sai -> 422 kèm số lần còn lại; sai 5 lần -> huỷ mã; đúng -> mã bị đánh dấu đã dùng (BR-26)
-        await _verificationCodes.VerifyAsync(user, VerificationPurposes.PasswordReset, request.Code, cancellationToken);
+        try
+        {
+            await _verificationCodes.VerifyAsync(user, VerificationPurposes.PasswordReset, request.Code, cancellationToken);
+        }
+        catch (BusinessRuleException)
+        {
+            throw InvalidResetCode();
+        }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -162,30 +180,14 @@ public class PasswordService : IPasswordService
         user.UpdatedAt = now;
     }
 
-    /// <summary>Chỉ tài khoản đã xác thực email (ACTIVE) mới được đặt lại mật khẩu.</summary>
-    private static void EnsureCanResetPassword(User user)
-    {
-        if (user.Status == UserStatuses.Pending)
-        {
-            // BR-31: chưa chứng minh sở hữu email -> phải xác thực email trước
-            throw new ForbiddenException(
-                "Tài khoản chưa xác thực email. Vui lòng xác thực email (hoặc đăng ký lại) trước khi đặt lại mật khẩu.");
-        }
+    private static BusinessRuleException InvalidResetCode() =>
+        new("Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra mã hoặc yêu cầu mã mới.", "BR-26");
 
-        if (user.Status == UserStatuses.Locked)
-        {
-            throw new ForbiddenException("Tài khoản đã bị khoá. Vui lòng liên hệ quản trị viên.");
-        }
-    }
-
-    private async Task<User> FindStudentByEmailAsync(string rawEmail, CancellationToken cancellationToken)
+    private Task<User?> FindStudentByEmailAsync(string rawEmail, CancellationToken cancellationToken)
     {
-        // Collation không phân biệt hoa thường -> ct080101@... hay CT080101@... đều tìm được
+        // Collation không phân biệt hoa thường -> ct080101@... hay CT080101@... đều tìm được.
         var email = rawEmail.Trim();
-        var user = await _db.Users.FirstOrDefaultAsync(
+        return _db.Users.FirstOrDefaultAsync(
             u => u.Email == email && u.Role == UserRoles.Student, cancellationToken);
-
-        // Báo rõ "chưa đăng ký", thống nhất với BR-04
-        return user ?? throw new NotFoundException($"Email {email} chưa được đăng ký.");
     }
 }

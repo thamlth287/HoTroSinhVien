@@ -184,6 +184,9 @@ if (DemoDataSeeder.IsRequested(args))
     return;
 }
 
+// Áp dụng cả cho file tĩnh và phản hồi lỗi.
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 // 2.
 app.UseExceptionHandler();
 

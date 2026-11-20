@@ -467,7 +467,7 @@
           ]
         },
         {
-          "name": "A-08 Sai mật khẩu -> 401, báo số lần còn lại",
+          "name": "A-08 Sai mật khẩu -> 401 với thông báo chung",
           "request": {
             "method": "POST",
             "header": [
@@ -516,7 +516,7 @@
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "  pm.expect(pm.response.json().status).to.eql(401);",
                   "});",
-                  "pm.test(\"Báo số lần thử còn lại\", () => pm.expect(pm.response.json().detail).to.match(/còn \\d+ lần/));"
+                  "pm.test(\"Thông báo đăng nhập chung\", () => pm.expect(pm.response.json().detail).to.eql(\"Không thể đăng nhập. Vui lòng kiểm tra thông tin đăng nhập và thử lại.\"));"
                 ]
               }
             }
@@ -571,7 +571,8 @@
                   "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "  pm.expect(pm.response.json().status).to.eql(401);",
-                  "});"
+                  "});",
+                  "pm.test(\"Thông báo đăng nhập chung\", () => pm.expect(pm.response.json().detail).to.eql(\"Không thể đăng nhập. Vui lòng kiểm tra thông tin đăng nhập và thử lại.\"));"
                 ]
               }
             }
@@ -1160,6 +1161,51 @@
           ]
         },
         {
+          "name": "A-20b Quên mật khẩu, email chưa đăng ký -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"CT082699@actvn.edu.vn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Thông báo tiếp nhận chung\", () => pm.expect(pm.response.json().message).to.eql(\"Nếu email thuộc tài khoản đủ điều kiện, bạn sẽ nhận được mã đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "A-21 Đặt lại mật khẩu với mã sai -> 422",
           "request": {
             "method": "POST",
@@ -1208,7 +1254,53 @@
                   "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "  pm.expect(pm.response.json().status).to.eql(422);",
-                  "});"
+                  "});",
+                  "pm.test(\"Thông báo mã đặt lại chung\", () => pm.expect(pm.response.json().detail).to.eql(\"Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra mã hoặc yêu cầu mã mới.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A-21b Đặt lại mật khẩu, email chưa đăng ký -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"CT082699@actvn.edu.vn\",\n  \"code\": \"000000\",\n  \"newPassword\": \"matkhau456\",\n  \"confirmNewPassword\": \"matkhau456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Thông báo mã đặt lại chung\", () => pm.expect(pm.response.json().detail).to.eql(\"Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra mã hoặc yêu cầu mã mới.\"));"
                 ]
               }
             }
@@ -7379,7 +7471,7 @@
           ]
         },
         {
-          "name": "U-07 Sinh viên bị khoá không đăng nhập được -> 403",
+          "name": "U-07 Sinh viên bị khoá không đăng nhập được -> 401",
           "request": {
             "method": "POST",
             "header": [
@@ -7423,11 +7515,12 @@
                   "  pm.expect(text).to.not.include(\"password_hash\");",
                   "});",
                   "pm.test(\"Thời gian phản hồi dưới 2 giây\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
-                  "pm.test(\"Mã trạng thái 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mã trạng thái 401\", () => pm.response.to.have.status(401));",
                   "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
-                  "  pm.expect(pm.response.json().status).to.eql(403);",
-                  "});"
+                  "  pm.expect(pm.response.json().status).to.eql(401);",
+                  "});",
+                  "pm.test(\"Thông báo đăng nhập chung\", () => pm.expect(pm.response.json().detail).to.eql(\"Không thể đăng nhập. Vui lòng kiểm tra thông tin đăng nhập và thử lại.\"));"
                 ]
               }
             }

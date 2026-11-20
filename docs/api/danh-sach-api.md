@@ -24,14 +24,14 @@ Kiểm tra máy chủ, đếm người đang mở trang.
 | POST | `/api/auth/register` | Đăng ký: tạo tài khoản PENDING (chưa có mật khẩu) và gửi mã xác thực tới email trường | Không cần | 201, 400, 409, 429, 503 |
 | POST | `/api/auth/verify-email` | Xác thực email bằng mã 6 số và đặt mật khẩu: tài khoản PENDING → ACTIVE | Không cần | 200, 400, 404, 409, 422 |
 | POST | `/api/auth/resend-verification` | Gửi lại mã xác thực email (tối đa 3 lần / 15 phút) | Không cần | 200, 404, 409, 429, 503 |
-| POST | `/api/auth/login` | Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu | Không cần | 200, 400, 401, 403 |
+| POST | `/api/auth/login` | Đăng nhập bằng mã SV (hoặc tên Admin) + mật khẩu. Lỗi đăng nhập dùng phản hồi chung | Không cần | 200, 400, 401 |
 | POST | `/api/auth/refresh` | Đổi refresh token lấy access token mới (refresh token cũ bị thu hồi, nhận refresh token mới) | Không cần | 200, 400, 401, 403 |
 | POST | `/api/auth/logout` | Đăng xuất phiên hiện tại | Không cần | 200, 400 |
 | POST | `/api/auth/logout-all` | Đăng xuất khỏi TẤT CẢ thiết bị | Đã đăng nhập | 200, 401 |
 | GET | `/api/auth/me` | Thông tin tài khoản đang đăng nhập | Đã đăng nhập | 200, 401 |
 | POST | `/api/auth/change-password` | Đổi mật khẩu | Đã đăng nhập | 200, 400, 401, 403, 422 |
-| POST | `/api/auth/forgot-password` | Quên mật khẩu: gửi mã 6 số tới email trường (tối đa 3 mã / 15 phút) | Không cần | 200, 400, 403, 404, 429, 503 |
-| POST | `/api/auth/reset-password` | Đặt lại mật khẩu bằng mã 6 số | Không cần | 200, 400, 403, 404, 422 |
+| POST | `/api/auth/forgot-password` | Quên mật khẩu: nhận yêu cầu gửi mã 6 số tới email trường đủ điều kiện | Không cần | 200, 400 |
+| POST | `/api/auth/reset-password` | Đặt lại mật khẩu bằng mã 6 số | Không cần | 200, 400, 422 |
 
 ## Hồ sơ
 

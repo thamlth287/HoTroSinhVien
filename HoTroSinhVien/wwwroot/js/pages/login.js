@@ -1,7 +1,6 @@
 import { api, safeNextPath, session } from "../api.js";
-import { schoolEmailOf, STUDENT_CODE } from "../student-code.js";
 import { startPresence } from "../presence.js";
-import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert, showAlertWithLink, queryParam } from "../ui.js";
+import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert, queryParam } from "../ui.js";
 
 const form = document.getElementById("login-form");
 const alertBox = document.getElementById("alert");
@@ -42,13 +41,7 @@ form.addEventListener("submit", async (event) => {
     // BR-05: mật khẩu tạm -> phải đổi trước khi làm việc khác
     window.location.href = result.user.mustChangePassword ? "/change-password.html" : safeNextPath();
   } catch (error) {
-    if (error.status === 403 && /xác thực email/i.test(error.message) && STUDENT_CODE.test(values.userId)) {
-      // BR-31: chưa xác thực email -> đưa thẳng tới trang nhập mã
-      const email = encodeURIComponent(schoolEmailOf(values.userId));
-      showAlertWithLink(alertBox, "info", error.message, "Nhập mã xác thực", `/verify-email.html?email=${email}`);
-    } else {
-      handleFormError(form, alertBox, error);
-    }
+    handleFormError(form, alertBox, error);
     form.password.value = "";
     setBusy(submit, false);
   }

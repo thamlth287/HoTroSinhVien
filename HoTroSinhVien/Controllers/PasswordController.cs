@@ -38,14 +38,10 @@ public class PasswordController : ControllerBase
             User.GetUserId(), User.GetSessionId(), request, cancellationToken));
     }
 
-    /// <summary>Quên mật khẩu: gửi mã 6 số tới email trường (tối đa 3 mã / 15 phút).</summary>
+    /// <summary>Quên mật khẩu: nhận yêu cầu gửi mã 6 số tới email trường đủ điều kiện.</summary>
     [HttpPost("forgot-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<MessageResponse>> ForgotPassword(
         [FromBody] ForgotPasswordRequest request,
         CancellationToken cancellationToken)
@@ -58,8 +54,6 @@ public class PasswordController : ControllerBase
     [HttpPost("reset-password")]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<MessageResponse>> ResetPassword(
         [FromBody] ResetPasswordRequest request,
