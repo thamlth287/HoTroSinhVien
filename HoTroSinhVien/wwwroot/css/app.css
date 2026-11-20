@@ -1828,6 +1828,8 @@ details summary {
   border-radius: 2px;
   vertical-align: baseline;
 }
+.chart-swatch-success { background: #2a78d6; }
+.chart-swatch-failure { background: #eb6834; }
 .chart-legend {
   display: flex;
   gap: var(--space-4);
