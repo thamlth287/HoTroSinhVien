@@ -26,7 +26,8 @@ export function initAppShell() {
 
   document.getElementById("logout")?.addEventListener("click", logout);
   startPresence();
-  startNotificationBadge();
+  // Mật khẩu tạm: máy chủ chặn API thông báo (403), không hỏi số chưa đọc
+  if (!user?.mustChangePassword) startNotificationBadge();
 }
 
 // Menu bên trái chia theo nhóm + nút "Menu" trên điện thoại

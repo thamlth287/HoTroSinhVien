@@ -1,6 +1,6 @@
 # Danh sách API - HoTroSinhVien
 
-Sinh tự động từ tài liệu OpenAPI (`/openapi/v1.json`). Tổng cộng 109 endpoint, 18 nhóm.
+Sinh tự động từ tài liệu OpenAPI (`/openapi/v1.json`). Tổng cộng 112 endpoint, 19 nhóm.
 
 Quyền: *Không cần* = gọi được khi chưa đăng nhập; *Đã đăng nhập* = sinh viên hoặc quản trị viên; *Sinh viên* / *Quản trị viên* = chỉ vai trò đó (vai trò khác nhận 403).
 
@@ -52,6 +52,7 @@ Học kỳ, môn học, lớp học phần, khung giờ tiết học (chỉ đ�
 | GET | `/api/courses/{id}` | Xem một môn học | Đã đăng nhập | 200, 401, 404 |
 | GET | `/api/class-periods` | Khung giờ 16 tiết | Đã đăng nhập | 200, 401 |
 | GET | `/api/sections` | Danh sách lớp học phần (lọc theo học kỳ, môn, khóa, từ khoá), kèm các buổi học | Đã đăng nhập | 200, 400, 401 |
+| GET | `/api/sections/cohorts` | Các khóa có lớp trong học kỳ (VD AT20, CT8, DT7), để xem TKB của khóa khác khi học lại | Đã đăng nhập | 200, 401 |
 | GET | `/api/sections/{id}` | Xem một lớp học phần kèm các buổi học | Đã đăng nhập | 200, 401, 404 |
 | GET | `/api/semesters` | Tất cả học kỳ, mới nhất trước | Đã đăng nhập | 200, 401 |
 | GET | `/api/semesters/current` | Học kỳ đang diễn ra và tuần hiện tại | Đã đăng nhập | 200, 401, 404 |
@@ -104,16 +105,12 @@ Phương án thời khoá biểu trước khi đăng ký tín chỉ, báo trùng
 
 ## Điểm và GPA
 
-Bảng điểm cá nhân và GPA hệ 4.
+Bảng điểm cá nhân và GPA hệ 4. Sinh viên chỉ xem; điểm do quản trị viên nhập (file PDF Khảo thí hoặc nhập tay ở mục Quản trị: điểm sinh viên).
 
 | Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
 |---|---|---|---|---|
 | GET | `/api/gpa/dashboard` | Bảng điểm + GPA. Điểm Khảo thí được ưu tiên; môn học nhiều lần chỉ tính lần mới nhất | Sinh viên | 200, 400, 401, 403 |
 | GET | `/api/gpa/semesters` | Các học kỳ (năm học + kỳ) cho bộ lọc và ô chọn học kỳ | Sinh viên | 200, 401, 403 |
-| GET | `/api/student-courses/courses` | Danh mục môn để chọn (tối đa 100 môn, tìm theo tên hoặc mã) | Sinh viên | 200, 401, 403 |
-| POST | `/api/student-courses` | Thêm môn và điểm vào bảng điểm | Sinh viên | 200, 400, 401, 403, 409, 422 |
-| PUT | `/api/student-courses/{id}` | Sửa môn (tên, tín chỉ, học kỳ, điểm). Môn có điểm Khảo thí không sửa được (422) | Sinh viên | 200, 400, 401, 403, 404, 409, 422 |
-| DELETE | `/api/student-courses/{id}` | Xoá môn khỏi bảng điểm. Môn có điểm Khảo thí không xoá được (422) | Sinh viên | 200, 401, 403, 404, 422 |
 
 ## Giả lập GPA
 
@@ -225,6 +222,19 @@ Nhập điểm chính thức từ file PDF của Khảo thí: bảng điểm, th
 | DELETE | `/api/admin/grade-imports/{id}` | Xoá đợt chưa ghi điểm | Quản trị viên | 200, 401, 403, 404, 409 |
 | POST | `/api/admin/grade-imports/{id}/revalidate` | Đối chiếu lại (sau khi sửa danh mục môn, tín chỉ...) | Quản trị viên | 200, 401, 403, 404, 409 |
 | POST | `/api/admin/grade-imports/{id}/commit` | Ghi điểm vào bảng điểm SV. SV chưa có tài khoản: lưu chờ, ghi khi SV xác thực email | Quản trị viên | 200, 400, 401, 403, 404, 409, 422 |
+
+## Quản trị: điểm sinh viên
+
+Quản trị viên nhập tay / sửa / xoá từng môn trong bảng điểm của một sinh viên, kể cả môn lấy từ file PDF Khảo thí (sửa xong thành điểm nhập tay).
+
+| Method | Đường dẫn | Chức năng | Quyền | Mã trả về |
+|---|---|---|---|---|
+| GET | `/api/admin/student-grades/semesters` | Các học kỳ để chọn khi nhập điểm | Quản trị viên | 200, 401, 403 |
+| GET | `/api/admin/student-grades/courses` | Danh mục môn để chọn (tối đa 100 môn, tìm theo tên hoặc mã) | Quản trị viên | 200, 401, 403 |
+| GET | `/api/admin/student-grades/{studentId}` | Bảng điểm + GPA của một sinh viên (lọc academicYear, termNo) | Quản trị viên | 200, 400, 401, 403, 404 |
+| POST | `/api/admin/student-grades/{studentId}/courses` | Thêm môn và điểm vào bảng điểm của sinh viên | Quản trị viên | 200, 400, 401, 403, 404, 409, 422 |
+| PUT | `/api/admin/student-grades/{studentId}/courses/{id}` | Sửa môn (tên, tín chỉ, học kỳ, điểm). Môn lấy từ PDF: thành điểm nhập tay, tính lại từ TP1 / TP2 / Thi | Quản trị viên | 200, 400, 401, 403, 404, 409, 422 |
+| DELETE | `/api/admin/student-grades/{studentId}/courses/{id}` | Xoá môn khỏi bảng điểm (kể cả môn lấy từ PDF) | Quản trị viên | 200, 401, 403, 404, 422 |
 
 ## Quản trị: thống kê
 

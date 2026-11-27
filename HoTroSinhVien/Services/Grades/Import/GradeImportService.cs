@@ -300,11 +300,17 @@ public partial class GradeImportService : IGradeImportService
 
         var courses = await _db.StudentCourses.Where(sc => courseIds.Contains(sc.StudentCourseId)).ToDictionaryAsync(sc => sc.StudentCourseId, cancellationToken);
         var now = _timeProvider.GetVietnamNow();
-        int removed = 0, restored = 0;
+        int removed = 0, restored = 0, kept = 0;
         // Mỗi môn: lấy trạng thái TRƯỚC lần ghi đầu tiên của đợt này
         foreach (var group in logs.GroupBy(l => l.StudentCourseId))
         {
-            if (!courses.TryGetValue(group.Key, out var course)) continue;   // SV đã tự xoá môn
+            if (!courses.TryGetValue(group.Key, out var course)) continue;   // môn đã bị xoá
+            if (course.LastImportBatchId != id)
+            {
+                // Admin đã sửa tay môn này sau khi ghi (sửa tay bỏ liên kết đợt): giữ bản admin sửa
+                kept++;
+                continue;
+            }
             var first = group.OrderBy(l => l.GradeChangeLogId).First();
             var before = first.BeforeJson is null ? null : JsonSerializer.Deserialize<SnapshotData>(first.BeforeJson, Json);
             if (before is null)
@@ -340,10 +346,11 @@ public partial class GradeImportService : IGradeImportService
         await _db.GradeImportBatches.Where(b => b.GradeImportBatchId == id).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        _logger.LogWarning("Huỷ đợt nhập điểm đã ghi #{BatchId} ({File}): xoá {Removed} môn, khôi phục {Restored} môn",
-            id, batch.FileName, removed, restored);
+        _logger.LogWarning("Huỷ đợt nhập điểm đã ghi #{BatchId} ({File}): xoá {Removed} môn, khôi phục {Restored} môn, giữ {Kept} môn admin sửa tay",
+            id, batch.FileName, removed, restored, kept);
         return new MessageResponse(
-            $"Đã huỷ đợt #{id}: xoá {removed} môn do đợt này thêm, khôi phục điểm cũ cho {restored} môn, xoá các dòng chờ SV tạo tài khoản.");
+            $"Đã huỷ đợt #{id}: xoá {removed} môn do đợt này thêm, khôi phục điểm cũ cho {restored} môn, xoá các dòng chờ SV tạo tài khoản."
+            + (kept > 0 ? $" Giữ nguyên {kept} môn quản trị viên đã sửa tay sau khi ghi." : ""));
     }
 
     // ===== 3. Ghi điểm =====

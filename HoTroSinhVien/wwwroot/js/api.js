@@ -145,7 +145,10 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
   }
 
   if (response.status === 403 && data?.code === "PASSWORD_CHANGE_REQUIRED") {
-    window.location.href = "/change-password.html";
+    // Đang ở trang đổi mật khẩu thì không chuyển nữa (chuyển sẽ tải lại trang liên tục)
+    if (window.location.pathname !== "/change-password.html") {
+      window.location.href = "/change-password.html";
+    }
   }
 
   throw new ApiError(response.status, data);

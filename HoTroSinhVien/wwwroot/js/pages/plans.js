@@ -146,8 +146,8 @@ function start() {
   let plan = null;           // chi tiết phương án / bản nháp đang xem
   let editMode = null;       // "save" (lưu bản nháp) | "rename"
   let findPage = 1;
-  let regCourses = null;     // môn được đăng ký (QLĐT) của học kỳ đang xem
-  let regRequest = 0;
+  let myCohort = "";         // khóa của sinh viên (hồ sơ), VD CT8
+  let cohortSemester = null; // học kỳ của danh sách khóa đang hiện
   let findResult = { items: [], totalCount: 0, totalPages: 0 };
   let listRequest = 0;
   let planRequest = 0;
@@ -258,10 +258,10 @@ function start() {
     renderPlan(changedPlan);
     if (changedPlan) {
       findPage = 1;
-      if (regCourses?.semesterId === plan.semesterId) {
+      if (cohortSemester === plan.semesterId) {
         loadFind();
       } else {
-        loadRegistrationCourses();   // tự gọi loadFind sau khi biết có danh sách QLĐT hay không
+        loadCohorts();   // tự gọi loadFind sau khi có danh sách khóa của học kỳ
       }
     } else {
       renderFind();      // cập nhật nút Thêm/Đã chọn/Đổi lớp theo phương án mới
@@ -529,15 +529,7 @@ function start() {
       semesterId: String(plan.semesterId), page: String(findPage), pageSize: String(FIND_PAGE_SIZE),
     });
     if (searchInput.value.trim()) params.set("search", searchInput.value.trim());
-    if (scopeSelect.value === "cohort" && cohortInput.value.trim()) params.set("cohortGroup", cohortInput.value.trim());
-    if (scopeSelect.value === "qldt") {
-      const ids = qldtCourseIds();
-      if (ids.length === 0) {
-        findResult = { items: [], totalCount: 0, totalPages: 0 };
-        return renderFind();
-      }
-      for (const id of ids) params.append("courseIds", String(id));
-    }
+    if (scopeSelect.value === "cohort" && cohortInput.value) params.set("cohortGroup", cohortInput.value);
     try {
       const data = await api(`/api/sections?${params}`);
       if (requestNo !== findRequest) return;   // kết quả cũ về muộn
@@ -636,26 +628,24 @@ function start() {
 
   function findSummaryText(totalCount) {
     const scope = scopeSelect.value;
-    if (scope === "qldt" && qldtCourseIds().length === 0) {
-      return regCourses?.courses.length
-        ? "Các môn được đăng ký chưa có lớp nào trong danh sách lớp của hệ thống. Chọn phạm vi \"Theo khóa\" hoặc \"Tất cả lớp\"."
-        : "Chưa có danh sách môn từ QLĐT. Bấm \"Lấy môn từ QLĐT\", hoặc chọn phạm vi \"Theo khóa\".";
-    }
+    const cohort = scope === "cohort" ? cohortInput.value : "";
     if (totalCount > 0) {
-      return scope === "qldt" ? `${totalCount} lớp của các môn bạn được đăng ký.` : `${totalCount} lớp học phần.`;
+      if (!cohort) return `${totalCount} lớp học phần.`;
+      return cohort === myCohort
+        ? `${totalCount} lớp học phần của khóa bạn (${cohort}).`
+        : `${totalCount} lớp học phần của khóa ${cohort}. Lớp khóa khác: hỏi phòng Đào tạo xem bạn có được đăng ký học cùng không.`;
     }
     if (searchInput.value.trim()) return "Không có lớp nào khớp từ khoá.";
-    if (scope === "cohort" && cohortInput.value.trim()) return "Không có lớp nào của khóa này. Thử sửa ô Khóa hoặc chọn \"Tất cả lớp\".";
+    if (cohort) return "Không có lớp nào của khóa này. Chọn khóa khác hoặc \"Tất cả lớp\".";
     return "Học kỳ này chưa có lớp học phần nào.";
   }
 
   let findTimer;
-  for (const input of [searchInput, cohortInput]) {
-    input.addEventListener("input", () => {
-      clearTimeout(findTimer);
-      findTimer = setTimeout(() => { findPage = 1; loadFind(); }, 300);
-    });
-  }
+  searchInput.addEventListener("input", () => {
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => { findPage = 1; loadFind(); }, 300);
+  });
+  cohortInput.addEventListener("change", () => { findPage = 1; loadFind(); });
   document.getElementById("find-form").addEventListener("submit", (e) => {
     e.preventDefault();
     findPage = 1;
@@ -664,121 +654,43 @@ function start() {
   prev.addEventListener("click", () => { findPage -= 1; loadFind(); });
   next.addEventListener("click", () => { findPage += 1; loadFind(); });
 
-  // Môn được đăng ký từ QLĐT
+  // Khóa: mặc định khóa của SV; chọn khóa dưới để xem lớp khi học lại
 
   const scopeSelect = document.getElementById("scope");
   const cohortField = document.getElementById("cohort-field");
-  const qldtStatus = document.getElementById("qldt-status");
-  const qldtOpen = document.getElementById("qldt-open");
-  const qldtForm = document.getElementById("qldt-form");
-  const qldtCode = document.getElementById("qldt-code");
-  const qldtPassword = document.getElementById("qldt-password");
-  const qldtSubmit = document.getElementById("qldt-submit");
-  const qldtList = document.getElementById("qldt-courses");
+  const cohortHint = document.getElementById("cohort-hint");
 
-  const qldtCourseIds = () => (regCourses?.courses ?? []).filter((c) => c.courseId && c.sectionCount > 0).map((c) => c.courseId);
-
-  function formatTime(iso) {
-    const d = new Date(iso);
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-  }
-
-  async function loadRegistrationCourses() {
-    const requestNo = ++regRequest;
+  async function loadCohorts() {
     const semesterId = plan.semesterId;
+    let list = [];
     try {
-      const data = await api(`/api/qldt/registration-courses?semesterId=${semesterId}`);
-      if (requestNo !== regRequest) return;
-      regCourses = data;
-      // Có danh sách QLĐT -> mặc định lọc theo nó; chưa có -> lọc theo khóa
-      scopeSelect.value = data.courses.length > 0 ? "qldt" : "cohort";
-      renderRegistrationCourses();
-      findPage = 1;
-      loadFind();
-    } catch (error) {
-      showAlert(alertBox, "error", error.message);
-    }
+      list = await api(`/api/sections/cohorts?semesterId=${semesterId}`);
+    } catch { /* không có danh sách: vẫn chọn được khóa của mình hoặc Tất cả lớp */ }
+    if (plan?.semesterId !== semesterId) return;   // đã đổi học kỳ
+    cohortSemester = semesterId;
+    const previous = cohortInput.value;
+    const codes = [...new Set([...(myCohort ? [myCohort] : []), ...list])];
+    // Sắp theo ngành rồi số khóa; khóa của mình ghi rõ
+    const order = (c) => [c.replace(/\d.*$/, ""), Number(c.match(/\d+/)?.[0] ?? 9999)];
+    codes.sort((a, b) => order(a)[0].localeCompare(order(b)[0]) || order(a)[1] - order(b)[1]);
+    cohortInput.replaceChildren(...codes.map((c) =>
+      option(c, c === myCohort ? `${c} (khóa của bạn)` : c, false)));
+    cohortInput.value = codes.includes(previous) ? previous : (myCohort || codes[0] || "");
+    if (codes.length === 0) scopeSelect.value = "all";
+    showCohortField();
+    findPage = 1;
+    loadFind();
   }
 
-  function renderRegistrationCourses() {
-    const list = regCourses?.courses ?? [];
+  function showCohortField() {
     cohortField.hidden = scopeSelect.value !== "cohort";
-    if (list.length === 0) {
-      qldtStatus.textContent = "Chưa lấy danh sách môn từ QLĐT cho học kỳ này.";
-      qldtList.replaceChildren();
-      return;
-    }
-    const credits = list.reduce((sum, c) => sum + (c.credits ?? 0), 0);
-    qldtStatus.textContent = `${list.length} môn, ${credits} tín chỉ, lấy lúc ${formatTime(regCourses.syncedAt)}`;
-    qldtList.replaceChildren(...list.map((c) => {
-      const li = el("li", c.sectionCount > 0 ? "qldt-course" : "qldt-course is-missing");
-      li.append(el("strong", null, c.name));
-      const facts = [c.credits ? `${c.credits} TC` : null, c.courseCode,
-        c.sectionCount > 0 ? `${c.sectionCount} lớp` : "chưa có lớp trong hệ thống"];
-      li.append(el("span", null, facts.filter(Boolean).join(", ")));
-      if (c.registeredSectionCode) li.append(el("span", "qldt-registered", `Đã đăng ký: ${c.registeredSectionCode}`));
-      return li;
-    }));
+    cohortHint.hidden = scopeSelect.value !== "cohort";
   }
 
   scopeSelect.addEventListener("change", () => {
-    cohortField.hidden = scopeSelect.value !== "cohort";
+    showCohortField();
     findPage = 1;
     loadFind();
-  });
-
-  function closeQldt() {
-    qldtForm.hidden = true;
-    qldtPassword.value = "";
-    qldtOpen.hidden = false;
-  }
-
-  qldtOpen.addEventListener("click", () => {
-    clearErrors(qldtForm);
-    qldtForm.hidden = false;
-    qldtOpen.hidden = true;
-    qldtCode.focus();
-  });
-  document.getElementById("qldt-cancel").addEventListener("click", closeQldt);
-
-  qldtForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearErrors(qldtForm);
-    hideAlert(alertBox);
-    setBusy(qldtSubmit, true, "Đang lấy từ QLĐT…");
-    try {
-      const data = await api("/api/qldt/registration-courses/sync", {
-        method: "POST", body: { studentCode: qldtCode.value.trim(), password: qldtPassword.value },
-      });
-      closeQldt();
-      if (data.semesterId === plan.semesterId) {
-        regCourses = data;
-        scopeSelect.value = "qldt";
-        renderRegistrationCourses();
-        findPage = 1;
-        loadFind();
-        // Lớp bị bỏ qua (dữ liệu QLĐT không đọc được) -> báo rõ để sinh viên biết, không chỉ ghi log
-        const skipped = data.sync?.warnings ?? [];
-        showAlert(alertBox, skipped.length ? "info" : "success",
-          skipped.length ? `${data.message} ${skipped.length} ghi chú: ${skipped.slice(0, 3).join(" ")}` : data.message);
-        // Ở lại phương án đang xếp; tải lại danh sách để thấy phương án "Đã đăng ký trên QLĐT" (nếu có)
-        loadPlans(plan.id);
-      } else if (semesters.some((s) => s.id === data.semesterId)) {
-        // QLĐT đang mở đăng ký học kỳ khác (thường là kỳ sau): chuyển sang học kỳ đó để xếp thử luôn
-        const from = semesterSelect.selectedOptions[0]?.textContent ?? "";
-        semesterSelect.value = String(data.semesterId);
-        await switchSemester();
-        showAlert(alertBox, "info", `${data.message} Đã chuyển từ ${from} sang ${data.semesterDisplayName} để xếp lịch.`);
-      } else {
-        showAlert(alertBox, "info", `${data.message} Danh sách này thuộc ${data.semesterDisplayName}, tải lại trang để thấy học kỳ này.`);
-      }
-    } catch (error) {
-      qldtPassword.value = "";
-      handleFormError(qldtForm, alertBox, error);
-    } finally {
-      setBusy(qldtSubmit, false);
-    }
   });
 
   // Môn cá nhân
@@ -957,7 +869,7 @@ function start() {
     plan = null;
     draft = null;
     planRequest++;           // phương án học kỳ cũ đang tải về muộn thì bỏ
-    regCourses = null;
+    cohortSemester = null;
     planPanel.hidden = true;
     findPanel.hidden = true;
     hideAlert(alertBox);
@@ -982,7 +894,7 @@ function start() {
       ]);
       semesters = semesterList;
       periods = periodList;
-      cohortInput.value = profile?.student?.cohort ?? "";
+      myCohort = (profile?.student?.cohort ?? "").trim().toUpperCase();
 
       if (semesters.length === 0) {
         showAlert(alertBox, "info", "Chưa có học kỳ nào. Hãy chờ quản trị viên tạo học kỳ và nhập lịch học.");

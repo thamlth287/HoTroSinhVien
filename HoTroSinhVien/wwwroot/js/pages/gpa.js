@@ -2,7 +2,7 @@
 // Ghép giao diện bản GPA-Nhaphockma (grades.html) vào giao diện chung, dùng api.js (token tự gia hạn).
 import { api, ApiError, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
-import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
+import { hideAlert, setBusy, showAlert } from "../ui.js";
 
 const STATUS = {
   PASSED: ["Đạt", "badge-active"],
@@ -122,16 +122,7 @@ function start() {
     const empty = document.getElementById("grades-empty");
     const search = document.getElementById("g-search");
     const statusFilter = document.getElementById("g-status");
-    const panel = document.getElementById("course-panel");
-    const form = document.getElementById("course-form");
-    const title = document.getElementById("course-title");
-    const submit = document.getElementById("c-submit");
-    const nameInput = document.getElementById("c-name");
-    const creditsInput = document.getElementById("c-credits");
-    const options = document.getElementById("c-options");
     let courses = [];
-    let editing = null;
-    let catalog = new Map();   // tên môn chuẩn hoá -> môn danh mục
     let request = 0;
 
     async function load() {
@@ -154,11 +145,12 @@ function start() {
       table.hidden = shown.length === 0;
       empty.hidden = shown.length > 0;
       empty.textContent = courses.length === 0
-        ? "Chưa có môn nào. Bấm Thêm môn, hoặc dán bảng điểm từ trang Khảo thí."
+        ? "Chưa có môn nào. Điểm sẽ hiện ở đây khi quản trị viên nhập."
         : "Không có môn nào khớp bộ lọc.";
       rowsBody.replaceChildren(...shown.map(row));
     }
 
+    // Bảng điểm chỉ để xem: sinh viên không thêm / sửa / xoá môn (quản trị viên nhập điểm)
     function row(c) {
       const name = el("td", { class: "wrap" }, el("span", { text: c.courseName }));
       const tags = [];
@@ -166,16 +158,6 @@ function start() {
       if (c.isRetakeResult) tags.push(el("span", { class: "badge badge-role", text: "Thi lại" }));
       if (c.attempts > 1) tags.push(el("span", { class: "badge badge-pending", text: `Học ${c.attempts} lần, tính lần mới nhất` }));
       if (tags.length) name.append(el("span", { class: "cell-sub grade-tags" }, ...tags));
-
-      const actions = el("td", { class: "row-actions" });
-      if (c.isOfficial) {
-        actions.append(el("span", { class: "cell-sub", text: "Điểm chính thức" }));
-      } else {
-        actions.append(
-          el("button", { class: "button button-link", type: "button", text: "Sửa", "aria-label": `Sửa ${c.courseName}`, onclick: () => openForm(c) }),
-          el("button", { class: "button button-link danger", type: "button", text: "Xoá", "aria-label": `Xoá ${c.courseName}`, onclick: () => remove(c) }),
-        );
-      }
 
       const failed = c.status === "FAILED" || c.status === "DEBT";
       return el("tr", { class: failed ? "is-error" : "" },
@@ -188,238 +170,14 @@ function start() {
         el("td", { class: "num", text: score(c.courseScore) }),
         el("td", { text: c.letterGrade ?? "–" }),
         el("td", { class: "num", text: fmt(c.grade4, 1) }),
-        el("td", {}, statusBadge(c.status)),
-        actions);
+        el("td", {}, statusBadge(c.status)));
     }
 
-    // ----- Thêm / sửa -----
-
-    function openForm(c = null) {
-      editing = c;
-      form.reset();
-      clearErrors(form);
-      hideAlert(alertBox);
-      paste.close();
-      title.textContent = c ? `Sửa môn ${c.courseName}` : "Thêm môn";
-      submit.textContent = c ? "Lưu thay đổi" : "Thêm môn";
-      if (c) {
-        document.getElementById("c-semester").value = c.semesterId;
-        nameInput.value = c.courseName;
-        creditsInput.value = c.credits ?? "";
-        document.getElementById("c-tp1").value = c.tP1 ?? "";
-        document.getElementById("c-tp2").value = c.tP2 ?? "";
-        document.getElementById("c-exam").value = c.finalExam ?? "";
-        document.getElementById("c-special").value = c.specialGradeCode ?? "";
-      }
-      panel.hidden = false;
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      nameInput.focus({ preventScroll: true });
-    }
-
-    function closeForm() {
-      editing = null;
-      panel.hidden = true;
-    }
-
-    // Gợi ý tên môn từ danh mục (chờ ngừng gõ 300 ms)
-    let timer = null;
-    nameInput.addEventListener("input", () => {
-      clearTimeout(timer);
-      const match = catalog.get(nameKey(nameInput.value));
-      if (match?.credits) creditsInput.value = match.credits;
-      timer = setTimeout(async () => {
-        const q = nameInput.value.trim();
-        if (q.length < 2) return;
-        try {
-          const items = await api(`/api/student-courses/courses?search=${encodeURIComponent(q)}`);
-          catalog = new Map(items.filter((i) => !i.isPersonal).map((i) => [nameKey(i.courseName), i]));
-          options.replaceChildren(...[...catalog.values()].map((i) =>
-            el("option", { value: i.courseName, label: `${i.courseCode ?? "Chưa có mã"}${i.credits ? `, ${i.credits} tín chỉ` : ""}` })));
-        } catch { /* gợi ý không bắt buộc */ }
-      }, 300);
-    });
-
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      clearErrors(form);
-      hideAlert(alertBox);
-      const name = nameInput.value.trim();
-      const match = catalog.get(nameKey(name));
-      const body = {
-        semesterId: Number(document.getElementById("c-semester").value) || 0,
-        courseId: match?.courseId ?? null,
-        courseName: name,
-        credits: numberOrNull(creditsInput.value),
-        tp1: numberOrNull(document.getElementById("c-tp1").value),
-        tp2: numberOrNull(document.getElementById("c-tp2").value),
-        finalExam: numberOrNull(document.getElementById("c-exam").value),
-        specialGradeCode: document.getElementById("c-special").value.trim().toUpperCase() || null,
-      };
-      setBusy(submit, true, "Đang lưu…");
-      try {
-        const result = editing
-          ? await api(`/api/student-courses/${editing.studentCourseId}`, { method: "PUT", body })
-          : await api("/api/student-courses", { method: "POST", body });
-        closeForm();
-        await load();
-        showAlert(alertBox, "success", result.message);
-      } catch (error) {
-        handleFormError(form, alertBox, error);
-      } finally {
-        setBusy(submit, false);
-      }
-    });
-
-    async function remove(c) {
-      if (!window.confirm(`Xoá môn "${c.courseName}" khỏi bảng điểm?`)) return;
-      try {
-        const result = await api(`/api/student-courses/${c.studentCourseId}`, { method: "DELETE" });
-        await load();
-        showAlert(alertBox, "success", result.message);
-      } catch (error) {
-        showAlert(alertBox, "error", error.message);
-      }
-    }
-
-    document.getElementById("add-course").addEventListener("click", () => openForm());
-    document.getElementById("c-cancel").addEventListener("click", closeForm);
     search.addEventListener("input", render);
     statusFilter.addEventListener("change", render);
     document.getElementById("grade-tools").addEventListener("submit", (e) => e.preventDefault());
 
-    return { load, all: () => courses, closeForm };
-  })();
-
-  // ----- Dán bảng điểm từ trang Khảo thí (giữ từ bản GPA cũ) -----
-
-  const paste = (() => {
-    const panel = document.getElementById("paste-panel");
-    const text = document.getElementById("paste-text");
-    const result = document.getElementById("paste-result");
-    const body = document.getElementById("paste-rows");
-    const summary = document.getElementById("paste-summary");
-    const save = document.getElementById("paste-save");
-    let rows = [];
-
-    // Mỗi dòng: ... | 2025-2026 | kỳ | tên môn | lần học | TP1 | TP2 | ĐQT | Thi (hoặc mã N) | ...
-    function parse(raw) {
-      const list = [];
-      for (const line of raw.replace(/\r/g, "").split("\n")) {
-        const cells = line.split("\t").map((x) => x.trim());
-        const i = cells.findIndex((x) => /^\d{4}\s*[-–]\s*\d{4}$/.test(x));
-        if (i < 0) continue;
-        const year = cells[i].replace(/\s/g, "").replace("–", "-");
-        const term = Number(cells[i + 1]);
-        const name = cells[i + 2] ?? "";
-        if (!name || ![1, 2, 3].includes(term)) continue;
-        const examText = (cells[i + 7] ?? "").toUpperCase();
-        const special = /^N\d+$/.test(examText) ? examText : null;
-        const r = {
-          year, term, name,
-          tp1: numberOrNull(cells[i + 4]),
-          tp2: numberOrNull(cells[i + 5]),
-          exam: special ? null : numberOrNull(examText),
-          special,
-          semester: semesters.find((s) => s.academicYear === year && s.termNo === term),
-          credits: null,
-          state: "",
-        };
-        const ok = (v) => v === null || (v >= 0 && v <= 10);
-        r.valid = Boolean(r.semester) && ok(r.tp1) && ok(r.tp2) && ok(r.exam);
-        list.push(r);
-      }
-      return list;
-    }
-
-    async function analyse() {
-      hideAlert(alertBox);
-      rows = parse(text.value);
-      if (rows.length === 0) {
-        showAlert(alertBox, "error", "Không đọc được dòng nào. Hãy sao chép trực tiếp từ bảng trên trang Khảo thí để giữ các cột.");
-        return;
-      }
-      // Cả bảng điểm (mọi học kỳ) để biết môn nào đã có
-      const all = await api("/api/gpa/dashboard");
-      const have = new Set(all.courses.map((c) => `${c.semesterId}|${nameKey(c.courseName)}`));
-      const seen = new Set();
-      for (const r of rows) {
-        const key = `${r.semester?.semesterId}|${nameKey(r.name)}`;
-        r.state = !r.semester ? "Học kỳ chưa có trong hệ thống"
-          : !r.valid ? "Điểm không hợp lệ"
-          : have.has(key) || seen.has(key) ? "Đã có, bỏ qua"
-          : "";
-        seen.add(key);
-      }
-      render();
-      result.hidden = false;
-    }
-
-    function render() {
-      body.replaceChildren(...rows.map((r) => {
-        const credits = el("input", {
-          type: "number", min: 1, max: 15, step: 1, value: r.credits ?? "", class: "input-narrow",
-          "aria-label": `Số tín chỉ ${r.name}`, disabled: Boolean(r.state),
-          oninput: (e) => { r.credits = numberOrNull(e.target.value); },
-        });
-        return el("tr", { class: r.state && r.state !== "Đã lưu" && r.state !== "Đã có, bỏ qua" ? "is-error" : "" },
-          el("td", { text: semesterText(r.year, r.term) }),
-          el("td", { class: "wrap", text: r.name }),
-          el("td", { class: "num", text: score(r.tp1) }),
-          el("td", { class: "num", text: score(r.tp2) }),
-          el("td", { class: "num", text: r.special ?? score(r.exam) }),
-          el("td", { class: "num" }, credits),
-          el("td", { text: r.state || "Nhập số tín chỉ rồi lưu" }));
-      }));
-      const ready = rows.filter((r) => !r.state).length;
-      summary.textContent = `Đọc được ${rows.length} dòng, ${ready} môn có thể thêm.`;
-      save.disabled = ready === 0;
-    }
-
-    async function saveAll() {
-      hideAlert(alertBox);
-      setBusy(save, true, "Đang lưu…");
-      let saved = 0;
-      const errors = [];
-      for (const r of rows.filter((x) => !x.state)) {
-        if (!Number.isInteger(r.credits) || r.credits < 1 || r.credits > 15) {
-          errors.push(`${r.name}: thiếu số tín chỉ`);
-          continue;
-        }
-        try {
-          await api("/api/student-courses", {
-            method: "POST",
-            body: { semesterId: r.semester.semesterId, courseName: r.name, credits: r.credits, tp1: r.tp1, tp2: r.tp2, finalExam: r.exam, specialGradeCode: r.special },
-          });
-          r.state = "Đã lưu";
-          saved++;
-        } catch (error) {
-          errors.push(`${r.name}: ${error.message}`);
-        }
-      }
-      setBusy(save, false);
-      render();
-      await official.load();
-      showAlert(alertBox, errors.length ? "error" : "success",
-        `Đã thêm ${saved} môn.${errors.length ? ` Chưa thêm được: ${errors.join("; ")}` : ""}`);
-    }
-
-    function open() {
-      official.closeForm();
-      hideAlert(alertBox);
-      panel.hidden = false;
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
-      text.focus({ preventScroll: true });
-    }
-
-    function close() {
-      panel.hidden = true;
-    }
-
-    document.getElementById("open-paste").addEventListener("click", open);
-    document.getElementById("paste-close").addEventListener("click", close);
-    document.getElementById("paste-parse").addEventListener("click", () => analyse().catch((e) => showAlert(alertBox, "error", e.message)));
-    save.addEventListener("click", saveAll);
-    return { close };
+    return { load, all: () => courses };
   })();
 
   // ===================== TAB GIẢ LẬP =====================
@@ -525,7 +283,163 @@ function start() {
         verdict.classList.add("is-ok");
       }
       detail.textContent = `Tính trên toàn khoá: ${goal.knownCredits} tín chỉ đã có điểm (GPA ${gpa(goal.currentGpa)}), ${goal.pendingCredits} tín chỉ chưa có điểm.`;
+      mix.show(goal, data?.courses ?? []);
     }
+
+    // ----- Cần bao nhiêu môn A+, A, B+, B, C+, C -----
+    // Điểm cần có ở R tín chỉ còn lại: P = mục tiêu x (K + R) - GPA hiện tại x K (K = tín chỉ đã có điểm).
+    // Mỗi phương án dùng 2 mức: "cao" (>= trung bình cần) cho một số môn, "thấp" (< trung bình cần) cho các môn còn lại.
+    const mix = (() => {
+      const box = document.getElementById("goal-mix");
+      const creditsInput = document.getElementById("mix-credits");
+      const source = document.getElementById("mix-source");
+      const mixVerdict = document.getElementById("mix-verdict");
+      const wrap = document.getElementById("mix-wrap");
+      const rows = document.getElementById("mix-rows");
+      const note = document.getElementById("mix-note");
+      const LEVELS = ["A+", "A", "B+", "B", "C+", "C"];
+      const UNIT = 3;   // không biết từng môn bao nhiêu tín chỉ: coi mỗi môn 3 tín chỉ
+      const EPS = 1e-9;
+      let override = null;        // số tín chỉ SV tự nhập (null = tự lấy)
+      let programRemaining;       // undefined = chưa hỏi; null = chưa chọn CTĐT / lỗi
+      let last = null;
+
+      async function loadProgram() {
+        if (programRemaining !== undefined) return;
+        programRemaining = null;
+        try {
+          const p = await api("/api/gpa/progress");
+          const t = p.totals;
+          if (t) programRemaining = Math.max(0, t.requiredCredits - t.earnedCredits - t.inProgressCredits);
+        } catch { /* không bắt buộc */ }
+        if (last) show(...last);
+      }
+
+      const count = (n, letter, credits, approx) =>
+        `${approx ? "khoảng " : ""}${n} môn ${letter} (${credits} tín chỉ)`;
+
+      function show(goal, courses) {
+        last = [goal, courses];
+        if (!goal || !goal.reliable) {
+          box.hidden = true;
+          return;
+        }
+        box.hidden = false;
+
+        // Môn chưa có điểm trong bảng (đủ cả khoá chỉ khi không lọc học kỳ)
+        const pending = courses
+          .filter((c) => c.status === "PENDING" && c.includeInGpa && c.credits > 0 && !deleted.has(c.simulationCourseId))
+          .map((c) => Number(c.credits));
+        const pendingSum = pending.reduce((a, b) => a + b, 0);
+
+        let R = override;
+        if (R === null) {
+          if (goal.pendingCredits > 0) {
+            R = goal.pendingCredits;
+            source.textContent = "Lấy theo các môn chưa có điểm trong bảng giả lập. Sửa số này nếu bạn còn môn chưa thêm vào bảng.";
+          } else if (programRemaining > 0) {
+            R = programRemaining;
+            source.textContent = "Lấy theo chương trình đào tạo (tín chỉ còn thiếu, có thể gồm GDTC, GDQP không tính GPA). Sửa nếu cần.";
+          } else {
+            loadProgram();
+            source.textContent = "Nhập số tín chỉ bạn còn phải học, hoặc thêm các môn sắp học vào bảng (để trống điểm).";
+          }
+        } else {
+          source.textContent = "Số tín chỉ bạn tự nhập. Xoá ô để lấy lại tự động.";
+        }
+        if (document.activeElement !== creditsInput) creditsInput.value = R ?? "";
+
+        rows.replaceChildren();
+        wrap.hidden = true;
+        note.textContent = "";
+        mixVerdict.className = "goal-verdict";
+        if (!R || R <= 0) {
+          mixVerdict.textContent = "Chưa biết số tín chỉ còn lại nên chưa tính được.";
+          return;
+        }
+
+        const K = goal.knownCredits;
+        const target = Number(goal.targetGpa);
+        const have = Number(goal.currentGpa ?? 0) * K;
+        const P = target * (K + R) - have;
+        const need = P / R;
+        const scale = new Map(goal.gradeScales.map((g) => [g.letterGrade, Number(g.gradePoint)]));
+        const levels = LEVELS.filter((l) => scale.has(l)).map((l) => ({ letter: l, point: scale.get(l) }));
+        if (levels.length === 0) {
+          mixVerdict.textContent = "Bảng quy đổi điểm chưa có các mức A+ đến C.";
+          return;
+        }
+        const finalGpa = (points) => (have + points) / (K + R);
+
+        if (need > levels[0].point + EPS) {
+          mixVerdict.textContent = `Không đạt được GPA ${gpa(target)} với ${R} tín chỉ còn lại: dù tất cả đạt ${levels[0].letter}, GPA cuối khoá chỉ là ${gpa(finalGpa(levels[0].point * R))}.`;
+          mixVerdict.classList.add("is-bad");
+          return;
+        }
+        const lowest = levels.at(-1);
+        if (need <= lowest.point + EPS) {
+          mixVerdict.textContent = need <= 0
+            ? `Bạn đã chắc chắn đạt GPA ${gpa(target)}, chỉ cần qua các môn còn lại.`
+            : `Chỉ cần ${R} tín chỉ còn lại đều đạt ${lowest.letter} trở lên (trung bình ${gpa(need)}) là đạt GPA ${gpa(target)}.`;
+          mixVerdict.classList.add("is-ok");
+          return;
+        }
+
+        // Biết từng môn còn lại (đúng tổng tín chỉ): đếm môn thật, môn nhiều tín chỉ nhận mức cao trước
+        const exact = override === null && pending.length > 0 && pendingSum === R;
+        const sorted = exact ? [...pending].sort((a, b) => b - a) : [];
+        const totalCourses = exact ? pending.length : Math.ceil(R / UNIT);
+
+        function split(x) {   // x = số tín chỉ tối thiểu ở mức cao
+          if (exact) {
+            let n = 0, credits = 0;
+            while (credits < x - EPS && n < sorted.length) credits += sorted[n++];
+            return { n, credits };
+          }
+          const n = Math.ceil((x - EPS) / UNIT);
+          return { n, credits: Math.min(R, n * UNIT) };
+        }
+
+        const highs = levels.filter((l) => l.point >= need - EPS).reverse();   // từ mức vừa đủ lên A+
+        const lows = levels.filter((l) => l.point < need - EPS);                // từ mức ngay dưới xuống C
+        const plans = [];
+        const all = highs[0];
+        plans.push({ high: `Tất cả ${totalCourses} môn đạt ${all.letter} trở lên`, low: "–", gpa: finalGpa(all.point * R) });
+        for (const low of lows) {
+          for (const high of highs) {
+            const x = (P - low.point * R) / (high.point - low.point);
+            const { n, credits } = split(x);
+            if (n >= totalCourses) continue;   // = "tất cả đạt mức cao"
+            plans.push({
+              high: count(n, high.letter, credits, !exact),
+              low: `${count(totalCourses - n, low.letter, R - credits, !exact)} trở lên`,
+              gpa: finalGpa(high.point * credits + low.point * (R - credits)),
+            });
+          }
+        }
+
+        mixVerdict.textContent = `Để đạt GPA ${gpa(target)}, ${R} tín chỉ còn lại cần trung bình ${gpa(need)} (hệ 4). Một số cách phân bổ:`;
+        mixVerdict.classList.add("is-ok");
+        rows.replaceChildren(...plans.slice(0, 12).map((p, i) => el("tr", {},
+          el("td", { text: i === 0 ? "Đều nhau" : `Cách ${i}` }),
+          el("td", {}, el("strong", { text: p.high })),
+          el("td", { text: p.low }),
+          el("td", { class: "num", text: gpa(p.gpa) }))));
+        wrap.hidden = false;
+        note.textContent = exact
+          ? "Đếm theo các môn chưa có điểm trong bảng, môn nhiều tín chỉ được tính đạt mức cao trước (ít môn nhất)."
+          : `Không biết từng môn bao nhiêu tín chỉ nên tạm coi mỗi môn ${UNIT} tín chỉ.`;
+      }
+
+      creditsInput.addEventListener("input", () => {
+        const v = numberOrNull(creditsInput.value);
+        override = v === null || Number.isNaN(v) || v <= 0 ? null : Math.round(v);
+        if (last) show(...last);
+      });
+      document.getElementById("mix-form").addEventListener("submit", (e) => e.preventDefault());
+
+      return { show };
+    })();
 
     // ----- Bảng -----
 
@@ -565,42 +479,45 @@ function start() {
     function row(c) {
       const id = c.simulationCourseId;
       const isNew = id < 0;
-      const semesterCell = el("td");
-      if (isNew) {
-        const select = el("select", { "aria-label": "Học kỳ môn mới", class: "input-narrow" },
-          ...semesters.map((s) => el("option", { value: s.semesterId, text: semesterText(s.academicYear, s.termNo) })));
-        select.value = value(c, "semesterId");
-        select.addEventListener("change", () => edit(c, "semesterId", select));
-        semesterCell.append(select);
-      } else {
-        semesterCell.textContent = semesterText(c.academicYear, c.termNo);
-      }
+      // Không có cột Học kỳ: môn dự kiến tự gán học kỳ (defaultSemester), GPA mục tiêu tính trên toàn khoá
 
+      // Môn chép từ bảng điểm thật: điểm thật không sửa / xoá được (máy chủ cũng chặn).
+      // Đã có kết quả -> khoá cả dòng; đang học -> chỉ thử được điểm còn trống.
+      const real = Boolean(c.fromTranscript);
+      const lockedAll = Boolean(c.locked);
       const nameCell = el("td", { class: "wrap" });
       if (isNew) {
         nameCell.append(input(c, "courseName", { type: "text", maxLength: 200, placeholder: "Tên môn", "aria-label": "Tên" }));
       } else {
         nameCell.append(el("span", { text: c.courseName }));
-        if (!c.sourceStudentCourseId) nameCell.append(el("span", { class: "cell-sub", text: "Môn dự kiến" }));
+        if (lockedAll) nameCell.append(el("span", { class: "cell-sub", text: "Điểm thật, không sửa được" }));
+        else if (real) nameCell.append(el("span", { class: "cell-sub", text: "Đang học: thử được điểm còn trống" }));
+        else nameCell.append(el("span", { class: "cell-sub", text: "Môn dự kiến" }));
         if (c.attempts > 1) nameCell.append(el("span", { class: "cell-sub", text: `Học ${c.attempts} lần, tính lần mới nhất` }));
       }
 
-      const scoreInput = (field, label) => el("td", { class: "num" },
-        input(c, field, { type: "number", min: 0, max: 10, step: 0.1, inputMode: "decimal", class: "input-score", "aria-label": label }));
+      const fixed = (text) => el("span", { class: "cell-fixed", text });
+      const scoreInput = (field, label, locked) => el("td", { class: "num" }, locked
+        ? fixed(score(value(c, field)))
+        : input(c, field, { type: "number", min: 0, max: 10, step: 0.1, inputMode: "decimal", class: "input-score", "aria-label": label }));
 
-      const tr = el("tr", { "data-id": id, class: [isNew ? "is-new" : "", drafts.has(id) ? "is-dirty" : ""].join(" ").trim() },
-        semesterCell,
+      const tr = el("tr", { "data-id": id, class: [isNew ? "is-new" : "", drafts.has(id) ? "is-dirty" : "", lockedAll ? "is-locked" : ""].join(" ").trim() },
         nameCell,
-        el("td", { class: "num" }, input(c, "credits", { type: "number", min: 1, max: 15, step: 1, inputMode: "numeric", class: "input-score", "aria-label": "Số tín chỉ" })),
-        scoreInput("componentScore1", "TP1"),
-        scoreInput("componentScore2", "TP2"),
-        scoreInput("finalExamScore", "Điểm thi"),
-        el("td", {}, input(c, "resultCode", { type: "text", maxLength: 10, class: "input-code", placeholder: "", spellcheck: false, "aria-label": "Mã kết quả" })),
+        el("td", { class: "num" }, real
+          ? fixed(fmt(c.credits))
+          : input(c, "credits", { type: "number", min: 1, max: 15, step: 1, inputMode: "numeric", class: "input-score", "aria-label": "Số tín chỉ" })),
+        scoreInput("componentScore1", "TP1", lockedAll || c.lockedTP1),
+        scoreInput("componentScore2", "TP2", lockedAll || c.lockedTP2),
+        scoreInput("finalExamScore", "Điểm thi", lockedAll),
+        el("td", {}, lockedAll
+          ? fixed(c.resultCode ?? "")
+          : input(c, "resultCode", { type: "text", maxLength: 10, class: "input-code", placeholder: "", spellcheck: false, "aria-label": "Mã kết quả" })),
         el("td", { class: "num", "data-cell": "score" }),
         el("td", { "data-cell": "letter" }),
         el("td", { "data-cell": "status" }),
-        el("td", { class: "row-actions" },
-          el("button", { class: "button button-link danger", type: "button", text: "Xoá", "aria-label": `Xoá ${c.courseName || "môn mới"} khỏi bảng giả lập`, onclick: () => removeRow(c) })));
+        el("td", { class: "row-actions" }, real
+          ? null
+          : el("button", { class: "button button-link danger", type: "button", text: "Xoá", "aria-label": `Xoá ${c.courseName || "môn mới"} khỏi bảng giả lập`, onclick: () => removeRow(c) })));
       fillComputed(tr, c);
       return tr;
     }
@@ -792,9 +709,6 @@ function start() {
     }
     const years = [...new Set(semesters.map((s) => s.academicYear))].sort().reverse();
     yearSelect.append(...years.map((y) => el("option", { value: y, text: y })));
-    document.getElementById("c-semester").append(
-      el("option", { value: "", text: "Chọn học kỳ" }),
-      ...semesters.map((s) => el("option", { value: s.semesterId, text: `${s.termNo === 3 ? "Học kỳ hè" : `Học kỳ ${s.termNo}`}, ${s.academicYear}` })));
     setView(view);
   })();
 }

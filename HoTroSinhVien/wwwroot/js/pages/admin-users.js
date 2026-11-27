@@ -129,6 +129,12 @@ function start() {
           box.append(actionButton("Mật khẩu tạm", () => openPassword(u), "", `Cấp mật khẩu tạm cho ${u.userId}`));
         }
       }
+      if (u.role === "STUDENT") {
+        const link = el("a", "button button-link", "Bảng điểm");
+        link.href = `/admin/student-grades.html?student=${encodeURIComponent(u.userId)}`;
+        link.setAttribute("aria-label", `Bảng điểm của ${u.userId}`);
+        box.append(link);
+      }
       actions.append(box);
 
       tr.append(account, status, last, actions);

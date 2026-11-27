@@ -1893,6 +1893,8 @@ details summary {
 .table.sim-table tbody tr.is-dirty td { background: var(--primary-soft); }
 .sim-table th, .sim-table td { padding-inline: var(--space-2); }
 .sim-table tr.is-new td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+.sim-table .cell-fixed { display: inline-block; min-width: 3rem; color: var(--ink); }
+.table.sim-table tbody tr.is-locked td { background: var(--head); }
 .sim-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .sim-reset { justify-content: flex-start; }
 .goal-verdict {
@@ -1905,6 +1907,10 @@ details summary {
 }
 .goal-verdict.is-ok { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
 .goal-verdict.is-bad { border-color: var(--red); background: var(--danger-bg); color: var(--red-dark); }
+.goal-mix { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.goal-mix h3 { margin: 0 0 var(--space-3); font-size: 1rem; }
+.goal-mix .goal-verdict { margin-bottom: var(--space-3); font-weight: 500; }
+.mix-table td strong { font-weight: 700; }
 .import-table td.wrap { min-width: 11rem; }
 .gpa-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--space-4); }
 .view-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 16rem)); }

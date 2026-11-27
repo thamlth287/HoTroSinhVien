@@ -3,8 +3,14 @@
 # và đặt thành biến môi trường cho riêng tiến trình này (không ghi ra file nào).
 #
 # Cách chạy (đứng ở thư mục ThucTapCoSo):
-#   dotnet publish HoTroSinhVien -c Release -o publish
 #   powershell -ExecutionPolicy Bypass -File deploy\run-production-local.ps1
+# Mỗi lần chạy, script TỰ PUBLISH lại từ mã nguồn hiện tại (dotnet publish -c Release -o publish),
+# nên sửa code xong chỉ cần tắt bản đang chạy (Ctrl+C) rồi chạy lại lệnh trên.
+# Không sửa gì, muốn mở nhanh bản publish lần trước: thêm -SkipPublish
+#   powershell -ExecutionPolicy Bypass -File deploy\run-production-local.ps1 -SkipPublish
+#
+# Có migration mới (thư mục HoTroSinhVien/Migrations) thì cập nhật CSDL trước khi chạy:
+#   dotnet ef database update --project HoTroSinhVien
 #
 # Cho máy khác cùng Wi-Fi vào được (demo trên lớp), thêm -Lan:
 #   powershell -ExecutionPolicy Bypass -File deploy\run-production-local.ps1 -Lan
@@ -12,15 +18,35 @@
 # Chia sẻ qua Internet bằng Cloudflare Tunnel, thêm -Tunnel rồi mở cửa sổ khác chạy:
 #   cloudflared tunnel --url http://localhost:5200
 
-param([switch]$Lan, [switch]$Tunnel)
+param([switch]$Lan, [switch]$Tunnel, [switch]$SkipPublish)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root "HoTroSinhVien"
 $publish = Join-Path $root "publish"
 
-if (-not (Test-Path (Join-Path $publish "HoTroSinhVien.dll"))) {
-    Write-Error "Chưa có bản publish. Chạy: dotnet publish HoTroSinhVien -c Release -o publish"
+if ($SkipPublish) {
+    if (-not (Test-Path (Join-Path $publish "HoTroSinhVien.dll"))) {
+        Write-Error "Chưa có bản publish. Chạy lại script không có -SkipPublish."
+    }
+    $built = (Get-Item (Join-Path $publish "HoTroSinhVien.dll")).LastWriteTime
+    Write-Host "Dùng bản publish cũ (build lúc $built). Code sửa sau thời điểm này CHƯA có trong bản chạy."
+} else {
+    Write-Host "Đang publish bản mới từ mã nguồn..."
+    # Xoá bản cũ để không sót file đã bị xoá khỏi mã nguồn (VD trang / controller cũ).
+    # Bản publish cũ đang chạy thì file bị khoá -> báo tắt nó trước.
+    if (Test-Path $publish) {
+        try {
+            Remove-Item $publish -Recurse -Force -ErrorAction Stop
+        } catch {
+            Write-Error "Không xoá được thư mục publish: bản cũ đang chạy. Bấm Ctrl+C ở cửa sổ đang chạy nó rồi chạy lại script."
+        }
+    }
+    dotnet publish $project -c Release -o $publish --nologo -v q
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Publish lỗi (xem thông báo ở trên). Sửa lỗi build rồi chạy lại."
+    }
+    Write-Host "Publish xong."
 }
 
 # "Jwt:SigningKey = abc" -> biến môi trường Jwt__SigningKey=abc

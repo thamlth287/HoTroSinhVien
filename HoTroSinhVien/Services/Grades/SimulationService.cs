@@ -196,6 +196,7 @@ public class SimulationService : ISimulationService
             .ToListAsync(cancellationToken);
         var semesters = await _db.Semesters.AsNoTracking()
             .ToDictionaryAsync(s => s.SemesterId, s => new { s.Name, s.StartDate }, cancellationToken);
+        var locks = await LocksAsync(rows, cancellationToken);
 
         var all = CourseAttemptRules.SelectLatest(rows.Select(r =>
             {
@@ -301,7 +302,11 @@ public class SimulationService : ISimulationService
                 ResultCode = row.ResultCode,
                 IncludeInGpa = row.IncludeInGpa,
                 Attempts = x.Attempts,
-                RowVersion = row.RowVersion.Length == 0 ? string.Empty : Convert.ToBase64String(row.RowVersion)
+                RowVersion = row.RowVersion.Length == 0 ? string.Empty : Convert.ToBase64String(row.RowVersion),
+                FromTranscript = locks.ContainsKey(row.SimulationCourseId),
+                Locked = locks.GetValueOrDefault(row.SimulationCourseId)?.All ?? false,
+                LockedTP1 = locks.GetValueOrDefault(row.SimulationCourseId)?.Tp1 ?? false,
+                LockedTP2 = locks.GetValueOrDefault(row.SimulationCourseId)?.Tp2 ?? false
             });
         }
 
@@ -359,6 +364,7 @@ public class SimulationService : ISimulationService
     {
         var row = await RowAsync(studentId, id, cancellationToken);
         CheckVersion(row, row.RowVersion, request.RowVersion);
+        EnsureEditable(row, request, (await LocksAsync([row], cancellationToken)).GetValueOrDefault(row.SimulationCourseId));
 
         var now = _timeProvider.GetVietnamNow();
         await ApplyAsync(row, request, now, cancellationToken);
@@ -375,6 +381,10 @@ public class SimulationService : ISimulationService
     {
         var row = await RowAsync(studentId, id, cancellationToken);
         CheckVersion(row, row.RowVersion, rowVersion);
+        if ((await LocksAsync([row], cancellationToken)).ContainsKey(row.SimulationCourseId))
+        {
+            throw new BusinessRuleException(TranscriptDeleteMessage);
+        }
 
         Touch(row.Plan, _timeProvider.GetVietnamNow());
         _db.SimulationCourses.Remove(row);
@@ -475,6 +485,7 @@ public class SimulationService : ISimulationService
         var rows = await _db.SimulationCourses.AsNoTracking()
             .Where(c => c.SimulationPlanId == plan.SimulationPlanId)
             .ToListAsync(cancellationToken);
+        var locks = await LocksAsync(rows, cancellationToken);
         var now = _timeProvider.GetVietnamNow();
 
         foreach (var change in request.Changes)
@@ -490,6 +501,11 @@ public class SimulationService : ISimulationService
                 if (row is null)
                 {
                     throw new BusinessRuleException("Không xoá được môn chưa lưu.");
+                }
+
+                if (locks.ContainsKey(row.SimulationCourseId))
+                {
+                    throw new BusinessRuleException($"\"{row.CourseName}\": {TranscriptDeleteMessage}");
                 }
 
                 rows.Remove(row);
@@ -512,6 +528,10 @@ public class SimulationService : ISimulationService
             {
                 row = new SimulationCourse { SimulationCourseId = change.Id, SimulationPlanId = plan.SimulationPlanId, CreatedAt = now };
                 rows.Add(row);
+            }
+            else
+            {
+                EnsureEditable(row, change.Course, locks.GetValueOrDefault(row.SimulationCourseId));
             }
 
             await ApplyAsync(row, change.Course, now, cancellationToken);
@@ -536,6 +556,76 @@ public class SimulationService : ISimulationService
     }
 
     // ===== Hàm dùng chung =====
+
+    private const string TranscriptDeleteMessage =
+        "Môn này lấy từ bảng điểm thật nên không xoá được trong bảng giả lập.";
+
+    /// <summary>Khoá của một môn chép từ bảng điểm thật. All: đã có kết quả, khoá cả dòng.</summary>
+    private sealed record TranscriptLock(bool All, bool Tp1, bool Tp2);
+
+    /// <summary>
+    /// Môn giả lập chép từ bảng điểm thật -> khoá theo điểm THẬT hiện tại (không theo bản chép, để SV vẫn thử được
+    /// điểm thi của môn đang học sau khi đã lưu): đã có kết quả thì khoá cả dòng; đang học thì khoá TP1 / TP2 đã có.
+    /// Môn thật đã bị xoá khỏi bảng điểm (SourceStudentCourseId = null) coi như môn dự kiến.
+    /// </summary>
+    private async Task<Dictionary<long, TranscriptLock>> LocksAsync(IReadOnlyCollection<SimulationCourse> rows,
+        CancellationToken cancellationToken)
+    {
+        var sourceIds = rows.Where(r => r.SourceStudentCourseId != null).Select(r => r.SourceStudentCourseId!.Value).Distinct().ToList();
+        if (sourceIds.Count == 0)
+        {
+            return [];
+        }
+
+        var sources = await _db.StudentCourses.AsNoTracking()
+            .Where(sc => sourceIds.Contains(sc.StudentCourseId))
+            .Select(sc => new
+            {
+                sc.StudentCourseId,
+                Done = sc.FinalExamScore != null || sc.CourseScore != null || sc.SpecialGradeCode != null
+                       || sc.OfficialCourseScore != null || sc.OfficialLetterGrade != null || sc.OfficialResultCode != null,
+                Tp1 = sc.ComponentScore1 != null,
+                Tp2 = sc.ComponentScore2 != null
+            })
+            .ToDictionaryAsync(x => x.StudentCourseId, cancellationToken);
+
+        var locks = new Dictionary<long, TranscriptLock>();
+        foreach (var row in rows)
+        {
+            if (row.SourceStudentCourseId is { } sourceId && sources.TryGetValue(sourceId, out var source))
+            {
+                locks[row.SimulationCourseId] = new TranscriptLock(source.Done, source.Done || source.Tp1, source.Done || source.Tp2);
+            }
+        }
+
+        return locks;
+    }
+
+    /// <summary>Không cho sửa điểm thật trong bảng giả lập (bảng điểm thật do quản trị viên nhập).</summary>
+    private static void EnsureEditable(SimulationCourse row, SaveSimulationCourseRequest request, TranscriptLock? locked)
+    {
+        if (locked is null)
+        {
+            return;
+        }
+
+        if (locked.All)
+        {
+            throw new BusinessRuleException($"\"{row.CourseName}\" đã có điểm thật nên không sửa được trong bảng giả lập.");
+        }
+
+        var name = string.Join(' ', request.CourseName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (!string.Equals(name, row.CourseName, StringComparison.Ordinal) || request.Credits != row.Credits
+            || request.SemesterId != row.SemesterId || request.IncludeInGpa != row.IncludeInGpa)
+        {
+            throw new BusinessRuleException($"\"{row.CourseName}\" lấy từ bảng điểm thật: không đổi tên, tín chỉ, học kỳ được.");
+        }
+
+        if ((locked.Tp1 && request.ComponentScore1 != row.ComponentScore1) || (locked.Tp2 && request.ComponentScore2 != row.ComponentScore2))
+        {
+            throw new BusinessRuleException($"\"{row.CourseName}\": điểm thành phần đã có là điểm thật, không sửa được. Chỉ thử được điểm còn trống.");
+        }
+    }
 
     /// <summary>Kiểm tra và ghi dữ liệu SV nhập vào một môn giả lập; điểm học phần do máy chủ tính.</summary>
     private async Task ApplyAsync(SimulationCourse row, SaveSimulationCourseRequest request, DateTime now,

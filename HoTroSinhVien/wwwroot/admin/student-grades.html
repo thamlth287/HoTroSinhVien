@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Bảng điểm sinh viên - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
+      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main app-main-wide">
+    <h1>Bảng điểm sinh viên</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="pick-title">
+      <h2 id="pick-title">Chọn sinh viên</h2>
+      <p class="lead">Chỉ quản trị viên nhập điểm; sinh viên chỉ xem bảng điểm của mình. Điểm cả lớp nên nhập bằng file PDF ở trang <a href="/admin/grade-imports.html">Nhập điểm</a>, trang này để nhập hoặc sửa tay từng môn.</p>
+      <form class="toolbar" id="pick-form" role="search" novalidate>
+        <div class="field toolbar-grow">
+          <label for="p-student">Mã sinh viên hoặc họ tên</label>
+          <input id="p-student" name="student" maxlength="100" list="p-options" autocomplete="off" spellcheck="false" placeholder="VD: CT080101" required>
+          <datalist id="p-options"></datalist>
+        </div>
+        <button class="button button-primary" type="submit" id="p-open">Mở bảng điểm</button>
+      </form>
+      <p class="hint" id="p-info" aria-live="polite"></p>
+    </section>
+
+    <div id="student-view" hidden>
+      <section class="panel" aria-labelledby="filter-title">
+        <h2 id="filter-title" class="visually-hidden">Lọc theo học kỳ</h2>
+        <form class="toolbar" id="filter-form">
+          <div class="field">
+            <label for="f-year">Năm học</label>
+            <select id="f-year" name="academicYear"><option value="">Tất cả năm học</option></select>
+          </div>
+          <div class="field">
+            <label for="f-term">Học kỳ</label>
+            <select id="f-term" name="termNo">
+              <option value="">Tất cả học kỳ</option>
+              <option value="1">Học kỳ 1</option>
+              <option value="2">Học kỳ 2</option>
+              <option value="3">Học kỳ hè</option>
+            </select>
+          </div>
+          <p class="hint toolbar-grow">Môn học lại chỉ tính lần học mới nhất.</p>
+        </form>
+        <div class="stat-cards gpa-stats" aria-live="polite">
+          <div class="stat-card"><p class="stat-label">GPA hệ 4</p><p class="stat-value" id="s-gpa">–</p><p class="stat-sub" id="s-gpa-sub"></p></div>
+          <div class="stat-card"><p class="stat-label">Tín chỉ tích luỹ</p><p class="stat-value" id="s-earned">–</p><p class="stat-sub" id="s-registered"></p></div>
+          <div class="stat-card"><p class="stat-label">Tín chỉ còn nợ</p><p class="stat-value" id="s-debt">–</p></div>
+          <div class="stat-card"><p class="stat-label">Số môn</p><p class="stat-value" id="s-courses">–</p><p class="stat-sub" id="s-missing"></p></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="grades-title">
+        <h2 id="grades-title">Bảng điểm</h2>
+        <form class="toolbar" id="grade-tools" role="search">
+          <div class="field toolbar-grow">
+            <label for="g-search">Tìm môn</label>
+            <input id="g-search" type="search" maxlength="100" placeholder="VD: mật mã">
+          </div>
+          <div class="field">
+            <label for="g-status">Kết quả</label>
+            <select id="g-status">
+              <option value="">Tất cả</option>
+              <option value="PASSED">Đạt</option>
+              <option value="FAILED">Trượt</option>
+              <option value="DEBT">Nợ môn</option>
+              <option value="PENDING">Chưa có điểm</option>
+            </select>
+          </div>
+          <button class="button button-primary" type="button" id="add-course">Thêm môn</button>
+        </form>
+        <p class="lead" id="grades-empty" hidden></p>
+        <div class="table-wrap">
+          <table class="table grade-table" id="grade-table" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Học kỳ</th>
+                <th scope="col">Môn học</th>
+                <th scope="col" class="num">TC</th>
+                <th scope="col" class="num">TP1</th>
+                <th scope="col" class="num">TP2</th>
+                <th scope="col" class="num">Thi</th>
+                <th scope="col" class="num">Điểm HP</th>
+                <th scope="col">Chữ</th>
+                <th scope="col" class="num">Hệ 4</th>
+                <th scope="col">Kết quả</th>
+                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+              </tr>
+            </thead>
+            <tbody id="grade-rows"></tbody>
+          </table>
+        </div>
+        <p class="hint">Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> lấy từ file PDF. Sửa môn đó thì điểm thành điểm nhập tay (tính lại từ TP1, TP2, Thi) và không bị "Huỷ ghi điểm và xoá đợt" ghi đè.</p>
+      </section>
+
+      <section class="panel" id="course-panel" aria-labelledby="course-title" hidden>
+        <h2 id="course-title">Thêm môn</h2>
+        <form class="form form-grid" id="course-form" novalidate>
+          <div class="field">
+            <label for="c-semester">Học kỳ</label>
+            <select id="c-semester" name="semesterId" required aria-describedby="c-semester-error"></select>
+            <p class="field-error" id="c-semester-error"></p>
+          </div>
+          <div class="field field-wide">
+            <label for="c-name">Tên môn</label>
+            <input id="c-name" name="courseName" required maxlength="200" list="c-options" autocomplete="off" placeholder="Gõ để tìm trong danh mục môn" aria-describedby="c-name-hint c-name-error">
+            <datalist id="c-options"></datalist>
+            <p class="hint" id="c-name-hint">Chọn đúng tên trong danh mục thì số tín chỉ lấy theo danh mục.</p>
+            <p class="field-error" id="c-name-error"></p>
+          </div>
+          <div class="field">
+            <label for="c-credits">Số tín chỉ</label>
+            <input id="c-credits" name="credits" type="number" min="1" max="15" step="1" inputmode="numeric" aria-describedby="c-credits-error">
+            <p class="field-error" id="c-credits-error"></p>
+          </div>
+          <div class="field">
+            <label for="c-tp1">TP1</label>
+            <input id="c-tp1" name="tp1" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="c-tp1-error">
+            <p class="field-error" id="c-tp1-error"></p>
+          </div>
+          <div class="field">
+            <label for="c-tp2">TP2</label>
+            <input id="c-tp2" name="tp2" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="c-tp2-error">
+            <p class="field-error" id="c-tp2-error"></p>
+          </div>
+          <div class="field">
+            <label for="c-exam">Điểm thi</label>
+            <input id="c-exam" name="finalExam" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="c-exam-error">
+            <p class="field-error" id="c-exam-error"></p>
+          </div>
+          <div class="field">
+            <label for="c-special">Mã điểm</label>
+            <input id="c-special" name="specialGradeCode" maxlength="10" placeholder="N25, N100" spellcheck="false" aria-describedby="c-special-hint c-special-error">
+            <p class="hint" id="c-special-hint">Thay cho điểm thi khi bị cấm thi.</p>
+            <p class="field-error" id="c-special-error"></p>
+          </div>
+          <div class="actions field-wide">
+            <button class="button button-primary" type="submit" id="c-submit">Thêm môn</button>
+            <button class="button button-secondary" type="button" id="c-cancel">Huỷ</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/js/pages/admin-student-grades.js"></script>
+</body>
+</html>

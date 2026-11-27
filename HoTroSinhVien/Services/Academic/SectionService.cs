@@ -28,6 +28,25 @@ public class SectionService : ISectionService
             .Select(p => new ClassPeriodResponse(p.PeriodNo, p.StartTime, p.EndTime))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<string>> GetCohortsAsync(int semesterId, CancellationToken cancellationToken = default)
+    {
+        var groups = await _db.CourseSections.AsNoTracking()
+            .Where(s => s.SemesterId == semesterId && s.CohortGroup != null)
+            .Select(s => s.CohortGroup!)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        // "AT21-CT9-DT8" -> AT21, CT9, DT8; sắp theo ngành rồi số khóa (khóa trên trước)
+        return groups
+            .SelectMany(g => g.Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Select(c => c.ToUpperInvariant())
+            .Distinct()
+            .OrderBy(c => new string(c.TakeWhile(char.IsLetter).ToArray()), StringComparer.Ordinal)
+            .ThenBy(c => int.TryParse(new string(c.SkipWhile(char.IsLetter).TakeWhile(char.IsDigit).ToArray()), out var n) ? n : int.MaxValue)
+            .ThenBy(c => c, StringComparer.Ordinal)
+            .ToList();
+    }
+
     public async Task<PagedResponse<SectionResponse>> GetPageAsync(SectionListQuery query, CancellationToken cancellationToken = default)
     {
         var sections = _db.CourseSections.AsNoTracking();

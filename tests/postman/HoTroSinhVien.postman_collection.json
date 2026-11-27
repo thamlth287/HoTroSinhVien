@@ -4351,7 +4351,7 @@
           ]
         },
         {
-          "name": "E-02 Thêm điểm học phần TP1=8, TP2=8, thi=7 -> 200",
+          "name": "E-02 Admin thêm điểm cho SV TP1=8, TP2=8, thi=7 -> 200",
           "request": {
             "method": "POST",
             "header": [
@@ -4361,17 +4361,20 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{studentToken}}"
+                "value": "Bearer {{adminToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/student-courses",
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}/courses",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "student-courses"
+                "admin",
+                "student-grades",
+                "{{studentId}}",
+                "courses"
               ]
             },
             "description": "",
@@ -4463,7 +4466,7 @@
           ]
         },
         {
-          "name": "E-04 Sửa điểm thành 2, 2, 2 -> điểm HP 2.0, trượt",
+          "name": "E-04 Admin sửa điểm thành 2, 2, 2 -> 200",
           "request": {
             "method": "PUT",
             "header": [
@@ -4473,17 +4476,20 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{studentToken}}"
+                "value": "Bearer {{adminToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/student-courses/{{testStudentCourseId}}",
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}/courses/{{testStudentCourseId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "student-courses",
+                "admin",
+                "student-grades",
+                "{{studentId}}",
+                "courses",
                 "{{testStudentCourseId}}"
               ]
             },
@@ -4574,7 +4580,7 @@
           ]
         },
         {
-          "name": "E-06 Điểm lớn hơn 10 -> 400",
+          "name": "E-06 Admin nhập điểm lớn hơn 10 -> 400",
           "request": {
             "method": "POST",
             "header": [
@@ -4584,17 +4590,20 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{studentToken}}"
+                "value": "Bearer {{adminToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/student-courses",
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}/courses",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "student-courses"
+                "admin",
+                "student-grades",
+                "{{studentId}}",
+                "courses"
               ]
             },
             "description": "",
@@ -4636,7 +4645,7 @@
           ]
         },
         {
-          "name": "E-07 Vừa nhập điểm thi vừa nhập mã N -> 400",
+          "name": "E-07 Admin nhập vừa điểm thi vừa mã N -> 400",
           "request": {
             "method": "POST",
             "header": [
@@ -4646,17 +4655,20 @@
               },
               {
                 "key": "Authorization",
-                "value": "Bearer {{studentToken}}"
+                "value": "Bearer {{adminToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/student-courses",
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}/courses",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "student-courses"
+                "admin",
+                "student-grades",
+                "{{studentId}}",
+                "courses"
               ]
             },
             "description": "",
@@ -4796,23 +4808,229 @@
           ]
         },
         {
-          "name": "E-10 Xoá điểm học phần thử -> 200",
+          "name": "E-10 Sinh viên tự thêm điểm qua API quản trị -> 403",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
               {
                 "key": "Authorization",
                 "value": "Bearer {{studentToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/student-courses/{{testStudentCourseId}}",
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}/courses",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "student-courses",
+                "admin",
+                "student-grades",
+                "{{studentId}}",
+                "courses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": {{testCourseId}},\n  \"semesterId\": {{testSemesterId}},\n  \"tP1\": 10,\n  \"tP2\": 10,\n  \"finalExam\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kiểm tra dùng chung cho mọi request",
+                  "pm.test(\"Không trả mật khẩu / mã băm trong phản hồi\", () => {",
+                  "  const text = pm.response.text().toLowerCase();",
+                  "  pm.expect(text).to.not.include(\"passwordhash\");",
+                  "  pm.expect(text).to.not.include(\"password_hash\");",
+                  "});",
+                  "pm.test(\"Thời gian phản hồi dưới 2 giây\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test(\"Mã trạng thái 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mã trạng thái 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-11 Sinh viên gọi API tự thêm điểm cũ -> 404 (đã gỡ)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/student-courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "student-courses"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"courseId\": {{testCourseId}},\n  \"semesterId\": {{testSemesterId}},\n  \"tP1\": 10,\n  \"tP2\": 10,\n  \"finalExam\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kiểm tra dùng chung cho mọi request",
+                  "pm.test(\"Không trả mật khẩu / mã băm trong phản hồi\", () => {",
+                  "  const text = pm.response.text().toLowerCase();",
+                  "  pm.expect(text).to.not.include(\"passwordhash\");",
+                  "  pm.expect(text).to.not.include(\"password_hash\");",
+                  "});",
+                  "pm.test(\"Thời gian phản hồi dưới 2 giây\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test(\"Mã trạng thái 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mã trạng thái 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-12 Admin xem bảng điểm SV -> 200, có môn vừa nhập",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}?academicYear=2040-2041&termNo=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "student-grades",
+                "{{studentId}}"
+              ],
+              "query": [
+                {
+                  "key": "academicYear",
+                  "value": "2040-2041"
+                },
+                {
+                  "key": "termNo",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kiểm tra dùng chung cho mọi request",
+                  "pm.test(\"Không trả mật khẩu / mã băm trong phản hồi\", () => {",
+                  "  const text = pm.response.text().toLowerCase();",
+                  "  pm.expect(text).to.not.include(\"passwordhash\");",
+                  "  pm.expect(text).to.not.include(\"password_hash\");",
+                  "});",
+                  "pm.test(\"Thời gian phản hồi dưới 2 giây\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test(\"Mã trạng thái 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mã trạng thái 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Có môn admin vừa nhập\", () => pm.expect(d.courses.some(x => x.studentCourseId === pm.environment.get(\"testStudentCourseId\"))).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-13 Admin mở bảng điểm mã SV không tồn tại -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/student-grades/ZZ999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "student-grades",
+                "ZZ999999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kiểm tra dùng chung cho mọi request",
+                  "pm.test(\"Không trả mật khẩu / mã băm trong phản hồi\", () => {",
+                  "  const text = pm.response.text().toLowerCase();",
+                  "  pm.expect(text).to.not.include(\"passwordhash\");",
+                  "  pm.expect(text).to.not.include(\"password_hash\");",
+                  "});",
+                  "pm.test(\"Thời gian phản hồi dưới 2 giây\", () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+                  "pm.test(\"Mã trạng thái 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Mã trạng thái 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "E-14 Admin xoá điểm học phần thử -> 200",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/student-grades/{{studentId}}/courses/{{testStudentCourseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "student-grades",
+                "{{studentId}}",
+                "courses",
                 "{{testStudentCourseId}}"
               ]
             },
@@ -4936,7 +5154,9 @@
                   "        cleanNext(i + 1);",
                   "    });",
                   "}",
-                  "cleanNext(0);"
+                  "cleanNext(0);",
+                  "const realRow = (pm.response.json().courses || []).find(x => x.fromTranscript && x.locked);",
+                  "pm.environment.set(\"simRealId\", realRow ? realRow.simulationCourseId : \"\");"
                 ]
               }
             }
@@ -5488,6 +5708,69 @@
                   "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
                   "  pm.expect(pm.response.json().status).to.eql(409);",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "V-13b Xoá môn có điểm thật trong bảng giả lập -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{studentToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulation/save",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "simulation",
+                "save"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rowVersion\": \"{{simRowVersion}}\",\n  \"changes\": [ { \"id\": {{simRealId}}, \"delete\": true } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mã trạng thái 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Lỗi trả về dạng ProblemDetails\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  pm.expect(pm.response.json().status).to.eql(409);",
+                  "});",
+                  "pm.test(\"Mã trạng thái 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sinh viên thử chưa có môn nào có điểm thật -> bỏ qua",
+                  "if (!pm.environment.get(\"simRealId\")) pm.execution.skipRequest();"
                 ]
               }
             }

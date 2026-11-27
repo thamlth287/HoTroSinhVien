@@ -102,6 +102,16 @@ public class SimulationCourseResult
     public bool IncludeInGpa { get; set; }
     public int Attempts { get; set; } = 1;
     public string RowVersion { get; set; } = string.Empty;
+
+    /// <summary>Môn chép từ bảng điểm thật: không xoá được, không đổi tên / tín chỉ / học kỳ.</summary>
+    public bool FromTranscript { get; set; }
+
+    /// <summary>Môn thật đã có kết quả (điểm thi, điểm học phần, điểm chữ hoặc mã): khoá cả dòng.</summary>
+    public bool Locked { get; set; }
+
+    /// <summary>Môn thật đang học: điểm TP1 / TP2 đã có thì khoá, chỉ thử điểm còn trống.</summary>
+    public bool LockedTP1 { get; set; }
+    public bool LockedTP2 { get; set; }
 }
 
 /// <summary>Tính điểm trung bình cần đạt cho các môn chưa có điểm để chạm GPA mục tiêu.</summary>

@@ -34,6 +34,13 @@ public class SectionsController : ControllerBase
         [FromQuery] SectionListQuery query, CancellationToken cancellationToken)
         => Ok(await _sectionService.GetPageAsync(query, cancellationToken));
 
+    /// <summary>Các khóa có lớp trong học kỳ (VD AT20, CT8, DT7), để xem TKB của khóa khác khi học lại.</summary>
+    [HttpGet("api/sections/cohorts")]
+    [ProducesResponseType<IReadOnlyList<string>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<string>>> GetCohorts(
+        [FromQuery] int semesterId, CancellationToken cancellationToken)
+        => Ok(await _sectionService.GetCohortsAsync(semesterId, cancellationToken));
+
     /// <summary>Xem một lớp học phần kèm các buổi học.</summary>
     [HttpGet("api/sections/{id:int}")]
     [ProducesResponseType<SectionResponse>(StatusCodes.Status200OK)]

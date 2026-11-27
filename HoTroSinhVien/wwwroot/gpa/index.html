@@ -27,6 +27,7 @@
       <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
       <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
       <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
+      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
     </nav>
     <div class="user-chip">
       <span class="user-name" id="header-name"></span>
@@ -94,8 +95,6 @@
               <option value="PENDING">Chưa có điểm</option>
             </select>
           </div>
-          <button class="button button-primary" type="button" id="add-course">Thêm môn</button>
-          <button class="button button-secondary" type="button" id="open-paste">Dán từ trang Khảo thí</button>
         </form>
         <p class="lead" id="grades-empty" hidden></p>
         <div class="table-wrap">
@@ -112,97 +111,14 @@
                 <th scope="col">Chữ</th>
                 <th scope="col" class="num">Hệ 4</th>
                 <th scope="col">Kết quả</th>
-                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
               </tr>
             </thead>
             <tbody id="grade-rows"></tbody>
           </table>
         </div>
-        <p class="hint">Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> là điểm chính thức do quản trị viên nhập từ file của phòng Khảo thí, bạn không sửa được. Muốn thử điểm khác, dùng tab Giả lập GPA.</p>
+        <p class="hint">Bảng điểm do quản trị viên nhập, bạn chỉ xem được. Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> lấy từ file của phòng Khảo thí. Thấy sai điểm, gửi góp ý cho quản trị viên; muốn thử điểm khác, dùng tab Giả lập GPA.</p>
       </section>
 
-      <section class="panel" id="course-panel" aria-labelledby="course-title" hidden>
-        <h2 id="course-title">Thêm môn</h2>
-        <form class="form form-grid" id="course-form" novalidate>
-          <div class="field">
-            <label for="c-semester">Học kỳ</label>
-            <select id="c-semester" name="semesterId" required aria-describedby="c-semester-error"></select>
-            <p class="field-error" id="c-semester-error"></p>
-          </div>
-          <div class="field field-wide">
-            <label for="c-name">Tên môn</label>
-            <input id="c-name" name="courseName" required maxlength="200" list="c-options" autocomplete="off" placeholder="Gõ để tìm trong danh mục môn" aria-describedby="c-name-hint c-name-error">
-            <datalist id="c-options"></datalist>
-            <p class="hint" id="c-name-hint">Chọn đúng tên trong danh mục thì số tín chỉ lấy theo danh mục.</p>
-            <p class="field-error" id="c-name-error"></p>
-          </div>
-          <div class="field">
-            <label for="c-credits">Số tín chỉ</label>
-            <input id="c-credits" name="credits" type="number" min="1" max="15" step="1" inputmode="numeric" aria-describedby="c-credits-error">
-            <p class="field-error" id="c-credits-error"></p>
-          </div>
-          <div class="field">
-            <label for="c-tp1">TP1</label>
-            <input id="c-tp1" name="tp1" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="c-tp1-error">
-            <p class="field-error" id="c-tp1-error"></p>
-          </div>
-          <div class="field">
-            <label for="c-tp2">TP2</label>
-            <input id="c-tp2" name="tp2" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="c-tp2-error">
-            <p class="field-error" id="c-tp2-error"></p>
-          </div>
-          <div class="field">
-            <label for="c-exam">Điểm thi</label>
-            <input id="c-exam" name="finalExam" type="number" min="0" max="10" step="0.1" inputmode="decimal" aria-describedby="c-exam-error">
-            <p class="field-error" id="c-exam-error"></p>
-          </div>
-          <div class="field">
-            <label for="c-special">Mã điểm</label>
-            <input id="c-special" name="specialGradeCode" maxlength="10" placeholder="N25, N100" spellcheck="false" aria-describedby="c-special-hint c-special-error">
-            <p class="hint" id="c-special-hint">Thay cho điểm thi khi bị cấm thi.</p>
-            <p class="field-error" id="c-special-error"></p>
-          </div>
-          <div class="actions field-wide">
-            <button class="button button-primary" type="submit" id="c-submit">Thêm môn</button>
-            <button class="button button-secondary" type="button" id="c-cancel">Huỷ</button>
-          </div>
-        </form>
-      </section>
-
-      <section class="panel" id="paste-panel" aria-labelledby="paste-title" hidden>
-        <h2 id="paste-title">Dán bảng điểm từ trang Khảo thí</h2>
-        <p class="lead">Mở trang tra cứu điểm của phòng Khảo thí, bôi đen cả bảng điểm, sao chép rồi dán vào ô dưới. Các cột phải giữ nguyên dấu Tab như khi sao chép.</p>
-        <div class="field">
-          <label for="paste-text">Bảng điểm</label>
-          <textarea id="paste-text" rows="7" spellcheck="false"></textarea>
-        </div>
-        <div class="actions">
-          <button class="button button-primary" type="button" id="paste-parse">Đọc bảng điểm</button>
-          <button class="button button-secondary" type="button" id="paste-close">Đóng</button>
-        </div>
-        <div id="paste-result" hidden>
-          <p class="import-summary" id="paste-summary" aria-live="polite"></p>
-          <div class="table-wrap table-scroll">
-            <table class="table">
-              <thead>
-                <tr>
-                  <th scope="col">Học kỳ</th>
-                  <th scope="col">Môn học</th>
-                  <th scope="col" class="num">TP1</th>
-                  <th scope="col" class="num">TP2</th>
-                  <th scope="col" class="num">Thi</th>
-                  <th scope="col" class="num">Số TC</th>
-                  <th scope="col">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody id="paste-rows"></tbody>
-            </table>
-          </div>
-          <div class="actions">
-            <button class="button button-primary" type="button" id="paste-save">Lưu các môn hợp lệ</button>
-          </div>
-        </div>
-      </section>
     </div>
 
     <!-- ===== GIẢ LẬP ===== -->
@@ -227,6 +143,32 @@
           </form>
           <p class="goal-verdict" id="goal-verdict" aria-live="polite"></p>
           <p class="hint" id="goal-detail"></p>
+
+          <div class="goal-mix" id="goal-mix" hidden>
+            <h3 id="mix-title">Cần bao nhiêu môn A+, A, B+, B, C+, C</h3>
+            <form class="toolbar" id="mix-form" novalidate>
+              <div class="field">
+                <label for="mix-credits">Số tín chỉ còn phải học (tính GPA)</label>
+                <input id="mix-credits" type="number" min="1" max="300" step="1" inputmode="numeric" aria-describedby="mix-source">
+              </div>
+              <p class="hint toolbar-grow" id="mix-source"></p>
+            </form>
+            <p class="goal-verdict" id="mix-verdict" aria-live="polite"></p>
+            <div class="table-wrap" id="mix-wrap" hidden>
+              <table class="table mix-table" aria-labelledby="mix-title">
+                <thead>
+                  <tr>
+                    <th scope="col">Phương án</th>
+                    <th scope="col">Số môn đạt mức cao</th>
+                    <th scope="col">Các môn còn lại</th>
+                    <th scope="col" class="num">GPA cuối khoá</th>
+                  </tr>
+                </thead>
+                <tbody id="mix-rows"></tbody>
+              </table>
+            </div>
+            <p class="hint" id="mix-note"></p>
+          </div>
         </section>
 
         <section class="panel" aria-labelledby="sim-title">
@@ -234,7 +176,7 @@
             <h2 id="sim-title">Bảng giả lập</h2>
             <p class="hint" id="sim-copied"></p>
           </div>
-          <p class="lead">Sửa điểm trực tiếp trong bảng: GPA và điểm cần đạt tự tính lại khi bạn gõ. Bấm <strong>Lưu thay đổi</strong> để giữ lại cho lần sau.</p>
+          <p class="lead">Thêm các môn sắp học và thử điểm ngay trong bảng: GPA và điểm cần đạt tự tính lại khi bạn gõ. Bấm <strong>Lưu thay đổi</strong> để giữ lại cho lần sau. Môn đã có điểm thật không sửa, xoá được; môn đang học chỉ thử được điểm còn trống.</p>
           <div class="toolbar">
             <button class="button button-secondary" type="button" id="sim-add">Thêm môn dự kiến</button>
             <span class="toolbar-grow"></span>
@@ -245,7 +187,6 @@
             <table class="table sim-table" id="sim-table">
               <thead>
                 <tr>
-                  <th scope="col">Học kỳ</th>
                   <th scope="col">Môn học</th>
                   <th scope="col" class="num">TC</th>
                   <th scope="col" class="num">TP1</th>

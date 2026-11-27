@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Grades;
 
-/// <summary>Chuyển từ StudentCoursesController của bản GPA-Nhaphockma. Khác bản cũ.</summary>
+/// <summary>Bảng điểm do quản trị viên nhập tay (sinh viên chỉ xem). Chuyển từ StudentCoursesController của bản GPA-Nhaphockma.</summary>
 public class StudentCourseService : IStudentCourseService
 {
     private const int MaxCourseOptions = 100;
@@ -41,31 +41,49 @@ public class StudentCourseService : IStudentCourseService
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<StudentCourseSavedResponse> CreateAsync(string studentId, SaveStudentCourseRequest request, CancellationToken cancellationToken = default)
+    public async Task<string> EnsureStudentAsync(string studentId, CancellationToken cancellationToken = default)
+    {
+        var code = (studentId ?? string.Empty).Trim().ToUpperInvariant();
+        var exists = code.Length > 0 && await _db.Users.AsNoTracking()
+            .AnyAsync(u => u.UserId == code && u.Role == UserRoles.Student, cancellationToken);
+        return exists ? code : throw new NotFoundException("Không tìm thấy sinh viên.");
+    }
+
+    public async Task<StudentCourseSavedResponse> CreateAsync(string studentId, SaveStudentCourseRequest request, CancellationToken cancellationToken = default, string? adminId = null)
     {
         var item = new StudentCourse { StudentId = studentId };
         await ApplyAsync(item, request, cancellationToken);
         _db.StudentCourses.Add(item);
         await SaveAsync(cancellationToken);
 
-        _logger.LogInformation("SV {StudentId} thêm môn {StudentCourseId} vào bảng điểm", studentId, item.StudentCourseId);
+        _logger.LogInformation("Admin {AdminId} thêm môn {StudentCourseId} vào bảng điểm SV {StudentId}", adminId ?? "(seed)", item.StudentCourseId, studentId);
         return new StudentCourseSavedResponse("Thêm học phần thành công.", item.StudentCourseId);
     }
 
-    public async Task<StudentCourseSavedResponse> UpdateAsync(string studentId, long id, SaveStudentCourseRequest request, CancellationToken cancellationToken = default)
+    public async Task<StudentCourseSavedResponse> UpdateAsync(string studentId, long id, SaveStudentCourseRequest request, CancellationToken cancellationToken = default, string? adminId = null)
     {
         var item = await FindOwnAsync(studentId, id, cancellationToken);
-        EnsureNotOfficial(item);
+        var fromPdf = item.LastImportBatchId;
         await ApplyAsync(item, request, cancellationToken);
+        if (fromPdf is not null)
+        {
+            // Admin sửa tay môn lấy từ PDF: thành điểm nhập tay, tính lại từ TP1 / TP2 / Thi.
+            // Bỏ liên kết đợt nhập -> "Huỷ ghi điểm và xoá đợt" sẽ giữ nguyên bản admin đã sửa.
+            item.OfficialCourseScore = null;
+            item.OfficialLetterGrade = null;
+            item.OfficialResultCode = null;
+            item.LastImportBatchId = null;
+        }
         await SaveAsync(cancellationToken);
 
+        _logger.LogInformation("Admin {AdminId} sửa môn {StudentCourseId} của SV {StudentId}{FromPdf}", adminId, item.StudentCourseId, studentId,
+            fromPdf is null ? "" : $" (trước đó lấy từ đợt nhập #{fromPdf})");
         return new StudentCourseSavedResponse("Cập nhật điểm thành công.", item.StudentCourseId);
     }
 
-    public async Task<MessageResponse> DeleteAsync(string studentId, long id, CancellationToken cancellationToken = default)
+    public async Task<MessageResponse> DeleteAsync(string studentId, long id, CancellationToken cancellationToken = default, string? adminId = null)
     {
         var item = await FindOwnAsync(studentId, id, cancellationToken);
-        EnsureNotOfficial(item);
 
         // Bảng giả lập đang chép môn này: bỏ liên kết trước (khoá ngoại không xoá dây chuyền được)
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
@@ -76,31 +94,22 @@ public class StudentCourseService : IStudentCourseService
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        _logger.LogInformation("Admin {AdminId} xoá môn {StudentCourseId} của SV {StudentId}", adminId, id, studentId);
         return new MessageResponse("Đã xóa học phần khỏi bảng điểm.");
     }
 
     // Hàm dùng chung
 
-    /// <summary>Chỉ tìm trong bảng điểm của chính SV: bản ghi của người khác coi như không tồn tại (404).</summary>
+    /// <summary>Chỉ tìm trong bảng điểm của SV trên đường dẫn: môn của SV khác coi như không tồn tại (404).</summary>
     private async Task<StudentCourse> FindOwnAsync(string studentId, long id, CancellationToken cancellationToken) =>
         await _db.StudentCourses.FirstOrDefaultAsync(sc => sc.StudentCourseId == id && sc.StudentId == studentId, cancellationToken)
         ?? throw new NotFoundException("Không tìm thấy học phần.");
-
-    /// <summary>Môn đã có điểm chính thức từ Khảo thí: SV không tự sửa/xoá (thử điểm khác ở bảng giả lập).</summary>
-    private static void EnsureNotOfficial(StudentCourse item)
-    {
-        if (item.LastImportBatchId is not null)
-        {
-            throw new BusinessRuleException(
-                "Môn này đã có điểm chính thức từ Khảo thí nên không sửa hay xoá được. Muốn thử điểm khác, dùng bảng giả lập GPA.");
-        }
-    }
 
     private async Task ApplyAsync(StudentCourse item, SaveStudentCourseRequest request, CancellationToken cancellationToken)
     {
         if (!await _db.Semesters.AnyAsync(s => s.SemesterId == request.SemesterId, cancellationToken))
         {
-            throw new BusinessRuleException("Học kỳ chưa tồn tại. Nhờ quản trị viên tạo học kỳ trước.");
+            throw new BusinessRuleException("Học kỳ chưa tồn tại. Tạo học kỳ ở trang Học kỳ trước.");
         }
 
         // Xác định môn: danh mục hay môn cá nhân

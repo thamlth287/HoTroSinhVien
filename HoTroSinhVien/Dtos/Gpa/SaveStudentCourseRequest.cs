@@ -3,7 +3,7 @@ using HoTroSinhVien.Common;
 
 namespace HoTroSinhVien.Dtos.Gpa;
 
-/// <summary>Thêm / sửa một môn trong bảng điểm (POST, PUT /api/student-courses).</summary>
+/// <summary>Quản trị viên thêm / sửa một môn trong bảng điểm SV (POST, PUT /api/admin/student-grades/{studentId}/courses).</summary>
 public class SaveStudentCourseRequest : IValidatableObject
 {
     /// <summary>Môn trong danh mục.</summary>
@@ -50,5 +50,5 @@ public class SaveStudentCourseRequest : IValidatableObject
 /// <summary>Kết quả thêm / sửa.</summary>
 public record StudentCourseSavedResponse(string Message, long StudentCourseId);
 
-/// <summary>Một môn trong danh mục để sinh viên chọn (GET /api/student-courses/courses).</summary>
+/// <summary>Một môn trong danh mục để chọn khi nhập điểm (GET /api/admin/student-grades/courses).</summary>
 public record CourseOptionItem(int CourseId, string? CourseCode, string CourseName, int? Credits, bool IsPersonal);
