@@ -131,7 +131,8 @@ function start() {
       : `${data.rowsTotal} dòng.`;
 
     revalidate.hidden = imported;
-    removeButton.hidden = imported;
+    removeButton.hidden = false;
+    removeButton.textContent = imported ? "Huỷ ghi điểm và xoá đợt" : "Xoá đợt này";
     commit.hidden = imported;
     skipWrap.hidden = imported || b.invalidRows === 0;
     skip.checked = false;
@@ -184,14 +185,140 @@ function start() {
 
   // ----- Thao tác -----
 
+  // ----- Nhiều file: đọc + ghi lần lượt -----
+
+  const afterRead = document.getElementById("after-read");
+  const queueBox = document.getElementById("queue");
+  const queueRows = document.getElementById("queue-rows");
+  const queueSummary = document.getElementById("queue-summary");
+
+  /** Thứ tự xử lý theo tên file "nam-23-24-hk1-dot-2": năm, kỳ, đợt thường < thi lại < phúc khảo/đính chính, số đợt. */
+  function orderKey(name) {
+    const n = name.toLowerCase();
+    const term = n.match(/nam-(\d{2})-(\d{2})-hk([1-3])/);
+    const type = /phuc-khao|dinh-chinh/.test(n) ? 3 : /thi-lai/.test(n) ? 2 : 1;
+    const dot = Number(n.match(/dot-(\d+)/)?.[1] ?? 0);
+    return [term ? Number(term[1]) : 99, term ? Number(term[3]) : 9, type, dot];
+  }
+  const compareFiles = (a, b) => {
+    const ka = orderKey(a.name), kb = orderKey(b.name);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    return a.name.localeCompare(b.name, "vi");
+  };
+
+  function queueRow(file) {
+    const state = el("td", {}, badge(["Chờ", "badge-role"]));
+    const result = el("td", { class: "wrap", text: "" });
+    const action = el("td", { class: "row-actions" });
+    const tr = el("tr", {}, el("td", { class: "wrap", text: file.name }), state, result, action);
+    queueRows.append(tr);
+    return {
+      set(label, cls, text, batchId) {
+        state.replaceChildren(badge([label, cls]));
+        result.textContent = text ?? "";
+        action.replaceChildren(batchId
+          ? el("button", { class: "button button-link", type: "button", text: "Xem", onclick: () => open(batchId) })
+          : "");
+      },
+    };
+  }
+
+  /** Đọc rồi (tuỳ chọn) ghi một file. File đã tải lên trước đó: dùng lại đợt cũ nếu chưa ghi. */
+  async function processFile(file, mode, row, totals) {
+    if (file.size > 20_000_000) {
+      row.set("Lỗi", "badge-locked", "File lớn hơn 20 MB.");
+      totals.failed++;
+      return;
+    }
+    row.set("Đang đọc…", "badge-today", "");
+    let batch;
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      batch = (await api("/api/admin/grade-imports", { method: "POST", body: form })).batch;
+    } catch (error) {
+      const again = error.message.match(/đợt #(\d+) \((\w+)\)/);
+      if (!again) {
+        row.set("Lỗi", "badge-locked", error.message);
+        totals.failed++;
+        return;
+      }
+      const id = Number(again[1]);
+      if (again[2] === "IMPORTED") {
+        row.set("Đã ghi trước đó", "badge-role", `File đã ghi điểm ở đợt #${id}.`, id);
+        totals.already++;
+        return;
+      }
+      try {
+        batch = (await api(`/api/admin/grade-imports/${id}/revalidate`, { method: "POST" })).batch;
+      } catch (revalidateError) {
+        row.set("Lỗi", "badge-locked", revalidateError.message, id);
+        totals.failed++;
+        return;
+      }
+    }
+
+    const read = `${batch.totalRows} dòng, học kỳ ${batch.semesterName}, ${TYPES[batch.importType] ?? batch.importType}`;
+    if (mode === "none" || (mode === "clean" && batch.invalidRows > 0)) {
+      row.set(batch.invalidRows ? "Còn dòng lỗi" : "Chưa ghi", batch.invalidRows ? "badge-pending" : "badge-today",
+        `${read}${batch.invalidRows ? `, ${batch.invalidRows} dòng lỗi (mở để xem)` : ""}.`, batch.id);
+      totals.waiting++;
+      return;
+    }
+
+    row.set("Đang ghi…", "badge-today", read, batch.id);
+    try {
+      const result = await api(`/api/admin/grade-imports/${batch.id}/commit`, { method: "POST", body: { skipInvalid: mode === "skip" } });
+      row.set("Đã ghi", "badge-active",
+        `${read}. Ghi ${result.importedRows}, chờ SV tạo tài khoản ${result.waitingRows}, bỏ qua ${result.skippedRows}`
+        + (result.newCourses ? `, thêm ${result.newCourses} môn mới` : "") + ".", batch.id);
+      totals.done++;
+    } catch (error) {
+      row.set("Lỗi khi ghi", "badge-locked", error.message, batch.id);
+      totals.failed++;
+    }
+  }
+
   uploadForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     hideAlert(alertBox);
-    const file = fileInput.files[0];
-    if (!file) {
+    const files = [...fileInput.files].sort(compareFiles);
+    if (files.length === 0) {
       showAlert(alertBox, "error", "Chọn file PDF trước.");
       return;
     }
+    const mode = afterRead.value;
+    if (files.length > 1 || mode !== "none") {
+      if (mode !== "none" && !window.confirm(
+        `Xử lý ${files.length} file theo thứ tự:\n${files.map((f, i) => `${i + 1}. ${f.name}`).join("\n")}\n\n`
+        + (mode === "skip"
+          ? "Điểm hợp lệ được ghi ngay vào bảng điểm sinh viên; dòng lỗi bị bỏ qua và KHÔNG ghi lại được. Tiếp tục?"
+          : "File không có dòng lỗi được ghi ngay vào bảng điểm sinh viên; file còn lỗi chỉ đọc để bạn xem. Tiếp tục?"))) return;
+
+      const button = document.getElementById("upload");
+      setBusy(button, true, "Đang xử lý…");
+      fileInput.disabled = afterRead.disabled = true;
+      queueRows.replaceChildren();
+      queueBox.hidden = false;
+      const rows = files.map(queueRow);
+      const totals = { done: 0, waiting: 0, already: 0, failed: 0 };
+      const started = Date.now();
+      for (let i = 0; i < files.length; i++) {
+        queueSummary.textContent = `Đang xử lý file ${i + 1}/${files.length}…`;
+        await processFile(files[i], mode, rows[i], totals);
+      }
+      const seconds = Math.round((Date.now() - started) / 1000);
+      queueSummary.textContent = `Xong ${files.length} file trong ${seconds} giây: ${totals.done} đã ghi, ${totals.waiting} chờ bạn xem, `
+        + `${totals.already} đã ghi từ trước, ${totals.failed} lỗi.`;
+      uploadForm.reset();
+      afterRead.value = mode;
+      fileInput.disabled = afterRead.disabled = false;
+      setBusy(button, false);
+      await loadBatches();
+      return;
+    }
+
+    const file = files[0];
     if (file.size > 20_000_000) {
       showAlert(alertBox, "error", "File lớn hơn 20 MB.");
       return;
@@ -259,7 +386,11 @@ function start() {
 
   removeButton.addEventListener("click", async () => {
     const b = current.batch;
-    if (!window.confirm(`Xoá đợt "${b.fileName}"? Điểm chưa được ghi nên bảng điểm sinh viên không đổi.`)) return;
+    const imported = b.status === "IMPORTED";
+    if (!window.confirm(imported
+      ? `Huỷ đợt "${b.fileName}" đã ghi điểm?\n\nBảng điểm sinh viên được trả về như trước khi ghi đợt này: môn do đợt này thêm sẽ bị xoá, môn đã có được khôi phục điểm cũ. Các dòng đang chờ sinh viên tạo tài khoản cũng bị xoá. Không hoàn tác được.`
+      : `Xoá đợt "${b.fileName}"? Điểm chưa được ghi nên bảng điểm sinh viên không đổi.`)) return;
+    setBusy(removeButton, true, imported ? "Đang huỷ…" : "Đang xoá…");
     try {
       const result = await api(`/api/admin/grade-imports/${b.id}`, { method: "DELETE" });
       detail.hidden = true;
@@ -268,6 +399,8 @@ function start() {
       showAlert(alertBox, "success", result.message);
     } catch (error) {
       showAlert(alertBox, "error", error.message);
+    } finally {
+      setBusy(removeButton, false);
     }
   });
 

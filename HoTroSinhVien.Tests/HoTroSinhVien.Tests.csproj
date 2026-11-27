@@ -22,4 +22,13 @@
     <ProjectReference Include="..\HoTroSinhVien\HoTroSinhVien.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- FormFile để đọc file Excel mẫu qua ExcelTableReader -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

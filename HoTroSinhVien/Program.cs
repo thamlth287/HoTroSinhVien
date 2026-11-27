@@ -51,7 +51,15 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sql =>
+    {
+        // Chỉ khi chạy "dotnet ef database update": dựng lại chỉ mục trên bảng lớn (grade_import_rows) có thể quá 30 giây mặc định.
+        // Khi web chạy bình thường vẫn giữ 30 giây; các thao tác nhập điểm lớn tự đặt thời gian riêng.
+        if (EF.IsDesignTime)
+        {
+            sql.CommandTimeout(600);
+        }
+    }));
 
 // Băm mật khẩu: PasswordHasher có sẵn của ASP.NET Core (PBKDF2-HMAC-SHA512, 100.000 vòng, salt ngẫu nhiên)
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
@@ -168,6 +176,9 @@ builder.Services.AddScoped<ISimulationService, SimulationService>();
 builder.Services.AddScoped<HoTroSinhVien.Services.Grades.Import.IGradeImportService, HoTroSinhVien.Services.Grades.Import.GradeImportService>();
 
 builder.Services.AddScoped<ICourseImportService, CourseImportService>();
+builder.Services.AddScoped<HoTroSinhVien.Services.Programs.IProgramService, HoTroSinhVien.Services.Programs.ProgramService>();
+builder.Services.AddScoped<HoTroSinhVien.Services.Programs.IProgramProgressService, HoTroSinhVien.Services.Programs.ProgramProgressService>();
+builder.Services.AddScoped<HoTroSinhVien.Services.Programs.IProgramImportService, HoTroSinhVien.Services.Programs.ProgramImportService>();
 
 // File Excel cũ (.xls) dùng bảng mã Windows-1252/1258 -> phải bật bộ bảng mã này cho ExcelDataReader
 System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);

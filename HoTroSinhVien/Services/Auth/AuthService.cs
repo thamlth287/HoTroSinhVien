@@ -255,6 +255,20 @@ public class AuthService : IAuthService
         // Tạo phiên + cấp token.
         var response = await _sessionService.StartSessionAsync(user, requestIp, userAgent, cancellationToken);
 
+        // Dòng điểm Khảo thí còn chờ (lần xác thực email bị lỗi/timeout, hoặc đợt được ghi sau khi SV đăng ký mà khi đó
+        // SV chưa xác thực) -> thử ghi lại mỗi lần đăng nhập. Không có dòng chờ: chỉ 1 câu tìm theo chỉ mục.
+        if (user.Role == UserRoles.Student)
+        {
+            try
+            {
+                await _gradeImports.ApplyWaitingRowsAsync(user.UserId, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Không ghi được điểm đang chờ cho SV {StudentCode} khi đăng nhập", user.UserId);
+            }
+        }
+
         _logger.LogInformation("{UserId} đăng nhập thành công", user.UserId);
         return response;
     }

@@ -10,9 +10,10 @@ public record CourseImportResponse(
     IReadOnlyList<CourseImportRow> Rows,
     IReadOnlyList<CourseImportError> Errors);
 
+/// <summary>Action: CREATE | UPDATE | FILL_CODE (điền mã cho môn cùng tên đang chưa có mã) | UNCHANGED | ERROR.</summary>
 public record CourseImportRow(
     int RowNumber,
-    string Code,
+    string? Code,
     string Name,
     int? Credits,
     bool CountsTowardGpa,

@@ -16,6 +16,7 @@
       <a href="/home.html">Trang chính</a>
       <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
       <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
       <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
       <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
       <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
@@ -23,6 +24,7 @@
       <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
       <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
       <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
       <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
       <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
     </nav>
@@ -41,11 +43,36 @@
       <p class="lead">Nhận file PDF điểm do phòng Khảo thí phát hành: bảng điểm học phần, kết quả thi lại, kết quả phúc khảo, đính chính. Hệ thống đọc điểm rồi cho bạn xem trước, chưa ghi gì vào bảng điểm của sinh viên.</p>
       <form class="toolbar" id="upload-form" novalidate>
         <div class="field toolbar-grow">
-          <label for="pdf">File PDF (tối đa 20 MB)</label>
-          <input id="pdf" name="file" type="file" accept=".pdf,application/pdf" required>
+          <label for="pdf">File PDF (chọn được nhiều file, mỗi file tối đa 20 MB)</label>
+          <input id="pdf" name="file" type="file" accept=".pdf,application/pdf" multiple required>
+        </div>
+        <div class="field">
+          <label for="after-read">Sau khi đọc</label>
+          <select id="after-read">
+            <option value="clean">Tự ghi điểm nếu file không có dòng lỗi</option>
+            <option value="skip">Tự ghi điểm, bỏ qua dòng lỗi</option>
+            <option value="none">Chỉ đọc, để tôi xem rồi ghi</option>
+          </select>
         </div>
         <button class="button button-primary" type="submit" id="upload">Tải lên và đọc điểm</button>
       </form>
+      <p class="hint">Nhiều file được xử lý lần lượt theo năm học, học kỳ, rồi đợt thường trước thi lại, phúc khảo (đọc từ tên file dạng nam-23-24-hk1-dot-1.pdf), để môn có mã trong file năm trước sẵn có cho file năm sau. Dòng bị bỏ qua khi ghi sẽ không ghi lại được, nên chỉ chọn "bỏ qua dòng lỗi" khi đã xem các lỗi.</p>
+      <div id="queue" hidden>
+        <p class="import-summary" id="queue-summary" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Kết quả</th>
+                <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+              </tr>
+            </thead>
+            <tbody id="queue-rows"></tbody>
+          </table>
+        </div>
+      </div>
       <p class="hint">Học kỳ lấy theo dòng "HỌC KỲ ... NĂM HỌC ..." trong file và phải có sẵn ở trang Học kỳ. Điểm của sinh viên chưa có tài khoản được lưu lại, tự vào bảng điểm khi sinh viên đó đăng ký và xác thực email.</p>
     </section>
 

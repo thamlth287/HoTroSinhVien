@@ -51,7 +51,7 @@ public class SectionService : ISectionService
         {
             var keyword = query.Search.Trim();
             sections = sections.Where(s =>
-                s.SectionCode.Contains(keyword) || s.Course.Code.Contains(keyword) ||
+                s.SectionCode.Contains(keyword) || (s.Course.Code != null && s.Course.Code.Contains(keyword)) ||
                 s.Course.Name.Contains(keyword) || (s.LecturerName != null && s.LecturerName.Contains(keyword)));
         }
 

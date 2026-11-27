@@ -149,6 +149,43 @@ public static partial class QldtStudyRegisterPage
         return rows;
     }
 
+    /// <summary>
+    /// Trang trả về sau khi bấm "Hiển thị lớp" mà không đọc được lớp nào: vì sao?
+    /// Chỉ nêu cấu trúc trang và lời báo của QLĐT, không chứa dữ liệu cá nhân.
+    /// </summary>
+    public static string DescribeEmptyClassPage(string html, string gridId, string expectedCourseValue)
+    {
+        var root = KmaQldtClient.Load(html).DocumentNode;
+        var error = Text(root.SelectSingleNode("//*[@id='lblErrorInfo']"));
+        if (!string.IsNullOrEmpty(error))
+        {
+            return $"QLĐT báo \"{(error.Length > 150 ? error[..150] + "..." : error)}\"";
+        }
+        if (root.SelectSingleNode("//input[@name='txtPassword']") is not null)
+        {
+            return "QLĐT trả về trang đăng nhập (phiên đã hết)";
+        }
+        var select = root.SelectSingleNode("//select[@name='drpCourse']");
+        if (select is null)
+        {
+            return "trang trả về không có ô chọn học phần";
+        }
+        var chosen = select.SelectSingleNode("./option[@selected]")?.GetAttributeValue("value", "") ?? "";
+        if (!chosen.Equals(expectedCourseValue, StringComparison.OrdinalIgnoreCase))
+        {
+            return chosen.Length == 0 ? "QLĐT không nhận môn đã chọn (trang trả về chưa chọn môn nào)" : "QLĐT trả về lớp của môn khác";
+        }
+        var table = root.SelectSingleNode($"//table[@id='{gridId}']");
+        if (table is null)
+        {
+            return "trang trả về không có bảng lớp";
+        }
+        var count = table.SelectNodes("./tr|./tbody/tr")?.Count ?? 0;
+        return count <= 1
+            ? "bảng lớp trên QLĐT trống"
+            : $"bảng lớp có {count - 1} dòng nhưng không đọc được (tiêu đề cột đã đổi?)";
+    }
+
     /// <summary>Chữ trong ô, giữ xuống dòng ở các thẻ br (mỗi dòng đã gộp khoảng trắng).</summary>
     private static string? MultilineText(HtmlNode node)
     {

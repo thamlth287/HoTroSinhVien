@@ -168,7 +168,7 @@ public partial class QldtService : IQldtService
         }
 
         var catalog = await _db.Courses.ToListAsync(cancellationToken);
-        var byCode = catalog.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var byCode = catalog.Where(c => c.Code != null).ToDictionary(c => c.Code!, StringComparer.OrdinalIgnoreCase);
         var byName = catalog.ToLookup(c => NameKey(c.Name));
         var coursesCreated = new List<string>();
 
@@ -183,11 +183,24 @@ public partial class QldtService : IQldtService
                 }
                 if (System.Text.RegularExpressions.Regex.IsMatch(code, CourseRules.CodePattern))
                 {
-                    // Danh mục chưa có môn này -> thêm ( khi nhập file)
                     var name = CourseRules.NormalizeName(option.Name);
+                    var normalized = CourseRules.NormalizeCode(code);
+                    // Môn cùng tên đang chưa có mã -> điền mã cho môn đó
+                    var sameName = catalog.Where(c => c.Code == null && CourseRules.NameKey(c.Name) == CourseRules.NameKey(name)).ToList();
+                    if (sameName.Count == 1)
+                    {
+                        sameName[0].Code = normalized;
+                        sameName[0].Credits ??= option.Credits;
+                        sameName[0].UpdatedAt = now;
+                        byCode[normalized] = sameName[0];
+                        _logger.LogInformation("Điền mã {Code} cho môn {CourseId} chưa có mã (đăng ký QLĐT)", normalized, sameName[0].CourseId);
+                        return sameName[0];
+                    }
+
+                    // Danh mục chưa có môn này -> thêm ( khi nhập file)
                     var course = new Course
                     {
-                        Code = CourseRules.NormalizeCode(code),
+                        Code = normalized,
                         Name = name.Length > CourseRules.NameMaxLength ? name[..CourseRules.NameMaxLength] : name,
                         Credits = option.Credits,
                         CountsTowardGpa = !GradeRules.LooksNonGpa(name),
@@ -195,8 +208,8 @@ public partial class QldtService : IQldtService
                         UpdatedAt = now
                     };
                     _db.Courses.Add(course);
-                    byCode[course.Code] = course;
-                    coursesCreated.Add($"{course.Code} - {course.Name}");
+                    byCode[normalized] = course;
+                    coursesCreated.Add($"{normalized} - {course.Name}");
                     return course;
                 }
                 warnings.Add($"Mã học phần \"{code}\" của môn {option.Name} không hợp lệ, bỏ qua.");
@@ -380,9 +393,21 @@ public partial class QldtService : IQldtService
         }
         var buttonValue = System.Net.WebUtility.HtmlDecode(button.GetAttributeValue("value", "Hiển thị lớp"));
         var form = KmaQldtClient.ReadFormFields(doc);
+        var action = KmaQldtClient.FormAction(doc, pageUrl);
+        var referer = pageUrl;
 
-        foreach (var course in courses)
+        var emptyReasons = new Dictionary<string, List<string>>();   // lý do -> các môn
+        var timeouts = 0;
+        for (var k = 0; k < courses.Count; k++)
         {
+            var course = courses[k];
+            if (timeouts >= MaxClassPageTimeouts)
+            {
+                var skipped = courses.Skip(k).Select(c => c.Name).ToList();
+                warnings.Add($"QLĐT phản hồi chậm {timeouts} lần liên tiếp nên dừng đọc lớp, chưa đọc {skipped.Count} môn: {string.Join(", ", skipped)}. Đồng bộ lại sau ít phút.");
+                break;
+            }
+
             var post = new Dictionary<string, string>(form)
             {
                 ["drpCourse"] = course.QldtValue,
@@ -393,22 +418,57 @@ public partial class QldtService : IQldtService
             };
             try
             {
-                var html = await client.PostPageAsync(pageUrl, post, cancellationToken);
-                result[course.QldtValue] = QldtStudyRegisterPage.ParseClassGrid(html, "gridRegistration");
+                var res = await client.PostFormAsync(action, referer, post, cancellationToken);
+                timeouts = 0;
+                var rows = QldtStudyRegisterPage.ParseClassGrid(res.Html, "gridRegistration");
+                result[course.QldtValue] = rows;
+
+                if (rows.Count == 0)
+                {
+                    var reason = res.RedirectedToGet
+                        ? $"QLĐT chuyển hướng sang {res.FinalUrl.AbsolutePath} nên form bị bỏ"
+                        : QldtStudyRegisterPage.DescribeEmptyClassPage(res.Html, "gridRegistration", course.QldtValue);
+                    if (!emptyReasons.TryGetValue(reason, out var names))
+                    {
+                        emptyReasons[reason] = names = [];
+                    }
+                    names.Add(course.Name);
+                }
 
                 // Dùng __VIEWSTATE mới nhất cho lần gửi sau (cách WebForms hoạt động)
-                var next = KmaQldtClient.ReadFormFields(KmaQldtClient.Load(html));
-                if (next.ContainsKey("__VIEWSTATE"))
+                var nextDoc = KmaQldtClient.Load(res.Html);
+                var next = KmaQldtClient.ReadFormFields(nextDoc);
+                if (next.ContainsKey("__VIEWSTATE") && !res.RedirectedToGet)
                 {
                     form = next;
+                    action = KmaQldtClient.FormAction(nextDoc, res.FinalUrl);
+                    referer = res.FinalUrl;
                 }
             }
             catch (HttpRequestException ex)
             {
                 warnings.Add($"Không đọc được lớp của môn {course.Name}: {ex.Message}");
             }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Hết thời gian chờ riêng môn này: bỏ qua môn, giữ các môn đã đọc
+                timeouts++;
+                warnings.Add($"QLĐT phản hồi quá {_options.TimeoutSeconds} giây khi mở lớp của môn {course.Name}, bỏ qua môn này.");
+            }
+        }
+
+        foreach (var (reason, names) in emptyReasons)
+        {
+            _logger.LogWarning("Đọc lớp QLĐT: {Count} môn không có lớp - {Reason}", names.Count, reason);
+            if (reason != "bảng lớp trên QLĐT trống")
+            {
+                warnings.Add($"Không đọc được lớp của {names.Count} môn: {reason}. Các môn: {string.Join(", ", names)}.");
+            }
         }
     }
+
+    /// <summary>Số lần QLĐT quá thời gian chờ liên tiếp khi mở lớp thì dừng (tránh treo cả phút).</summary>
+    private const int MaxClassPageTimeouts = 2;
 
     private async Task<SectionSyncSummary> UpsertSectionsAsync(
         Semester semester,

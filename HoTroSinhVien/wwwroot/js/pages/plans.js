@@ -764,9 +764,14 @@ function start() {
           skipped.length ? `${data.message} ${skipped.length} ghi chú: ${skipped.slice(0, 3).join(" ")}` : data.message);
         // Ở lại phương án đang xếp; tải lại danh sách để thấy phương án "Đã đăng ký trên QLĐT" (nếu có)
         loadPlans(plan.id);
+      } else if (semesters.some((s) => s.id === data.semesterId)) {
+        // QLĐT đang mở đăng ký học kỳ khác (thường là kỳ sau): chuyển sang học kỳ đó để xếp thử luôn
+        const from = semesterSelect.selectedOptions[0]?.textContent ?? "";
+        semesterSelect.value = String(data.semesterId);
+        await switchSemester();
+        showAlert(alertBox, "info", `${data.message} Đã chuyển từ ${from} sang ${data.semesterDisplayName} để xếp lịch.`);
       } else {
-        showAlert(alertBox, "info",
-          `${data.message} Danh sách này thuộc ${data.semesterDisplayName}, khác học kỳ của phương án đang xem - chọn học kỳ đó ở trên để dùng.`);
+        showAlert(alertBox, "info", `${data.message} Danh sách này thuộc ${data.semesterDisplayName}, tải lại trang để thấy học kỳ này.`);
       }
     } catch (error) {
       qldtPassword.value = "";
@@ -946,7 +951,9 @@ function start() {
 
   // Học kỳ
 
-  semesterSelect.addEventListener("change", () => {
+  semesterSelect.addEventListener("change", switchSemester);
+
+  function switchSemester() {
     plan = null;
     draft = null;
     planRequest++;           // phương án học kỳ cũ đang tải về muộn thì bỏ
@@ -955,8 +962,8 @@ function start() {
     findPanel.hidden = true;
     hideAlert(alertBox);
     writeStore({ semesterId: Number(semesterSelect.value) });
-    loadPlans();
-  });
+    return loadPlans();
+  }
 
   // Học kỳ mặc định: lần trước xem -> đang diễn ra -> sắp tới gần nhất -> mới nhất.
   function defaultSemester(stored) {

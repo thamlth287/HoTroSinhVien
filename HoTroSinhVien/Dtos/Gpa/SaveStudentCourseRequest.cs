@@ -51,4 +51,4 @@ public class SaveStudentCourseRequest : IValidatableObject
 public record StudentCourseSavedResponse(string Message, long StudentCourseId);
 
 /// <summary>Một môn trong danh mục để sinh viên chọn (GET /api/student-courses/courses).</summary>
-public record CourseOptionItem(int CourseId, string CourseCode, string CourseName, int? Credits, bool IsPersonal);
+public record CourseOptionItem(int CourseId, string? CourseCode, string CourseName, int? Credits, bool IsPersonal);

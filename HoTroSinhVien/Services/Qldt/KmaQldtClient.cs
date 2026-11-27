@@ -104,11 +104,35 @@ public sealed class KmaQldtClient : IDisposable
     }
 
     /// <summary>POST form (ASP.NET postback) tới đúng URL của trang -> HTML trả về.</summary>
-    public async Task<string> PostPageAsync(Uri url, Dictionary<string, string> form, CancellationToken ct = default)
+    public async Task<string> PostPageAsync(Uri url, Dictionary<string, string> form, CancellationToken ct = default) =>
+        (await PostFormAsync(url, url, form, ct)).Html;
+
+    /// <summary>Kết quả gửi form: URL cuối, có bị chuyển hướng sang GET không, HTML.</summary>
+    public record PostResult(Uri FinalUrl, bool RedirectedToGet, string Html);
+
+    /// <summary>
+    /// Gửi form như trình duyệt: tới địa chỉ action của form, kèm Referer là trang đang mở.
+    /// Báo lại nếu máy chủ chuyển hướng (khi đó HttpClient đổi POST thành GET và dữ liệu form bị bỏ).
+    /// </summary>
+    public async Task<PostResult> PostFormAsync(Uri actionUrl, Uri pageUrl, Dictionary<string, string> form, CancellationToken ct = default)
     {
-        using var res = await _http.PostAsync(url, new FormUrlEncodedContent(form), ct);
+        using var req = new HttpRequestMessage(HttpMethod.Post, actionUrl) { Content = new FormUrlEncodedContent(form) };
+        req.Headers.Referrer = pageUrl;
+        using var res = await _http.SendAsync(req, ct);
         res.EnsureSuccessStatusCode();
-        return await res.Content.ReadAsStringAsync(ct);
+        var final = res.RequestMessage?.RequestUri ?? actionUrl;
+        var redirected = res.RequestMessage?.Method != HttpMethod.Post;
+        return new(final, redirected, await res.Content.ReadAsStringAsync(ct));
+    }
+
+    /// <summary>Địa chỉ gửi form = thuộc tính action của form, tính theo trang đang mở (giống trình duyệt).</summary>
+    public static Uri FormAction(HtmlDocument doc, Uri pageUrl)
+    {
+        var action = WebUtility.HtmlDecode(doc.DocumentNode.SelectSingleNode("//form")?.GetAttributeValue("action", "") ?? "").Trim();
+        return action.Length > 0 && Uri.TryCreate(pageUrl, action, out var url)
+               && url.Host.Equals(pageUrl.Host, StringComparison.OrdinalIgnoreCase)
+            ? url
+            : pageUrl;   // action rỗng hoặc trỏ sang máy khác: gửi về chính trang
     }
 
     public static HtmlDocument Load(string html)
@@ -118,7 +142,7 @@ public sealed class KmaQldtClient : IDisposable
         return d;
     }
 
-    /// <summary>Lấy mọi input (trừ submit/checkbox) và select đang chọn trong form: __VIEWSTATE, __EVENTVALIDATION...</summary>
+    /// <summary>Lấy các ô trình duyệt sẽ gửi (trừ nút bấm, ô đánh dấu, ô bị khoá, nút chọn chưa chọn) và select đang chọn: __VIEWSTATE, __EVENTVALIDATION...</summary>
     public static Dictionary<string, string> ReadFormFields(HtmlDocument doc)
     {
         var data = new Dictionary<string, string>();
@@ -126,13 +150,15 @@ public sealed class KmaQldtClient : IDisposable
         {
             var type = input.GetAttributeValue("type", "text").ToLowerInvariant();
             var name = input.GetAttributeValue("name", "");
-            if (name.Length == 0 || type is "submit" or "checkbox" or "button" or "image") continue;
+            if (name.Length == 0 || type is "submit" or "checkbox" or "button" or "image" or "file") continue;
+            if (input.Attributes.Contains("disabled")) continue;                   // trình duyệt không gửi ô bị khoá
+            if (type == "radio" && !input.Attributes.Contains("checked")) continue; // chỉ gửi nút chọn đang được chọn
             data[name] = WebUtility.HtmlDecode(input.GetAttributeValue("value", ""));
         }
         foreach (var select in doc.DocumentNode.SelectNodes("//form//select") ?? Enumerable.Empty<HtmlNode>())
         {
             var name = select.GetAttributeValue("name", "");
-            if (name.Length == 0) continue;
+            if (name.Length == 0 || select.Attributes.Contains("disabled")) continue;
             var chosen = select.SelectSingleNode("./option[@selected]") ?? select.SelectSingleNode("./option");
             data[name] = chosen?.GetAttributeValue("value", "") ?? "";
         }

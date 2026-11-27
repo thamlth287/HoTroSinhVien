@@ -142,7 +142,9 @@ public partial class SectionImportService : ISectionImportService
 
         // 4.
         var codes = byCode.Values.Select(p => p.CourseCode).Distinct().ToList();
-        var courses = await _db.Courses.Where(c => codes.Contains(c.Code)).ToDictionaryAsync(c => c.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var courses = await _db.Courses.Where(c => c.Code != null && codes.Contains(c.Code))
+            .ToDictionaryAsync(c => c.Code!, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var uncoded = await UncodedCourseMatcher.LoadAsync(_db, cancellationToken);
         var coursesCreated = new List<ImportedCourse>();
         var now = _timeProvider.GetVietnamNow();
         foreach (var p in byCode.Values.GroupBy(p => p.CourseCode).Select(g => g.First()))
@@ -169,6 +171,18 @@ public partial class SectionImportService : ISectionImportService
                 name = name[..CourseRules.NameMaxLength];
             }
 
+            // Danh mục có môn cùng tên đang chưa có mã (VD nhập từ kế hoạch giảng dạy) -> điền mã, không thêm môn mới
+            if (uncoded.Claim(p.CourseCode, name, now) is { } claimed)
+            {
+                if (claimed.Credits is null && p.Credits is not null)
+                {
+                    claimed.Credits = (byte)p.Credits;
+                }
+                courses[p.CourseCode] = claimed;
+                warnings.Add($"Môn {claimed.Name}: điền mã {claimed.Code} (trước đây chưa có mã).");
+                continue;
+            }
+
             var course = new Course
             {
                 Code = p.CourseCode,
@@ -180,7 +194,7 @@ public partial class SectionImportService : ISectionImportService
             };
             _db.Courses.Add(course);
             courses[p.CourseCode] = course;
-            coursesCreated.Add(new ImportedCourse(course.Code, course.Name, course.Credits));
+            coursesCreated.Add(new ImportedCourse(p.CourseCode, course.Name, course.Credits));
         }
 
         // 5.

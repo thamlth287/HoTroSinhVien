@@ -31,9 +31,12 @@ public interface IGradeImportService
 /// Khác bản gốc (người dùng chốt 20/11/2026): dòng của SV chưa có tài khoản KHÔNG chặn cả đợt mà được lưu chờ (WAITING),
 /// ghi vào bảng điểm khi SV đó xác thực email; môn chưa có trong danh mục được thêm tự động khi ghi.
 /// </summary>
-public class GradeImportService : IGradeImportService
+public partial class GradeImportService : IGradeImportService
 {
     private const int MaxRowsInResponse = 500;
+
+    /// <summary>Đợt hơn 10.000 dòng: kiểm tra lại / ghi điểm cập nhật cả đợt, 30 giây mặc định không đủ.</summary>
+    private static readonly TimeSpan LongCommandTimeout = TimeSpan.FromMinutes(5);
     private static readonly JsonSerializerOptions Json = new();
 
     private readonly AppDbContext _db;
@@ -145,14 +148,27 @@ public class GradeImportService : IGradeImportService
             }));
 
         await ValidateAsync(batch, cancellationToken);
-        _db.GradeImportBatches.Add(batch);
-        try
+
+        // Lưu đợt bằng EF, các dòng (tới hơn 10.000) bằng SqlBulkCopy, cùng một giao dịch.
+        // Trước đây EF chèn từng gói 42 dòng: file lớn vượt 30 giây -> "Execution Timeout Expired".
+        var rows = batch.Rows.ToList();
+        batch.Rows.Clear();
+        _db.Database.SetCommandTimeout(LongCommandTimeout);
+        await using (var transaction = await _db.Database.BeginTransactionAsync(cancellationToken))
         {
-            await _db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
-        {
-            throw new ConflictException("File này vừa được tải lên ở một yêu cầu khác.");
+            _db.GradeImportBatches.Add(batch);
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                throw new ConflictException("File này vừa được tải lên ở một yêu cầu khác.");
+            }
+
+            rows.ForEach(r => r.GradeImportBatchId = batch.GradeImportBatchId);
+            await _db.BulkInsertAsync(rows, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         _logger.LogInformation("QTV {AdminId} tải lên PDF điểm {FileName}: đợt #{BatchId}, {Rows} dòng",
@@ -163,15 +179,12 @@ public class GradeImportService : IGradeImportService
     // ===== 2. Xem, kiểm tra lại, xoá =====
 
     public async Task<List<GradeImportBatchItem>> ListAsync(CancellationToken cancellationToken = default) =>
-        await BatchItems(_db.GradeImportBatches.AsNoTracking())
-            .OrderByDescending(b => b.CreatedAt)
-            .Take(100)
-            .ToListAsync(cancellationToken);
+        await BatchItemsAsync(_db.GradeImportBatches.AsNoTracking().OrderByDescending(b => b.CreatedAt).Take(100), cancellationToken);
 
     public async Task<GradeImportDetailResponse> GetAsync(long id, GradeImportRowQuery query, CancellationToken cancellationToken = default)
     {
-        var batch = await BatchItems(_db.GradeImportBatches.AsNoTracking().Where(b => b.GradeImportBatchId == id))
-                        .FirstOrDefaultAsync(cancellationToken)
+        var batch = (await BatchItemsAsync(_db.GradeImportBatches.AsNoTracking().Where(b => b.GradeImportBatchId == id), cancellationToken))
+                        .FirstOrDefault()
                     ?? throw new NotFoundException("Không tìm thấy đợt nhập.");
         var warnings = await _db.GradeImportBatches.Where(b => b.GradeImportBatchId == id)
             .Select(b => b.ErrorMessage).FirstAsync(cancellationToken);
@@ -185,39 +198,30 @@ public class GradeImportService : IGradeImportService
         if (!string.IsNullOrWhiteSpace(query.Q))
         {
             var q = query.Q.Trim();
-            rows = rows.Where(r => r.StudentCode.Contains(q) || (r.StudentName != null && r.StudentName.Contains(q)) || r.CourseName.Contains(q));
+            // Gõ mã SV (VD "CT0802", "AT170125"): tìm theo đầu mã -> dùng được chỉ mục (batch, student_code).
+            // Chữ khác (tên SV, tên môn): tìm chứa chuỗi trong các dòng của đợt.
+            rows = StudentCodePrefixRegex().IsMatch(q)
+                ? rows.Where(r => r.StudentCode.StartsWith(q.ToUpperInvariant()))
+                : rows.Where(r => (r.StudentName != null && r.StudentName.Contains(q)) || r.CourseName.Contains(q));
         }
 
         var total = await rows.CountAsync(cancellationToken);
-        var items = await rows
-            // Dòng lỗi lên đầu
-            .OrderBy(r => r.Status == GradeImportRules.RowStatuses.Invalid ? 0 : 1)
-            .ThenBy(r => r.PageNumber).ThenBy(r => r.RowNumber)
-            .Take(MaxRowsInResponse)
-            .Select(r => new GradeImportRowItem
+        // Dòng lỗi lên đầu: lấy riêng dòng lỗi rồi lấy tiếp các dòng khác theo trang/số thứ tự.
+        // Trước đây sắp xếp theo biểu thức CASE -> SQL Server phải đọc và sắp cả 10.000 dòng của đợt cho mỗi lần xem.
+        List<GradeImportRowItem> items;
+        if (string.IsNullOrWhiteSpace(query.Status))
+        {
+            items = await RowItems(rows.Where(r => r.Status == GradeImportRules.RowStatuses.Invalid), MaxRowsInResponse, cancellationToken);
+            if (items.Count < MaxRowsInResponse)
             {
-                Id = r.GradeImportRowId,
-                Page = r.PageNumber,
-                RowNumber = r.RowNumber,
-                StudentCode = r.StudentCode,
-                StudentName = r.StudentName,
-                ClassName = r.ClassName,
-                HasAccount = r.MatchedStudentId != null,
-                CourseCode = r.CourseCode,
-                CourseName = r.CourseName,
-                Credits = r.Credits,
-                NewCourse = r.MatchedCourseId == null,
-                TP1 = r.ComponentScore1,
-                TP2 = r.ComponentScore2,
-                FinalExam = r.FinalExamScore,
-                CourseScore = r.CourseScore,
-                LetterGrade = r.LetterGrade,
-                ResultCode = r.ResultCode,
-                Status = r.Status,
-                Note = r.ValidationErrors,
-                ExamBeforeReview = null
-            })
-            .ToListAsync(cancellationToken);
+                items.AddRange(await RowItems(rows.Where(r => r.Status != GradeImportRules.RowStatuses.Invalid),
+                    MaxRowsInResponse - items.Count, cancellationToken));
+            }
+        }
+        else
+        {
+            items = await RowItems(rows, MaxRowsInResponse, cancellationToken);
+        }
 
         // Điểm thi lần 1 (phúc khảo) chỉ nằm trong dữ liệu gốc
         var raw = await _db.GradeImportRows.AsNoTracking()
@@ -240,6 +244,7 @@ public class GradeImportService : IGradeImportService
 
     public async Task<GradeImportDetailResponse> RevalidateAsync(long id, CancellationToken cancellationToken = default)
     {
+        _db.Database.SetCommandTimeout(LongCommandTimeout);
         var batch = await LoadAsync(id, cancellationToken);
         EnsureNotImported(batch);
         await ValidateAsync(batch, cancellationToken);
@@ -249,12 +254,96 @@ public class GradeImportService : IGradeImportService
 
     public async Task<MessageResponse> DeleteAsync(long id, CancellationToken cancellationToken = default)
     {
+        _db.Database.SetCommandTimeout(LongCommandTimeout);   // xoá dây chuyền hơn 10.000 dòng
         var batch = await _db.GradeImportBatches.FirstOrDefaultAsync(b => b.GradeImportBatchId == id, cancellationToken)
                     ?? throw new NotFoundException("Không tìm thấy đợt nhập.");
-        EnsureNotImported(batch);
+        if (batch.Status == GradeImportRules.Statuses.Imported)
+        {
+            return await UndoAndDeleteAsync(batch, cancellationToken);
+        }
+
         _db.GradeImportBatches.Remove(batch);   // các dòng xoá dây chuyền
         await _db.SaveChangesAsync(cancellationToken);
         return new MessageResponse($"Đã xoá đợt nhập #{id}.");
+    }
+
+    /// <summary>Trạng thái môn lưu trong nhật ký (khớp Snapshot()).</summary>
+    private sealed record SnapshotData(
+        decimal? ComponentScore1, decimal? ComponentScore2, decimal? FinalExamScore, string? SpecialGradeCode,
+        decimal? OfficialCourseScore, string? OfficialLetterGrade, string? OfficialResultCode, string StudyStatus,
+        bool IsRetakeResult, long? LastImportBatchId);
+
+    /// <summary>Huỷ một đợt đã ghi: trả bảng điểm SV về trạng thái trước khi ghi (theo grade_change_logs) rồi xoá đợt.
+    /// Môn do đợt này thêm mới -> xoá môn; môn đã có -> khôi phục điểm cũ. Dòng còn chờ SV tạo tài khoản bị xoá theo đợt.
+    /// Chặn khi có môn đã bị đợt khác ghi đè SAU đợt này: phải huỷ đợt sau trước (huỷ ngược thứ tự).</summary>
+    private async Task<MessageResponse> UndoAndDeleteAsync(GradeImportBatch batch, CancellationToken cancellationToken)
+    {
+        var id = batch.GradeImportBatchId;
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        var logs = await _db.GradeChangeLogs.Where(l => l.GradeImportBatchId == id).ToListAsync(cancellationToken);
+        var courseIds = logs.Select(l => l.StudentCourseId).Distinct().ToList();
+
+        // Lần thay đổi cuối của mỗi môn phải thuộc đợt này
+        var allLogs = await _db.GradeChangeLogs.AsNoTracking()
+            .Where(l => courseIds.Contains(l.StudentCourseId))
+            .Select(l => new { l.StudentCourseId, l.GradeChangeLogId, l.GradeImportBatchId })
+            .ToListAsync(cancellationToken);
+        var laterBatches = allLogs.GroupBy(l => l.StudentCourseId)
+            .Select(g => g.MaxBy(l => l.GradeChangeLogId)!.GradeImportBatchId)
+            .Where(b => b != id).Distinct().ToList();
+        if (laterBatches.Count > 0)
+        {
+            throw new BusinessRuleException(
+                $"Có môn đã được đợt sau ghi đè (đợt #{string.Join(", #", laterBatches)}). Huỷ các đợt đó trước rồi mới huỷ đợt #{id}.");
+        }
+
+        var courses = await _db.StudentCourses.Where(sc => courseIds.Contains(sc.StudentCourseId)).ToDictionaryAsync(sc => sc.StudentCourseId, cancellationToken);
+        var now = _timeProvider.GetVietnamNow();
+        int removed = 0, restored = 0;
+        // Mỗi môn: lấy trạng thái TRƯỚC lần ghi đầu tiên của đợt này
+        foreach (var group in logs.GroupBy(l => l.StudentCourseId))
+        {
+            if (!courses.TryGetValue(group.Key, out var course)) continue;   // SV đã tự xoá môn
+            var first = group.OrderBy(l => l.GradeChangeLogId).First();
+            var before = first.BeforeJson is null ? null : JsonSerializer.Deserialize<SnapshotData>(first.BeforeJson, Json);
+            if (before is null)
+            {
+                // Môn do đợt này thêm: bỏ liên kết giả lập GPA rồi xoá (nhật ký xoá dây chuyền)
+                await _db.SimulationCourses.Where(c => c.SourceStudentCourseId == course.StudentCourseId)
+                    .ExecuteUpdateAsync(u => u.SetProperty(c => c.SourceStudentCourseId, (long?)null), cancellationToken);
+                _db.StudentCourses.Remove(course);
+                removed++;
+                continue;
+            }
+
+            course.ComponentScore1 = before.ComponentScore1;
+            course.ComponentScore2 = before.ComponentScore2;
+            course.FinalExamScore = before.FinalExamScore;
+            course.SpecialGradeCode = before.SpecialGradeCode;
+            course.OfficialCourseScore = before.OfficialCourseScore;
+            course.OfficialLetterGrade = before.OfficialLetterGrade;
+            course.OfficialResultCode = before.OfficialResultCode;
+            course.StudyStatus = before.StudyStatus;
+            course.IsRetakeResult = before.IsRetakeResult;
+            course.LastImportBatchId = before.LastImportBatchId;
+            course.UpdatedAt = now;
+            restored++;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        // Môn còn trỏ tới đợt này mà không có nhật ký (phòng hờ) -> bỏ liên kết, rồi xoá đợt (dòng PDF xoá dây chuyền)
+        await _db.StudentCourses.Where(sc => sc.LastImportBatchId == id)
+            .ExecuteUpdateAsync(u => u.SetProperty(sc => sc.LastImportBatchId, (long?)null), cancellationToken);
+        await _db.GradeChangeLogs.Where(l => l.GradeImportBatchId == id).ExecuteDeleteAsync(cancellationToken);
+        await _db.GradeImportBatches.Where(b => b.GradeImportBatchId == id).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        _logger.LogWarning("Huỷ đợt nhập điểm đã ghi #{BatchId} ({File}): xoá {Removed} môn, khôi phục {Restored} môn",
+            id, batch.FileName, removed, restored);
+        return new MessageResponse(
+            $"Đã huỷ đợt #{id}: xoá {removed} môn do đợt này thêm, khôi phục điểm cũ cho {restored} môn, xoá các dòng chờ SV tạo tài khoản.");
     }
 
     // ===== 3. Ghi điểm =====
@@ -262,7 +351,11 @@ public class GradeImportService : IGradeImportService
     public async Task<GradeImportCommitResponse> CommitAsync(string adminId, long id, GradeImportCommitRequest request,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
+        _db.Database.SetCommandTimeout(LongCommandTimeout);
+        // ReadCommitted thay cho Serializable: Serializable giữ khoá phạm vi trên users, courses, student_courses suốt
+        // 20-90 giây ghi điểm, làm các trang khác (thống kê, người dùng) phải chờ. Hai lần ghi cùng một đợt đã được
+        // chặn bằng row_version của đợt (lần sau gặp DbUpdateConcurrencyException -> 409).
+        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
         var batch = await LoadAsync(id, cancellationToken);
         EnsureNotImported(batch);
 
@@ -277,34 +370,61 @@ public class GradeImportService : IGradeImportService
         var now = _timeProvider.GetVietnamNow();
         var valid = batch.Rows.Where(r => r.Status == GradeImportRules.RowStatuses.Valid).ToList();
 
-        // Môn chưa có trong danh mục -> thêm (mã, tên, tín chỉ theo PDF)
-        var newCourses = 0;
-        foreach (var group in valid.Where(r => r.MatchedCourseId is null).GroupBy(r => r.CourseCode!))
+        // Môn danh mục chưa có mã được ghép theo tên -> điền mã theo PDF
+        var codesToFill = valid.Where(r => r.MatchedCourseId != null && r.CourseCode != null)
+            .GroupBy(r => r.MatchedCourseId!.Value)
+            .ToDictionary(g => g.Key, g => g.First().CourseCode!);
+        if (codesToFill.Count > 0)
         {
-            var first = group.First();
-            var course = new Course
+            var ids = codesToFill.Keys.ToList();
+            var usedCodes = codesToFill.Values.ToList();
+            var taken = (await _db.Courses.Where(c => c.Code != null && usedCodes.Contains(c.Code)).Select(c => c.Code!).ToListAsync(cancellationToken))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var course in await _db.Courses.Where(c => ids.Contains(c.CourseId) && c.Code == null).ToListAsync(cancellationToken))
             {
-                Code = group.Key,
-                Name = first.CourseName,
-                Credits = first.Credits,
-                CountsTowardGpa = !GradeRules.LooksNonGpa(first.CourseName),
-                CreatedAt = now,
-                UpdatedAt = now
-            };
-            _db.Courses.Add(course);
+                var code = CourseRules.NormalizeCode(codesToFill[course.CourseId]);
+                if (taken.Add(code))
+                {
+                    course.Code = code;
+                    course.UpdatedAt = now;
+                }
+            }
+        }
+
+        // Môn chưa có trong danh mục -> thêm (mã, tên, tín chỉ theo PDF)
+        // Thêm tất cả rồi lưu MỘT lần (trước đây lưu sau từng môn: mỗi lần EF phải quét hơn 10.000 dòng đang theo dõi)
+        var created = valid.Where(r => r.MatchedCourseId is null).GroupBy(r => r.CourseCode!)
+            .Select(group =>
+            {
+                var first = group.First();
+                var course = new Course
+                {
+                    Code = group.Key,
+                    Name = first.CourseName,
+                    Credits = first.Credits,
+                    CountsTowardGpa = !GradeRules.LooksNonGpa(first.CourseName),
+                    CreatedAt = now,
+                    UpdatedAt = now
+                };
+                _db.Courses.Add(course);
+                return (Course: course, Rows: group.ToList());
+            })
+            .ToList();
+        var newCourses = created.Count;
+        if (newCourses > 0)
+        {
             await _db.SaveChangesAsync(cancellationToken);
-            newCourses++;
-            foreach (var row in group)
+            foreach (var (course, rows) in created)
             {
-                row.MatchedCourseId = course.CourseId;
+                rows.ForEach(r => r.MatchedCourseId = course.CourseId);
             }
         }
 
         // Bảng điểm hiện có của các SV trong đợt (cùng học kỳ)
         var studentIds = valid.Where(r => r.MatchedStudentId != null).Select(r => r.MatchedStudentId!).Distinct().ToList();
-        var existing = await _db.StudentCourses
+        var byStudent = ByStudent(await _db.StudentCourses
             .Where(sc => sc.SemesterId == batch.SemesterId && studentIds.Contains(sc.StudentId))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken));
 
         int imported = 0, waiting = 0, skipped = 0;
         foreach (var row in batch.Rows)
@@ -323,7 +443,7 @@ public class GradeImportService : IGradeImportService
                 continue;
             }
 
-            Apply(batch, row, row.MatchedStudentId, existing, now);
+            Apply(batch, row, row.MatchedStudentId, byStudent, now);
             if (row.Status == GradeImportRules.RowStatuses.Imported)
             {
                 imported++;
@@ -336,7 +456,14 @@ public class GradeImportService : IGradeImportService
 
         batch.Status = GradeImportRules.Statuses.Imported;
         batch.ImportedAt = now;
-        await _db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("Đợt này vừa được ghi điểm ở một yêu cầu khác. Tải lại trang để xem kết quả.");
+        }
         await transaction.CommitAsync(cancellationToken);
 
         _logger.LogInformation("QTV {AdminId} ghi điểm đợt #{BatchId}: {Imported} ghi, {Waiting} chờ, {Skipped} bỏ qua, {New} môn mới",
@@ -348,11 +475,16 @@ public class GradeImportService : IGradeImportService
 
     public async Task<int> ApplyWaitingRowsAsync(string studentId, CancellationToken cancellationToken = default)
     {
+        _db.Database.SetCommandTimeout(LongCommandTimeout);
         var rows = await _db.GradeImportRows.Include(r => r.Batch)
             .Where(r => r.StudentCode == studentId
                         && r.Status == GradeImportRules.RowStatuses.Waiting
                         && r.Batch.Status == GradeImportRules.Statuses.Imported)
-            .OrderBy(r => r.Batch.ImportedAt).ThenBy(r => r.GradeImportBatchId).ThenBy(r => r.GradeImportRowId)
+            // Áp theo thứ tự thời gian học, KHÔNG theo lúc QTV bấm ghi: học kỳ trước -> sau; trong một kỳ
+            // bảng điểm gốc -> thi lại -> phúc khảo/đính chính (đợt gốc đến sau sẽ bị bỏ qua vì môn đã có điểm)
+            .OrderBy(r => r.Batch.Semester.StartDate)
+            .ThenBy(r => r.Batch.ImportType == GradeImportRules.Types.Original ? 0 : r.Batch.ImportType == GradeImportRules.Types.Retake ? 1 : 2)
+            .ThenBy(r => r.Batch.ImportedAt).ThenBy(r => r.GradeImportBatchId).ThenBy(r => r.GradeImportRowId)
             .ToListAsync(cancellationToken);
         if (rows.Count == 0)
         {
@@ -360,7 +492,7 @@ public class GradeImportService : IGradeImportService
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
-        var existing = await _db.StudentCourses.Where(sc => sc.StudentId == studentId).ToListAsync(cancellationToken);
+        var byStudent = ByStudent(await _db.StudentCourses.Where(sc => sc.StudentId == studentId).ToListAsync(cancellationToken));
         var now = _timeProvider.GetVietnamNow();
         var imported = 0;
         foreach (var row in rows)
@@ -374,7 +506,7 @@ public class GradeImportService : IGradeImportService
             }
 
             row.MatchedStudentId = studentId;
-            Apply(row.Batch, row, studentId, existing, now);
+            Apply(row.Batch, row, studentId, byStudent, now);
             if (row.Status == GradeImportRules.RowStatuses.Imported)
             {
                 imported++;
@@ -388,12 +520,22 @@ public class GradeImportService : IGradeImportService
     }
 
     /// <summary>Ghi một dòng PDF vào bảng điểm của SV (thêm môn nếu chưa có) và ghi nhật ký.</summary>
-    private void Apply(GradeImportBatch batch, GradeImportRow row, string studentId, List<StudentCourse> studentRows, DateTime now)
+    /// <summary>Gom bảng điểm hiện có theo mã SV: mỗi dòng PDF chỉ duyệt môn của đúng SV đó (đợt 10.000 dòng không còn quét lặp toàn bộ).</summary>
+    private static Dictionary<string, List<StudentCourse>> ByStudent(IEnumerable<StudentCourse> rows) =>
+        rows.GroupBy(sc => sc.StudentId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+    private void Apply(GradeImportBatch batch, GradeImportRow row, string studentId, Dictionary<string, List<StudentCourse>> byStudent, DateTime now)
     {
         var parsed = Parsed(row.RawDataJson) ?? new ParsedGradeRow();
         var courseId = row.MatchedCourseId!.Value;
         var nameKey = CourseAttemptRules.NameKey(row.CourseName);
-        var inSemester = studentRows.Where(sc => sc.StudentId == studentId && sc.SemesterId == batch.SemesterId).ToList();
+        if (!byStudent.TryGetValue(studentId, out var studentRows))
+        {
+            studentRows = [];
+            byStudent[studentId] = studentRows;
+        }
+        var inSemester = studentRows.Where(sc => sc.SemesterId == batch.SemesterId).ToList();
 
         var item = inSemester.FirstOrDefault(sc => sc.CourseId == courseId)
                    // SV đã tự thêm môn cá nhân cùng tên -> chuyển thành môn danh mục
@@ -477,6 +619,59 @@ public class GradeImportService : IGradeImportService
 
     // ===== Kiểm tra dữ liệu =====
 
+    private sealed record CatalogCourse(int CourseId, string? Code, string Name, byte? Credits);
+
+    /// <summary>Ứng viên ghép theo tên cho các dòng không ghi mã, kèm ngành của chương trình và lịch sử ghi điểm
+    /// (chỉ nạp thêm dữ liệu cho tên có nhiều môn trong danh mục).</summary>
+    private async Task<Dictionary<string, List<CourseMajorMatcher.Candidate>>> NameCandidatesAsync(
+        GradeImportBatch batch, List<CatalogCourse> catalog, CancellationToken cancellationToken)
+    {
+        var neededNames = batch.Rows.Where(r => string.IsNullOrWhiteSpace(r.CourseCode))
+            .Select(r => CourseRules.NameKey(r.CourseName)).ToHashSet();
+        var groups = catalog.Where(c => neededNames.Contains(CourseRules.NameKey(c.Name)))
+            .GroupBy(c => CourseRules.NameKey(c.Name)).ToList();
+        var ambiguousIds = groups.Where(g => g.Count() > 1).SelectMany(g => g.Select(c => c.CourseId)).ToList();
+
+        var programMajors = new Dictionary<int, HashSet<string>>();
+        var programIds = new Dictionary<int, HashSet<int>>();
+        var history = new Dictionary<int, Dictionary<string, int>>();
+        if (ambiguousIds.Count > 0)
+        {
+            var programs = await _db.ProgramCourses.AsNoTracking()
+                .Where(pc => ambiguousIds.Contains(pc.CourseId))
+                .Select(pc => new { pc.CourseId, pc.ProgramId, pc.Program.Name, pc.Program.Note })
+                .Distinct()
+                .ToListAsync(cancellationToken);
+            foreach (var p in programs)
+            {
+                (programIds.TryGetValue(p.CourseId, out var ids) ? ids : programIds[p.CourseId] = []).Add(p.ProgramId);
+                if (CourseMajorMatcher.MajorOfProgram(p.Name, p.Note) is { } major)
+                {
+                    (programMajors.TryGetValue(p.CourseId, out var set) ? set : programMajors[p.CourseId] = []).Add(major);
+                }
+            }
+
+            var used = await _db.GradeImportRows.AsNoTracking()
+                .Where(r => r.MatchedCourseId != null && ambiguousIds.Contains(r.MatchedCourseId.Value)
+                            && r.GradeImportBatchId != batch.GradeImportBatchId
+                            && (r.Status == GradeImportRules.RowStatuses.Imported || r.Status == GradeImportRules.RowStatuses.Waiting))
+                .GroupBy(r => new { CourseId = r.MatchedCourseId!.Value, Prefix = r.StudentCode.Substring(0, 2) })
+                .Select(g => new { g.Key.CourseId, g.Key.Prefix, Count = g.Count() })
+                .ToListAsync(cancellationToken);
+            foreach (var u in used)
+            {
+                var byMajor = history.TryGetValue(u.CourseId, out var d) ? d : history[u.CourseId] = new(StringComparer.OrdinalIgnoreCase);
+                byMajor[u.Prefix] = byMajor.GetValueOrDefault(u.Prefix) + u.Count;
+            }
+        }
+
+        return groups.ToDictionary(g => g.Key, g => g.Select(c => new CourseMajorMatcher.Candidate(
+            c.CourseId, c.Code, c.Name, c.Credits,
+            programMajors.GetValueOrDefault(c.CourseId) ?? [],
+            history.GetValueOrDefault(c.CourseId) ?? new Dictionary<string, int>(),
+            programIds.GetValueOrDefault(c.CourseId) ?? [])).ToList());
+    }
+
     /// <summary>Đối chiếu từng dòng với tài khoản SV, danh mục môn, bảng quy đổi điểm.</summary>
     private async Task ValidateAsync(GradeImportBatch batch, CancellationToken cancellationToken)
     {
@@ -488,12 +683,20 @@ public class GradeImportService : IGradeImportService
             .ToListAsync(cancellationToken);
         var accountSet = accounts.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var courseCodes = batch.Rows.Where(r => r.CourseCode != null).Select(r => r.CourseCode!).Distinct().ToList();
+        // Nạp cả danh mục: bảng điểm từ năm 2024-2025 chỉ ghi "Môn thi: <tên>", không có mã và số TC -> ghép theo tên
         var catalog = await _db.Courses.AsNoTracking()
-            .Where(c => courseCodes.Contains(c.Code))
-            .Select(c => new { c.CourseId, c.Code, c.Credits })
+            .Select(c => new CatalogCourse(c.CourseId, c.Code, c.Name, c.Credits))
             .ToListAsync(cancellationToken);
-        var byCode = catalog.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var byCode = catalog.Where(c => c.Code != null).ToDictionary(c => c.Code!, StringComparer.OrdinalIgnoreCase);
+        var byName = catalog.ToLookup(c => CourseRules.NameKey(c.Name));
+        var nameCandidates = await NameCandidatesAsync(batch, catalog, cancellationToken);
+        // Chương trình SV đã chọn (dòng không mã ưu tiên môn trong chương trình của chính SV đó)
+        var noCodeStudents = batch.Rows.Where(r => string.IsNullOrWhiteSpace(r.CourseCode)).Select(r => r.StudentCode).Distinct().ToList();
+        var studentPrograms = noCodeStudents.Count == 0
+            ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            : await _db.StudentProfiles.AsNoTracking()
+                .Where(p => p.ProgramId != null && noCodeStudents.Contains(p.UserId))
+                .ToDictionaryAsync(p => p.UserId, p => p.ProgramId!.Value, StringComparer.OrdinalIgnoreCase, cancellationToken);
         var letters = (await _db.GradeConversions.AsNoTracking().Select(g => g.LetterGrade).ToListAsync(cancellationToken))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -511,7 +714,36 @@ public class GradeImportService : IGradeImportService
 
             if (string.IsNullOrWhiteSpace(row.CourseCode))
             {
-                errors.Add("Thiếu mã học phần.");
+                // PDF không ghi mã: tìm môn cùng tên trong danh mục, lấy mã và số TC theo danh mục
+                var match = CourseMajorMatcher.Choose(
+                    nameCandidates.GetValueOrDefault(CourseRules.NameKey(row.CourseName)) ?? [], row.StudentCode,
+                    studentPrograms.TryGetValue(row.StudentCode, out var programId) ? programId : null, out var problem);
+                if (match is null)
+                {
+                    errors.Add(problem!);
+                }
+                else
+                {
+                    row.MatchedCourseId = match.CourseId;
+                    row.CourseCode = match.Code;
+                    row.Credits ??= match.Credits;
+                    if (match.Credits is null)
+                    {
+                        errors.Add($"Môn \"{match.Name}\" trong danh mục chưa có số tín chỉ. Bổ sung ở trang Môn học rồi bấm Kiểm tra lại.");
+                    }
+                }
+            }
+            else if (!byCode.ContainsKey(row.CourseCode)
+                     && byName[CourseRules.NameKey(row.CourseName)].Where(c => c.Code == null).ToList() is { Count: 1 } uncoded)
+            {
+                // Mã chưa có trong danh mục nhưng có đúng 1 môn CHƯA MÃ cùng tên (VD nhập từ kế hoạch giảng dạy):
+                // ghép vào môn đó, khi ghi điểm sẽ điền mã cho môn
+                row.MatchedCourseId = uncoded[0].CourseId;
+                row.Credits ??= uncoded[0].Credits;
+                if (uncoded[0].Credits is { } catalogCredits && row.Credits != catalogCredits)
+                {
+                    errors.Add($"Số tín chỉ trong PDF ({row.Credits}) khác danh mục ({catalogCredits}).");
+                }
             }
             else if (byCode.TryGetValue(row.CourseCode, out var course))
             {
@@ -577,8 +809,39 @@ public class GradeImportService : IGradeImportService
         }
     }
 
-    private static IQueryable<GradeImportBatchItem> BatchItems(IQueryable<GradeImportBatch> batches) =>
-        batches.Select(b => new GradeImportBatchItem
+    private static Task<List<GradeImportRowItem>> RowItems(IQueryable<GradeImportRow> rows, int take, CancellationToken cancellationToken) =>
+        rows.OrderBy(r => r.PageNumber).ThenBy(r => r.RowNumber)
+            .Take(take)
+            .Select(r => new GradeImportRowItem
+            {
+                Id = r.GradeImportRowId,
+                Page = r.PageNumber,
+                RowNumber = r.RowNumber,
+                StudentCode = r.StudentCode,
+                StudentName = r.StudentName,
+                ClassName = r.ClassName,
+                HasAccount = r.MatchedStudentId != null,
+                CourseCode = r.CourseCode,
+                CourseName = r.CourseName,
+                Credits = r.Credits,
+                NewCourse = r.MatchedCourseId == null,
+                TP1 = r.ComponentScore1,
+                TP2 = r.ComponentScore2,
+                FinalExam = r.FinalExamScore,
+                CourseScore = r.CourseScore,
+                LetterGrade = r.LetterGrade,
+                ResultCode = r.ResultCode,
+                Status = r.Status,
+                Note = r.ValidationErrors,
+                ExamBeforeReview = null
+            })
+            .ToListAsync(cancellationToken);
+
+    /// <summary>Thông tin đợt + số dòng theo trạng thái. Đếm bằng 2 câu GROUP BY trên chỉ mục (batch, status) INCLUDE matched_student_id,
+    /// thay cho 7 câu đếm con cho MỖI đợt (trước đây: bảng vài chục nghìn dòng có JSON gốc -> danh sách đợt quá 30 giây).</summary>
+    private async Task<List<GradeImportBatchItem>> BatchItemsAsync(IQueryable<GradeImportBatch> batches, CancellationToken cancellationToken)
+    {
+        var items = await batches.Select(b => new GradeImportBatchItem
         {
             Id = b.GradeImportBatchId,
             FileName = b.FileName,
@@ -588,15 +851,38 @@ public class GradeImportService : IGradeImportService
             Status = b.Status,
             CreatedBy = b.CreatedBy,
             CreatedAt = b.CreatedAt,
-            ImportedAt = b.ImportedAt,
-            TotalRows = b.Rows.Count,
-            ValidRows = b.Rows.Count(r => r.Status == GradeImportRules.RowStatuses.Valid),
-            InvalidRows = b.Rows.Count(r => r.Status == GradeImportRules.RowStatuses.Invalid),
-            WaitingRows = b.Rows.Count(r => r.Status == GradeImportRules.RowStatuses.Waiting),
-            NoAccountRows = b.Rows.Count(r => r.Status == GradeImportRules.RowStatuses.Valid && r.MatchedStudentId == null),
-            ImportedRows = b.Rows.Count(r => r.Status == GradeImportRules.RowStatuses.Imported),
-            SkippedRows = b.Rows.Count(r => r.Status == GradeImportRules.RowStatuses.Skipped)
-        });
+            ImportedAt = b.ImportedAt
+        }).ToListAsync(cancellationToken);
+        if (items.Count == 0)
+        {
+            return items;
+        }
+
+        var ids = items.Select(i => i.Id).ToList();
+        var byStatus = await _db.GradeImportRows.AsNoTracking()
+            .Where(r => ids.Contains(r.GradeImportBatchId))
+            .GroupBy(r => new { r.GradeImportBatchId, r.Status })
+            .Select(g => new { g.Key.GradeImportBatchId, g.Key.Status, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        var noAccount = await _db.GradeImportRows.AsNoTracking()
+            .Where(r => ids.Contains(r.GradeImportBatchId) && r.Status == GradeImportRules.RowStatuses.Valid && r.MatchedStudentId == null)
+            .GroupBy(r => r.GradeImportBatchId)
+            .Select(g => new { BatchId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.BatchId, x => x.Count, cancellationToken);
+
+        foreach (var item in items)
+        {
+            int Count(string status) => byStatus.Where(x => x.GradeImportBatchId == item.Id && x.Status == status).Sum(x => x.Count);
+            item.TotalRows = byStatus.Where(x => x.GradeImportBatchId == item.Id).Sum(x => x.Count);
+            item.ValidRows = Count(GradeImportRules.RowStatuses.Valid);
+            item.InvalidRows = Count(GradeImportRules.RowStatuses.Invalid);
+            item.WaitingRows = Count(GradeImportRules.RowStatuses.Waiting);
+            item.ImportedRows = Count(GradeImportRules.RowStatuses.Imported);
+            item.SkippedRows = Count(GradeImportRules.RowStatuses.Skipped);
+            item.NoAccountRows = noAccount.GetValueOrDefault(item.Id);
+        }
+        return items;
+    }
 
     private static ParsedGradeRow? Parsed(string json)
     {
@@ -625,4 +911,7 @@ public class GradeImportService : IGradeImportService
     }, Json);
 
     private static string? Limit(string? text, int max) => text is null || text.Length <= max ? text : text[..max];
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z]{2}\d{2,}$")]
+    private static partial System.Text.RegularExpressions.Regex StudentCodePrefixRegex();
 }

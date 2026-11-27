@@ -26,7 +26,8 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(c => c.CreatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql(SqlDefaults.VietnamNow);
         builder.Property(c => c.UpdatedAt).HasColumnType("datetime2(0)").HasDefaultValueSql(SqlDefaults.VietnamNow);
 
-        builder.HasIndex(c => c.Code).IsUnique();
+        // Mã có thể NULL: unique chỉ xét môn đã có mã (filtered index)
+        builder.HasIndex(c => c.Code).IsUnique().HasFilter("[code] IS NOT NULL");
         builder.HasIndex(c => c.Name);   // tìm theo tên
     }
 }

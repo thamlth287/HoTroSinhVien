@@ -19,6 +19,16 @@ public static class CourseRules
     /// <summary>Chuẩn hoá mã: bỏ khoảng trắng hai đầu, viết hoa -> "atcbmm1" và "ATCBMM1" là một môn.</summary>
     public static string NormalizeCode(string code) => code.Trim().ToUpperInvariant();
 
+    /// <summary>Khoá so tên môn: NFC, chữ thường, gộp khoảng trắng, mọi loại gạch (– — ‑) thành "-" và bỏ khoảng trắng quanh gạch.
+    /// "Triết học Mác – Lênin" và "Triết học Mác - Lênin" cho cùng một khoá.</summary>
+    public static string NameKey(string? name)
+    {
+        var text = (name ?? string.Empty).Normalize(System.Text.NormalizationForm.FormC).ToLowerInvariant()
+            .Replace('–', '-').Replace('—', '-').Replace('‑', '-').Replace('−', '-');
+        text = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return text.Replace(" - ", "-").Replace(" -", "-").Replace("- ", "-");
+    }
+
     /// <summary>Gộp khoảng trắng thừa trong tên môn.</summary>
     public static string NormalizeName(string name) =>
         string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

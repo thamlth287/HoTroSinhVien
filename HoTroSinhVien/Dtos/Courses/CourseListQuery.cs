@@ -9,6 +9,9 @@ public class CourseListQuery
     [StringLength(100, ErrorMessage = "Từ khoá tìm kiếm tối đa 100 ký tự.")]
     public string? Search { get; set; }
 
+    /// <summary>true: chỉ môn chưa có mã; false: chỉ môn đã có mã; bỏ trống: tất cả.</summary>
+    public bool? MissingCode { get; set; }
+
     /// <summary>true: chỉ môn tính GPA; false: chỉ môn không tính; bỏ trống: tất cả.</summary>
     public bool? CountsTowardGpa { get; set; }
 

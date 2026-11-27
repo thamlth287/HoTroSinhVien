@@ -206,7 +206,8 @@ if (requireLogin() && requireAdmin()) {
       if (keyword.length < 2) return;
       try {
         const found = await api(`/api/courses?${new URLSearchParams({ search: keyword, pageSize: "20" })}`);
-        courseOptions.replaceChildren(...found.items.map((c) => option(c.code, c.name)));
+        // Môn chưa có mã chưa gắn lớp được (lớp ghép với môn theo mã)
+        courseOptions.replaceChildren(...found.items.filter((c) => c.code).map((c) => option(c.code, c.name)));
       } catch {
         // gợi ý lỗi thì thôi, khi lưu sẽ kiểm tra lại
       }

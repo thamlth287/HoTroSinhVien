@@ -1978,3 +1978,71 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Chương trình đào tạo (admin/programs.html) */
+.program-semester + .program-semester {
+  margin-top: var(--space-5, 1.25rem);
+}
+
+.program-semester h3 {
+  margin: 0 0 var(--space-3);
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.program-semester h3 small {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.table tr.group-row td {
+  background: var(--primary-soft);
+}
+
+.table tr.option-row td.option-name {
+  padding-left: 2rem;
+}
+
+.group-edit {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.group-edit .field {
+  margin: 0;
+}
+
+/* Cột đều nhau giữa các bảng học kỳ */
+.program-semester .table {
+  table-layout: fixed;
+}
+
+.program-semester .table th:nth-child(1) { width: 9.5rem; }
+.program-semester .table th:nth-child(3) { width: 6rem; }
+.program-semester .table th:nth-child(4) { width: 12rem; }
+.program-semester .table th:nth-child(5) { width: 9rem; }
+
+/* Tiến độ chương trình (gpa/progress.html) */
+.progress-bar {
+  height: 0.625rem;
+  margin-top: 1rem;
+  border-radius: 999px;
+  background: var(--head);
+  overflow: hidden;
+}
+.progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transition: width var(--medium) var(--ease);
+}
+.progress-table th:nth-child(1) { width: 9.5rem; }
+.progress-table th:nth-child(3) { width: 4rem; }
+.progress-table th:nth-child(4) { width: 11rem; }
+.progress-table th:nth-child(5) { width: 9rem; }
+.progress-table tr.option-row td:nth-child(2) { padding-left: 1.5rem; }
+.progress-table tr[data-status="FAILED"] td:nth-child(2) { color: var(--red-dark); }

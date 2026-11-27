@@ -70,7 +70,7 @@ public class AdminGradeImportsController : ControllerBase
         CancellationToken cancellationToken)
         => Ok(await _service.CommitAsync(User.GetUserId(), id, request, cancellationToken));
 
-    /// <summary>Xoá đợt chưa ghi điểm.</summary>
+    /// <summary>Xoá đợt. Đợt đã ghi điểm: trả bảng điểm SV về như trước khi ghi (theo nhật ký) rồi xoá; bị chặn nếu đợt sau đã ghi đè cùng môn.</summary>
     [HttpDelete("{id:long}")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status200OK)]

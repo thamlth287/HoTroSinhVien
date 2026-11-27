@@ -19,6 +19,9 @@ public class AppDbContext : DbContext
     // Nhóm D: thời khoá biểu
     public DbSet<Semester> Semesters => Set<Semester>();
     public DbSet<Course> Courses => Set<Course>();
+    public DbSet<TrainingProgram> TrainingPrograms => Set<TrainingProgram>();
+    public DbSet<ElectiveGroup> ElectiveGroups => Set<ElectiveGroup>();
+    public DbSet<ProgramCourse> ProgramCourses => Set<ProgramCourse>();
     public DbSet<GradeConversion> GradeConversions => Set<GradeConversion>();
     public DbSet<StudentCourse> StudentCourses => Set<StudentCourse>();
     public DbSet<GradeImportBatch> GradeImportBatches => Set<GradeImportBatch>();

@@ -81,8 +81,13 @@ public class GradeImportRowConfiguration : IEntityTypeConfiguration<GradeImportR
             .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasIndex(r => new { r.GradeImportBatchId, r.PageNumber, r.RowNumber }).IsUnique();
-        builder.HasIndex(r => new { r.GradeImportBatchId, r.Status });
+        // INCLUDE matched_student_id: đếm "SV chưa có tài khoản" của từng đợt không phải đọc cả bảng (cột raw_data_json lớn)
+        builder.HasIndex(r => new { r.GradeImportBatchId, r.Status }).IncludeProperties(r => r.MatchedStudentId);
         builder.HasIndex(r => r.MatchedStudentId);
+        // Tìm dòng chờ của một SV khi SV xác thực email / đăng nhập (trước đây không có chỉ mục -> đọc cả bảng)
+        builder.HasIndex(r => new { r.StudentCode, r.Status });
+        // Tìm theo mã SV trong một đợt (ô tìm kiếm trang Nhập điểm)
+        builder.HasIndex(r => new { r.GradeImportBatchId, r.StudentCode });
         builder.HasIndex(r => r.MatchedCourseId);
     }
 }

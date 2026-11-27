@@ -31,7 +31,7 @@ public class StudentCourseService : IStudentCourseService
         if (!string.IsNullOrWhiteSpace(search))
         {
             var keyword = search.Trim();
-            courses = courses.Where(c => c.Name.Contains(keyword) || c.Code.Contains(keyword));
+            courses = courses.Where(c => c.Name.Contains(keyword) || (c.Code != null && c.Code.Contains(keyword)));
         }
 
         return await courses

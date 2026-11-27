@@ -5,7 +5,7 @@ public record SectionResponse(
     int SemesterId,
     string SemesterName,
     int CourseId,
-    string CourseCode,
+    string? CourseCode,
     string CourseName,
     int? Credits,
     string SectionCode,

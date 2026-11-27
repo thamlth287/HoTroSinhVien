@@ -79,8 +79,9 @@ public partial class QldtService
         var warnings = new List<string>();
         var coursesCreated = new List<string>();
         var codes = rows.Select(r => r.CourseCode).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var byCode = await _db.Courses.Where(c => codes.Contains(c.Code))
-            .ToDictionaryAsync(c => c.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var byCode = await _db.Courses.Where(c => c.Code != null && codes.Contains(c.Code))
+            .ToDictionaryAsync(c => c.Code!, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var uncoded = await HoTroSinhVien.Services.Academic.UncodedCourseMatcher.LoadAsync(_db, cancellationToken);
 
         var all = new Dictionary<string, (QldtStudyRegisterPage.ClassRow Row, Course Course)>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
@@ -100,18 +101,29 @@ public partial class QldtService
                     continue;
                 }
                 var name = CourseRules.NormalizeName(CourseNameOfSection(sectionCode));
-                course = new Course
+                var code = CourseRules.NormalizeCode(row.CourseCode);
+                // Môn cùng tên đang chưa có mã -> điền mã thay vì thêm môn mới
+                course = uncoded.Claim(code, name, now);
+                if (course is null)
                 {
-                    Code = CourseRules.NormalizeCode(row.CourseCode),
-                    Name = name.Length > CourseRules.NameMaxLength ? name[..CourseRules.NameMaxLength] : name,
-                    Credits = row.Credits,
-                    CountsTowardGpa = !GradeRules.LooksNonGpa(name),
-                    CreatedAt = now,
-                    UpdatedAt = now
-                };
-                _db.Courses.Add(course);
-                byCode[course.Code] = course;
-                coursesCreated.Add($"{course.Code} - {course.Name}");
+                    course = new Course
+                    {
+                        Code = code,
+                        Name = name.Length > CourseRules.NameMaxLength ? name[..CourseRules.NameMaxLength] : name,
+                        Credits = row.Credits,
+                        CountsTowardGpa = !GradeRules.LooksNonGpa(name),
+                        CreatedAt = now,
+                        UpdatedAt = now
+                    };
+                    _db.Courses.Add(course);
+                    coursesCreated.Add($"{code} - {course.Name}");
+                }
+                else
+                {
+                    course.Credits ??= row.Credits;
+                    _logger.LogInformation("Điền mã {Code} cho môn {CourseId} chưa có mã (TKB QLĐT)", code, course.CourseId);
+                }
+                byCode[code] = course;
             }
             all.TryAdd(sectionCode, (row, course));
         }

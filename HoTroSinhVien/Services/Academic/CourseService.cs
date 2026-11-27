@@ -9,7 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HoTroSinhVien.Services.Academic;
 
-/// <summary>Quy tắc: mã học phần không trùng (không phân biệt hoa thường, luôn lưu in hoa).</summary>
+/// <summary>Quy tắc: mã học phần không trùng (không phân biệt hoa thường, luôn lưu in hoa).
+/// Mã có thể để trống khi chưa biết; khi đó tên không được trùng với môn chưa mã khác.
+/// Mã đã có thì chỉ sửa được, không xoá về trống.</summary>
 public class CourseService : ICourseService
 {
     private readonly AppDbContext _db;
@@ -31,7 +33,12 @@ public class CourseService : ICourseService
         {
             // LIKE có tham số -> không bị SQL injection; collation CI -> không phân biệt hoa thường
             var keyword = query.Search.Trim();
-            courses = courses.Where(c => c.Code.Contains(keyword) || c.Name.Contains(keyword));
+            courses = courses.Where(c => (c.Code != null && c.Code.Contains(keyword)) || c.Name.Contains(keyword));
+        }
+
+        if (query.MissingCode is { } missing)
+        {
+            courses = missing ? courses.Where(c => c.Code == null) : courses.Where(c => c.Code != null);
         }
 
         if (query.CountsTowardGpa is { } gpa)
@@ -41,7 +48,9 @@ public class CourseService : ICourseService
 
         var totalCount = await courses.CountAsync(cancellationToken);
         var items = await courses
-            .OrderBy(c => c.Code)
+            .OrderBy(c => c.Code == null)   // môn chưa có mã xếp cuối
+            .ThenBy(c => c.Code)
+            .ThenBy(c => c.Name)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .Select(c => new CourseResponse(c.CourseId, c.Code, c.Name, c.Credits, c.CountsTowardGpa))
@@ -60,7 +69,7 @@ public class CourseService : ICourseService
         _db.Courses.Add(course);
         await SaveAsync(course.Code, cancellationToken);
 
-        _logger.LogInformation("Admin {ActorId} tạo môn học {CourseId} {Code}", actorId, course.CourseId, course.Code);
+        _logger.LogInformation("Admin {ActorId} tạo môn học {CourseId} {Code}", actorId, course.CourseId, course.Code ?? "(chưa mã)");
         return ToResponse(course);
     }
 
@@ -85,29 +94,59 @@ public class CourseService : ICourseService
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 547 })
         {
-            // 547 = vi phạm khoá ngoại: môn đã có lớp học phần / điểm tham chiếu (các bước sau)
-            throw new ConflictException($"Môn {course.Code} đang có dữ liệu sử dụng (lớp học phần, điểm...), không xoá được.");
+            // 547 = vi phạm khoá ngoại: môn đã có lớp học phần / điểm / thuộc chương trình đào tạo
+            var programs = await _db.ProgramCourses.AsNoTracking()
+                .Where(pc => pc.CourseId == id)
+                .Select(pc => pc.Program.Name)
+                .Distinct()
+                .Take(3)
+                .ToListAsync(cancellationToken);
+            throw new ConflictException(programs.Count > 0
+                ? $"Môn {Label(course)} đang thuộc chương trình đào tạo {string.Join(", ", programs)}, không xoá được."
+                : $"Môn {Label(course)} đang có dữ liệu sử dụng (lớp học phần, điểm...), không xoá được.");
         }
 
-        _logger.LogInformation("Admin {ActorId} xoá môn học {CourseId} {Code}", actorId, id, course.Code);
-        return new MessageResponse($"Đã xoá môn {course.Code} - {course.Name}.");
+        _logger.LogInformation("Admin {ActorId} xoá môn học {CourseId} {Code}", actorId, id, course.Code ?? "(chưa mã)");
+        return new MessageResponse($"Đã xoá môn {Label(course)}.");
     }
 
     // Hàm dùng chung
 
     private async Task ApplyAsync(Course course, CourseRequest request, CancellationToken cancellationToken)
     {
-        var code = CourseRules.NormalizeCode(request.Code);
+        var code = string.IsNullOrWhiteSpace(request.Code) ? null : CourseRules.NormalizeCode(request.Code);
         var name = CourseRules.NormalizeName(request.Name);
         var id = course.CourseId; // 0 khi tạo mới
 
-        var duplicate = await _db.Courses.AsNoTracking()
-            .Where(c => c.CourseId != id && c.Code == code)
-            .Select(c => c.Name)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (duplicate is not null)
+        if (code is null && course.Code is not null)
         {
-            throw new ConflictException($"Mã học phần {code} đã có ({duplicate}).");
+            // Mã đã dùng để ghép lớp học phần, QLĐT, bảng điểm -> không cho xoá về trống
+            throw new BusinessRuleException($"Môn đã có mã {course.Code}, không xoá mã được. Nếu mã sai, hãy sửa thành mã đúng.");
+        }
+
+        if (code is not null)
+        {
+            var duplicate = await _db.Courses.AsNoTracking()
+                .Where(c => c.CourseId != id && c.Code == code)
+                .Select(c => c.Name)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (duplicate is not null)
+            {
+                throw new ConflictException($"Mã học phần {code} đã có ({duplicate}).");
+            }
+        }
+        else
+        {
+            // Môn chưa mã chỉ phân biệt được bằng tên -> không cho hai môn chưa mã trùng tên
+            var key = CourseRules.NameKey(name);
+            var uncodedNames = await _db.Courses.AsNoTracking()
+                .Where(c => c.CourseId != id && c.Code == null)
+                .Select(c => c.Name)
+                .ToListAsync(cancellationToken);
+            if (uncodedNames.Any(n => CourseRules.NameKey(n) == key))
+            {
+                throw new ConflictException($"Đã có môn \"{name}\" chưa có mã. Hãy sửa môn đó thay vì thêm môn mới.");
+            }
         }
 
         var now = _timeProvider.GetVietnamNow();
@@ -122,7 +161,7 @@ public class CourseService : ICourseService
         }
     }
 
-    private async Task SaveAsync(string code, CancellationToken cancellationToken)
+    private async Task SaveAsync(string? code, CancellationToken cancellationToken)
     {
         try
         {
@@ -140,6 +179,9 @@ public class CourseService : ICourseService
         return await query.FirstOrDefaultAsync(c => c.CourseId == id, cancellationToken)
                ?? throw new NotFoundException($"Không tìm thấy môn học có mã {id}.");
     }
+
+    /// <summary>"MÃ - Tên", hoặc chỉ tên khi chưa có mã.</summary>
+    private static string Label(Course c) => c.Code is null ? c.Name : $"{c.Code} - {c.Name}";
 
     private static CourseResponse ToResponse(Course c) =>
         new(c.CourseId, c.Code, c.Name, c.Credits, c.CountsTowardGpa);

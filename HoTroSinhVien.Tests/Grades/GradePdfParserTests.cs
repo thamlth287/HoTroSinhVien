@@ -99,4 +99,30 @@ public class GradePdfParserTests
         Assert.Equal((byte)3, result.TermNo);
         Assert.Equal(GradeImportRules.Types.Retake, result.ImportType);
     }
+
+    [Fact]
+    public void GhiChuThiLaiCuaMotSinhVien_KhongBienCaFileThanhDotThiLai()
+    {
+        var page = Page(1, Title, CourseLine(740),
+            Line(700, (300, "TP1"), (340, "TP2"), (380, "THI"), (420, "TKHP"), (470, "Chữ"), (520, "Ghi"), (540, "chú")),
+            Line(670, (60, "AT170125"), (120, "Huy"), (230, "AT17A"), (300, "5"), (340, "5"), (380, "4"), (420, "4,3"), (470, "D"),
+                (520, "Thi"), (540, "lại"), (560, "HK2")));
+
+        var result = GradePdfParser.Parse([page], "nam-24-25-hk1-dot-2-signed.pdf");
+
+        Assert.Equal(GradeImportRules.Types.Original, result.ImportType);
+    }
+
+    [Fact]
+    public void TieuDeThiLan2_LaDotThiLai()
+    {
+        var title = Line(800, (150, "HỌC"), (180, "KỲ"), (200, "1,"), (215, "NĂM"), (245, "HỌC"), (275, "2023_2024"), (340, "(thi"), (365, "lần"), (390, "2)"));
+        var page = Page(1, title, CourseLine(740),
+            Line(700, (300, "TP1"), (340, "TP2"), (380, "THI"), (420, "TKHP"), (470, "Chữ")),
+            Line(670, (60, "AT170704"), (120, "An"), (230, "AT17G"), (300, "5"), (340, "5"), (380, "2"), (420, "2.3"), (470, "F")));
+
+        var result = GradePdfParser.Parse([page], "bang-diem.pdf");
+
+        Assert.Equal(GradeImportRules.Types.Retake, result.ImportType);
+    }
 }

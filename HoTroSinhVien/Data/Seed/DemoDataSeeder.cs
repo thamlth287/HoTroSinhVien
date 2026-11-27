@@ -288,7 +288,7 @@ public static class DemoDataSeeder
         var sectionIds = await db.CourseSections.Where(s => s.SectionCode.StartsWith(SectionPrefix)).Select(s => s.SectionId).ToListAsync(cancellationToken);
         await db.SectionSessions.Where(s => sectionIds.Contains(s.SectionId)).ExecuteDeleteAsync(cancellationToken);
         var sections = await db.CourseSections.Where(s => sectionIds.Contains(s.SectionId)).ExecuteDeleteAsync(cancellationToken);
-        var courses = await db.Courses.Where(c => c.Code.StartsWith(CoursePrefix)).ExecuteDeleteAsync(cancellationToken);
+        var courses = await db.Courses.Where(c => c.Code != null && c.Code.StartsWith(CoursePrefix)).ExecuteDeleteAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
         logger.LogInformation("Đã xoá dữ liệu mẫu: {Students} sinh viên, {Sections} lớp, {Courses} môn, {Announcements} thông báo chung",

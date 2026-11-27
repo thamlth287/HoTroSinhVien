@@ -368,7 +368,6 @@ namespace HoTroSinhVien.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CourseId"));
 
                     b.Property<string>("Code")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)")
                         .HasColumnName("code");
@@ -404,7 +403,8 @@ namespace HoTroSinhVien.Migrations
 
                     b.HasIndex("Code")
                         .IsUnique()
-                        .HasDatabaseName("uq_courses_code");
+                        .HasDatabaseName("uq_courses_code")
+                        .HasFilter("[code] IS NOT NULL");
 
                     b.HasIndex("Name")
                         .HasDatabaseName("ix_courses_name");
@@ -510,6 +510,57 @@ namespace HoTroSinhVien.Migrations
                             t.HasCheckConstraint("chk_course_sections_capacity", "capacity IS NULL OR capacity BETWEEN 1 AND 1000");
 
                             t.HasCheckConstraint("chk_course_sections_status", "status IN ('PLANNED','CANCELLED')");
+                        });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.ElectiveGroup", b =>
+                {
+                    b.Property<int>("GroupId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("group_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GroupId"));
+
+                    b.Property<byte>("CreditsRequired")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("credits_required");
+
+                    b.Property<string>("GroupCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("group_code");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<int>("ProgramId")
+                        .HasColumnType("int")
+                        .HasColumnName("program_id");
+
+                    b.Property<byte>("SemesterNo")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("semester_no");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("GroupId")
+                        .HasName("pk_elective_groups");
+
+                    b.HasIndex("ProgramId", "SemesterNo")
+                        .HasDatabaseName("ix_elective_groups_program_id_semester_no");
+
+                    b.ToTable("elective_groups", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_elective_groups_credits", "credits_required BETWEEN 1 AND 60");
+
+                            t.HasCheckConstraint("chk_elective_groups_semester", "semester_no BETWEEN 1 AND 12");
                         });
                 });
 
@@ -975,6 +1026,14 @@ namespace HoTroSinhVien.Migrations
                     b.HasIndex("GradeImportBatchId", "Status")
                         .HasDatabaseName("ix_grade_import_rows_grade_import_batch_id_status");
 
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("GradeImportBatchId", "Status"), new[] { "MatchedStudentId" });
+
+                    b.HasIndex("GradeImportBatchId", "StudentCode")
+                        .HasDatabaseName("ix_grade_import_rows_grade_import_batch_id_student_code");
+
+                    b.HasIndex("StudentCode", "Status")
+                        .HasDatabaseName("ix_grade_import_rows_student_code_status");
+
                     b.HasIndex("GradeImportBatchId", "PageNumber", "RowNumber")
                         .IsUnique()
                         .HasDatabaseName("uq_grade_import_rows_grade_import_batch_id_page_number_row_number");
@@ -1427,6 +1486,76 @@ namespace HoTroSinhVien.Migrations
                         .HasDatabaseName("ix_plan_sections_section_id");
 
                     b.ToTable("plan_sections", (string)null);
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.ProgramCourse", b =>
+                {
+                    b.Property<int>("ProgramCourseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("program_course_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProgramCourseId"));
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("int")
+                        .HasColumnName("group_id");
+
+                    b.Property<int>("ProgramId")
+                        .HasColumnType("int")
+                        .HasColumnName("program_id");
+
+                    b.Property<string>("Requirement")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("requirement");
+
+                    b.Property<byte>("SemesterNo")
+                        .HasColumnType("tinyint")
+                        .HasColumnName("semester_no");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Track")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("track");
+
+                    b.HasKey("ProgramCourseId")
+                        .HasName("pk_program_courses");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_program_courses_course_id");
+
+                    b.HasIndex("GroupId")
+                        .HasDatabaseName("ix_program_courses_group_id");
+
+                    b.HasIndex("ProgramId", "SemesterNo")
+                        .HasDatabaseName("ix_program_courses_program_id_semester_no");
+
+                    b.HasIndex("ProgramId", "CourseId", "Track")
+                        .IsUnique()
+                        .HasDatabaseName("uq_program_courses_program_id_course_id_track");
+
+                    b.ToTable("program_courses", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_program_courses_group", "(requirement = 'ELECTIVE' AND group_id IS NOT NULL) OR (requirement = 'REQUIRED' AND group_id IS NULL)");
+
+                            t.HasCheckConstraint("chk_program_courses_requirement", "requirement IN ('REQUIRED','ELECTIVE')");
+
+                            t.HasCheckConstraint("chk_program_courses_semester", "semester_no BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("chk_program_courses_track", "track IS NULL OR track IN ('DO_AN','THI_TN')");
+                        });
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.ReminderSetting", b =>
@@ -2045,8 +2174,15 @@ namespace HoTroSinhVien.Migrations
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("major");
 
+                    b.Property<int?>("ProgramId")
+                        .HasColumnType("int")
+                        .HasColumnName("program_id");
+
                     b.HasKey("UserId")
                         .HasName("pk_student_profiles");
+
+                    b.HasIndex("ProgramId")
+                        .HasDatabaseName("ix_student_profiles_program_id");
 
                     b.ToTable("student_profiles", null, t =>
                         {
@@ -2184,6 +2320,48 @@ namespace HoTroSinhVien.Migrations
                         .HasDatabaseName("ix_student_timetable_sections_section_id");
 
                     b.ToTable("student_timetable_sections", (string)null);
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.TrainingProgram", b =>
+                {
+                    b.Property<int>("ProgramId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("program_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProgramId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.HasKey("ProgramId")
+                        .HasName("pk_training_programs");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("uq_training_programs_name");
+
+                    b.ToTable("training_programs", (string)null);
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.User", b =>
@@ -2494,6 +2672,18 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Semester");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.ElectiveGroup", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.TrainingProgram", "Program")
+                        .WithMany("ElectiveGroups")
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_elective_groups_program_id");
+
+                    b.Navigation("Program");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.Feedback", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.User", "Handler")
@@ -2719,6 +2909,35 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Section");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.ProgramCourse", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("fk_program_courses_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.ElectiveGroup", "Group")
+                        .WithMany("Courses")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_program_courses_group_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.TrainingProgram", "Program")
+                        .WithMany("Courses")
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_program_courses_program_id");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("Program");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.ReminderSetting", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.User", "Student")
@@ -2858,12 +3077,20 @@ namespace HoTroSinhVien.Migrations
 
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentProfile", b =>
                 {
+                    b.HasOne("HoTroSinhVien.Entities.TrainingProgram", "Program")
+                        .WithMany()
+                        .HasForeignKey("ProgramId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("fk_student_profiles_program_id");
+
                     b.HasOne("HoTroSinhVien.Entities.User", "User")
                         .WithOne("StudentProfile")
                         .HasForeignKey("HoTroSinhVien.Entities.StudentProfile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_student_profiles_user_id");
+
+                    b.Navigation("Program");
 
                     b.Navigation("User");
                 });
@@ -2970,6 +3197,11 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Sessions");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.ElectiveGroup", b =>
+                {
+                    b.Navigation("Courses");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportBatch", b =>
                 {
                     b.Navigation("Rows");
@@ -3000,6 +3232,13 @@ namespace HoTroSinhVien.Migrations
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentTimetable", b =>
                 {
                     b.Navigation("Sections");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.TrainingProgram", b =>
+                {
+                    b.Navigation("Courses");
+
+                    b.Navigation("ElectiveGroups");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.User", b =>

@@ -6,10 +6,9 @@ namespace HoTroSinhVien.Dtos.Courses;
 /// <summary>Tạo / sửa môn học (Admin).</summary>
 public class CourseRequest
 {
-    /// <summary>Mã học phần, VD ATCBMM1.</summary>
-    [Required(ErrorMessage = "Vui lòng nhập mã học phần.")]
+    /// <summary>Mã học phần, VD ATCBMM1. Để trống (null) nếu chưa biết mã; khi đã có mã thì không xoá được.</summary>
     [RegularExpression(CourseRules.CodePattern, ErrorMessage = CourseRules.CodeMessage)]
-    public string Code { get; set; } = string.Empty;
+    public string? Code { get; set; }
 
     [Required(ErrorMessage = "Vui lòng nhập tên học phần.")]
     [StringLength(CourseRules.NameMaxLength, MinimumLength = 2, ErrorMessage = "Tên học phần dài từ 2 đến 200 ký tự.")]

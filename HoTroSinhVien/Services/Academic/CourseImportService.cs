@@ -46,6 +46,7 @@ public class CourseImportService : ICourseImportService
         // 1.
         var parsed = new List<ParsedRow>();
         var errors = new List<CourseImportError>();
+        // Khoá chống lặp trong file: mã, hoặc tên khi dòng không ghi mã
         var firstRowOfCode = new Dictionary<string, int>();
 
         for (var index = columns.HeaderIndex + 1; index < table.Count; index++)
@@ -64,13 +65,16 @@ public class CourseImportService : ICourseImportService
                 continue;
             }
 
-            if (firstRowOfCode.TryGetValue(row.Code, out var firstRow))
+            var key = row.Code ?? "#" + CourseRules.NameKey(row.Name);
+            if (firstRowOfCode.TryGetValue(key, out var firstRow))
             {
-                errors.Add(new CourseImportError(rowNumber, row.Code, $"Mã {row.Code} bị lặp, đã có ở dòng {firstRow}."));
+                errors.Add(new CourseImportError(rowNumber, row.Code, row.Code is null
+                    ? $"Môn \"{row.Name}\" (không ghi mã) bị lặp, đã có ở dòng {firstRow}."
+                    : $"Mã {row.Code} bị lặp, đã có ở dòng {firstRow}."));
                 continue;
             }
 
-            firstRowOfCode[row.Code] = rowNumber;
+            firstRowOfCode[key] = rowNumber;
             parsed.Add(row);
         }
 
@@ -81,10 +85,15 @@ public class CourseImportService : ICourseImportService
         }
 
         // 2.
-        var codes = parsed.Select(r => r.Code).ToList();
+        var codes = parsed.Where(r => r.Code != null).Select(r => r.Code!).ToList();
         var existing = await _db.Courses
-            .Where(c => codes.Contains(c.Code))
-            .ToDictionaryAsync(c => c.Code, cancellationToken);
+            .Where(c => c.Code != null && codes.Contains(c.Code))
+            .ToDictionaryAsync(c => c.Code!, StringComparer.OrdinalIgnoreCase, cancellationToken);
+        var uncoded = await UncodedCourseMatcher.LoadAsync(_db, cancellationToken);
+        // Dòng không ghi mã: tìm môn cùng tên (ưu tiên môn chưa mã) để khỏi thêm trùng
+        var byName = parsed.Any(r => r.Code is null)
+            ? (await _db.Courses.ToListAsync(cancellationToken)).ToLookup(c => CourseRules.NameKey(c.Name))
+            : null;
 
         var now = _timeProvider.GetVietnamNow();
         var resultRows = new List<CourseImportRow>();
@@ -93,25 +102,43 @@ public class CourseImportService : ICourseImportService
         foreach (var row in parsed)
         {
             string action;
-            if (existing.TryGetValue(row.Code, out var course))
+            Course? course;
+            var filledCode = false;
+            if (row.Code is not null)
+            {
+                if (!existing.TryGetValue(row.Code, out course))
+                {
+                    course = uncoded.Claim(row.Code, row.Name, now);
+                    filledCode = course is not null;
+                }
+            }
+            else
+            {
+                var sameName = byName![CourseRules.NameKey(row.Name)].ToList();
+                course = sameName.Count(c => c.Code is null) == 1 ? sameName.Single(c => c.Code is null)
+                    : sameName.Count == 1 ? sameName[0]
+                    : null;
+            }
+
+            if (course is not null)
             {
                 var credits = row.Credits ?? course.Credits;                 // ô trống -> giữ nguyên
                 var gpa = row.CountsTowardGpa ?? course.CountsTowardGpa;
-                if (course.Name == row.Name && course.Credits == credits && course.CountsTowardGpa == gpa)
+                if (!filledCode && course.Name == row.Name && course.Credits == credits && course.CountsTowardGpa == gpa)
                 {
                     action = "UNCHANGED";
                     unchanged++;
                 }
                 else
                 {
-                    action = "UPDATE";
+                    action = filledCode ? "FILL_CODE" : "UPDATE";
                     updated++;
                     course.Name = row.Name;
                     course.Credits = credits;
                     course.CountsTowardGpa = gpa;
                     course.UpdatedAt = now;
                 }
-                resultRows.Add(new CourseImportRow(row.RowNumber, row.Code, row.Name, credits, gpa, action));
+                resultRows.Add(new CourseImportRow(row.RowNumber, course.Code, row.Name, credits, gpa, action));
             }
             else
             {
@@ -134,7 +161,7 @@ public class CourseImportService : ICourseImportService
         // Mỗi dòng lỗi hiện 1 lần trong bảng xem trước (một dòng có thể có nhiều lỗi)
         foreach (var error in errors.DistinctBy(e => e.RowNumber))
         {
-            resultRows.Add(new CourseImportRow(error.RowNumber, error.Code ?? string.Empty, string.Empty, null, false, "ERROR"));
+            resultRows.Add(new CourseImportRow(error.RowNumber, error.Code, string.Empty, null, false, "ERROR"));
         }
         resultRows.Sort((a, b) => a.RowNumber.CompareTo(b.RowNumber));
 
@@ -162,7 +189,8 @@ public class CourseImportService : ICourseImportService
 
     private sealed record Columns(int HeaderIndex, int Code, int Name, int? Credits, int? Gpa);
 
-    private sealed record ParsedRow(int RowNumber, string Code, string Name, byte? Credits, bool? CountsTowardGpa);
+    /// <summary>Code = null: dòng không ghi mã (môn chưa có mã).</summary>
+    private sealed record ParsedRow(int RowNumber, string? Code, string Name, byte? Credits, bool? CountsTowardGpa);
 
     /// <summary>Tìm dòng tiêu đề: dòng đầu tiên có cả cột mã và cột tên.</summary>
     private static Columns FindHeader(List<string?[]> table)
@@ -195,7 +223,7 @@ public class CourseImportService : ICourseImportService
     {
         errors = [];
         var rawCode = Cell(cells, columns.Code);
-        var code = rawCode is null ? null : CourseRules.NormalizeCode(rawCode);
+        var code = string.IsNullOrWhiteSpace(rawCode) ? null : CourseRules.NormalizeCode(rawCode);
 
         // Số tín chỉ: Excel lưu số dạng 3 hoặc 3.0; chữ "3" cũng nhận
         int? credits = null;
@@ -226,7 +254,7 @@ public class CourseImportService : ICourseImportService
         // Dùng lại đúng các ràng buộc của form thêm tay (CourseRequest) -> một quy tắc, hai cách nhập
         var request = new CourseRequest
         {
-            Code = rawCode ?? string.Empty,
+            Code = rawCode,
             Name = Cell(cells, columns.Name) ?? string.Empty,
             Credits = credits
         };
@@ -239,7 +267,7 @@ public class CourseImportService : ICourseImportService
             return null;
         }
 
-        return new ParsedRow(rowNumber, code!, CourseRules.NormalizeName(request.Name),
+        return new ParsedRow(rowNumber, code, CourseRules.NormalizeName(request.Name),
             credits is { } c ? (byte)c : null, gpa);
     }
 }

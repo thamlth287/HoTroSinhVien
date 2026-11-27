@@ -18,6 +18,7 @@ if (requireLogin() && requireAdmin()) {
   const filterForm = document.getElementById("filter-form");
   const searchInput = document.getElementById("search");
   const gpaFilter = document.getElementById("gpa-filter");
+  const codeFilter = document.getElementById("code-filter");
   const pager = document.getElementById("pager");
   const prev = document.getElementById("prev");
   const next = document.getElementById("next");
@@ -60,7 +61,7 @@ if (requireLogin() && requireAdmin()) {
 
   function render() {
     const { items, totalCount, totalPages } = result;
-    const filtered = searchInput.value.trim() !== "" || gpaFilter.value !== "";
+    const filtered = searchInput.value.trim() !== "" || gpaFilter.value !== "" || codeFilter.value !== "";
 
     table.hidden = items.length === 0;
     summary.textContent = totalCount === 0
@@ -73,9 +74,16 @@ if (requireLogin() && requireAdmin()) {
         tr.classList.toggle("is-editing", c.id === editingId);
 
         const code = document.createElement("td");
-        const strong = document.createElement("strong");
-        strong.textContent = c.code;
-        code.append(strong);
+        if (c.code) {
+          const strong = document.createElement("strong");
+          strong.textContent = c.code;
+          code.append(strong);
+        } else {
+          const missing = document.createElement("span");
+          missing.className = "badge badge-pending";
+          missing.textContent = "Chưa có mã";
+          code.append(missing);
+        }
 
         const gpa = document.createElement("td");
         const badge = document.createElement("span");
@@ -108,6 +116,7 @@ if (requireLogin() && requireAdmin()) {
     const search = searchInput.value.trim();
     if (search) params.set("search", search);
     if (gpaFilter.value) params.set("countsTowardGpa", gpaFilter.value);
+    if (codeFilter.value) params.set("missingCode", codeFilter.value);
 
     try {
       result = await api(`/api/courses?${params}`);
@@ -129,6 +138,7 @@ if (requireLogin() && requireAdmin()) {
     searchTimer = setTimeout(() => { page = 1; load(); }, 300);
   });
   gpaFilter.addEventListener("change", () => { page = 1; load(); });
+  codeFilter.addEventListener("change", () => { page = 1; load(); });
   filterForm.addEventListener("submit", (event) => {
     event.preventDefault();
     clearTimeout(searchTimer);
@@ -140,13 +150,16 @@ if (requireLogin() && requireAdmin()) {
 
   // Thêm / sửa
 
+  /** "MÃ - Tên", hoặc chỉ tên khi môn chưa có mã. */
+  const label = (c) => (c.code ? `${c.code} - ${c.name}` : c.name);
+
   function startEdit(course) {
     editingId = course.id;
-    codeInput.value = course.code;
+    codeInput.value = course.code ?? "";
     nameInput.value = course.name;
     creditsInput.value = course.credits ?? "";
     gpaInput.checked = course.countsTowardGpa;
-    formTitle.textContent = `Sửa môn ${course.code}`;
+    formTitle.textContent = course.code ? `Sửa môn ${course.code}` : `Sửa môn ${course.name} (chưa có mã)`;
     submit.textContent = "Lưu thay đổi";
     cancelEdit.hidden = false;
     clearErrors(form);
@@ -180,7 +193,7 @@ if (requireLogin() && requireAdmin()) {
       return;
     }
     const body = {
-      code: codeInput.value.trim(),
+      code: codeInput.value.trim() === "" ? null : codeInput.value.trim(),
       name: nameInput.value.trim(),
       credits: creditsText === "" ? null : Number(creditsText),
       countsTowardGpa: gpaInput.checked,
@@ -194,7 +207,7 @@ if (requireLogin() && requireAdmin()) {
         : await api("/api/admin/courses", { method: "POST", body });
       setBusy(submit, false);
       resetForm();
-      showAlert(alertBox, "success", `${isEdit ? "Đã lưu" : "Đã thêm"} môn ${saved.code} - ${saved.name}.`);
+      showAlert(alertBox, "success", `${isEdit ? "Đã lưu" : "Đã thêm"} môn ${label(saved)}.`);
       await load();
     } catch (error) {
       setBusy(submit, false);
@@ -205,7 +218,7 @@ if (requireLogin() && requireAdmin()) {
   // Xoá
 
   async function remove(course) {
-    if (!window.confirm(`Xoá môn ${course.code} - ${course.name}? Thao tác này không hoàn tác được.`)) return;
+    if (!window.confirm(`Xoá môn ${label(course)}? Thao tác này không hoàn tác được.`)) return;
     hideAlert(alertBox);
     try {
       const response = await api(`/api/admin/courses/${course.id}`, { method: "DELETE" });
@@ -228,8 +241,8 @@ if (requireLogin() && requireAdmin()) {
   const importSummary = document.getElementById("import-summary");
   const importRows = document.getElementById("import-rows");
 
-  const ACTION_TEXT = { CREATE: "Thêm mới", UPDATE: "Cập nhật", UNCHANGED: "Giữ nguyên", ERROR: "Lỗi" };
-  const ACTION_BADGE = { CREATE: "badge-active", UPDATE: "badge-pending", UNCHANGED: "badge-role", ERROR: "badge-locked" };
+  const ACTION_TEXT = { CREATE: "Thêm mới", UPDATE: "Cập nhật", FILL_CODE: "Điền mã", UNCHANGED: "Giữ nguyên", ERROR: "Lỗi" };
+  const ACTION_BADGE = { CREATE: "badge-active", UPDATE: "badge-pending", FILL_CODE: "badge-pending", UNCHANGED: "badge-role", ERROR: "badge-locked" };
   const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
   function resetImport() {
@@ -263,7 +276,7 @@ if (requireLogin() && requireAdmin()) {
 
         tr.append(
           cell(String(row.rowNumber), "num"),
-          cell(row.code || "(trống)"),
+          cell(row.code || (isError ? "(trống)" : "Chưa có mã")),
           isError ? cell(messages.get(row.rowNumber).join(" "), "error-text") : cell(row.name, "wrap"),
           cell(isError ? "" : (row.credits ?? "Chưa rõ"), "num"),
           cell(isError ? "" : (row.countsTowardGpa ? "Có" : "Không")),

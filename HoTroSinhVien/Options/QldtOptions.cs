@@ -18,4 +18,11 @@ public class QldtOptions
     public int MaxAttemptsPerWindow { get; set; } = 5;
 
     public int WindowMinutes { get; set; } = 10;
+
+    /// <summary>
+    /// CHỈ KHI PHÁT TRIỂN, mặc định tắt: thư mục lưu các trang Đăng ký học QLĐT trả về để dò lỗi
+    /// (đường dẫn tương đối tính từ thư mục dự án). Trang có tên, mã SV, lớp đã đăng ký nên phải đặt
+    /// trong thư mục bị .gitignore, VD "../qldt_all/debug". Không lưu mật khẩu, không lưu trang đăng nhập.
+    /// </summary>
+    public string? DebugSaveDir { get; set; }
 }

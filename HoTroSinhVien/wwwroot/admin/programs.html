@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Chương trình đào tạo - Quản trị - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main">
+    <h1>Chương trình đào tạo</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="import-title">
+      <h2 id="import-title">Nhập kế hoạch giảng dạy theo kỳ</h2>
+      <p class="lead">Tải lên file Excel "Kế hoạch giảng dạy theo kỳ": mỗi sheet có cột Học kỳ, Mã HP, Tên học phần, Số TC, Loại là một chương trình (sheet khác như Tổng hợp được bỏ qua).
+        Loại <strong>Tự chọn</strong> là dòng nhóm (Số TC = số tín chỉ phải chọn), các dòng <strong>Phương án tự chọn</strong> ngay bên dưới là môn trong nhóm.
+        Chương trình trùng tên sheet sẽ được thay toàn bộ; môn chưa có trong danh mục được thêm vào, môn không ghi mã nhập là "Chưa có mã".</p>
+      <form class="toolbar" id="import-form" novalidate>
+        <div class="field toolbar-grow">
+          <label for="import-file">File Excel (.xlsx, .xls, tối đa 2 MB)</label>
+          <input id="import-file" name="file" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel">
+        </div>
+        <button class="button button-secondary" type="submit" id="import-check">Kiểm tra file</button>
+      </form>
+      <div class="alert" id="import-alert"></div>
+      <div id="import-result" hidden>
+        <p class="import-summary" id="import-summary" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Sheet / chương trình</th>
+                <th scope="col">Kết quả</th>
+                <th scope="col" class="num">Môn bắt buộc</th>
+                <th scope="col" class="num">Nhóm tự chọn</th>
+                <th scope="col" class="num">Môn tự chọn</th>
+                <th scope="col" class="num">Tổng TC</th>
+              </tr>
+            </thead>
+            <tbody id="import-programs"></tbody>
+          </table>
+        </div>
+        <div id="import-errors-box" hidden>
+          <h3>Lỗi cần sửa trong file</h3>
+          <div class="table-wrap table-scroll">
+            <table class="table">
+              <thead><tr><th scope="col">Sheet</th><th scope="col" class="num">Dòng</th><th scope="col">Lỗi</th></tr></thead>
+              <tbody id="import-errors"></tbody>
+            </table>
+          </div>
+        </div>
+        <details id="import-courses-box" hidden>
+          <summary id="import-courses-title"></summary>
+          <ul class="import-notes" id="import-courses"></ul>
+        </details>
+        <details id="import-filled-box" hidden>
+          <summary id="import-filled-title"></summary>
+          <ul class="import-notes" id="import-filled"></ul>
+        </details>
+        <details id="import-warnings-box" hidden>
+          <summary id="import-warnings-title"></summary>
+          <ul class="import-notes" id="import-warnings"></ul>
+        </details>
+        <div class="actions">
+          <button class="button button-primary" type="button" id="import-save" hidden>Lưu vào hệ thống</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="list-title">
+      <h2 id="list-title">Danh sách chương trình</h2>
+      <p class="lead" id="summary" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="table" id="program-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Chương trình</th>
+              <th scope="col" class="num">Số môn</th>
+              <th scope="col" class="num">Nhóm tự chọn</th>
+              <th scope="col">Cập nhật</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="program-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="detail" aria-labelledby="detail-title" hidden>
+      <h2 id="detail-title"></h2>
+      <p class="lead" id="detail-sub"></p>
+      <div class="alert" id="detail-alert"></div>
+      <div id="detail-body"></div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/admin-programs.js"></script>
+</body>
+</html>

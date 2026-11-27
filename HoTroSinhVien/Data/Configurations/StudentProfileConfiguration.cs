@@ -30,5 +30,11 @@ public class StudentProfileConfiguration : IEntityTypeConfiguration<StudentProfi
             .WithOne(u => u.StudentProfile)
             .HasForeignKey<StudentProfile>(p => p.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // NO ACTION: đã có đường CASCADE users -> student_profiles; xoá chương trình thì service bỏ liên kết trước
+        builder.HasOne(p => p.Program).WithMany()
+            .HasForeignKey(p => p.ProgramId)
+            .OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(p => p.ProgramId);
     }
 }

@@ -16,6 +16,7 @@
       <a href="/home.html">Trang chính</a>
       <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
       <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
       <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
       <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
       <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
@@ -23,6 +24,7 @@
       <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
       <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
       <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
       <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
       <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
     </nav>
@@ -40,8 +42,8 @@
       <form class="form form-grid" id="course-form" novalidate>
         <div class="field">
           <label for="code">Mã học phần</label>
-          <input id="code" name="code" required maxlength="20" placeholder="VD: ATCBMM1" spellcheck="false" autocapitalize="characters" aria-describedby="code-hint code-error">
-          <p class="hint" id="code-hint">Ghi đúng như trên lịch học của trường. Chữ thường tự đổi thành in hoa.</p>
+          <input id="code" name="code" maxlength="20" placeholder="VD: ATCBMM1" spellcheck="false" autocapitalize="characters" aria-describedby="code-hint code-error">
+          <p class="hint" id="code-hint">Ghi đúng như trên lịch học của trường. Chữ thường tự đổi thành in hoa. Chưa biết mã thì để trống: mã sẽ tự điền khi nhập lịch học hoặc đồng bộ QLĐT có môn cùng tên.</p>
           <p class="field-error" id="code-error"></p>
         </div>
         <div class="field">
@@ -71,7 +73,7 @@
 
     <section class="panel" aria-labelledby="import-title">
       <h2 id="import-title">Nhập từ Excel</h2>
-      <p class="lead">Điền danh sách vào <a href="/templates/mau-nhap-mon-hoc.xlsx" download>file mẫu</a> (cột Mã HP, Tên học phần, Số TC, Tính GPA) rồi tải lên. Mã đã có sẽ được cập nhật, không môn nào bị xoá.</p>
+      <p class="lead">Điền danh sách vào <a href="/templates/mau-nhap-mon-hoc.xlsx" download>file mẫu</a> (cột Mã HP, Tên học phần, Số TC, Tính GPA) rồi tải lên. Mã đã có sẽ được cập nhật, không môn nào bị xoá. Dòng để trống mã được nhận là môn chưa có mã; dòng có mã mà danh mục đang có môn cùng tên chưa mã thì được điền mã cho môn đó.</p>
       <form class="toolbar" id="import-form" novalidate>
         <div class="field toolbar-grow">
           <label for="import-file">File Excel (.xlsx, .xls, tối đa 2 MB)</label>
@@ -109,6 +111,14 @@
         <div class="field toolbar-grow">
           <label for="search">Tìm theo mã hoặc tên</label>
           <input id="search" name="search" type="search" maxlength="100" placeholder="VD: mật mã">
+        </div>
+        <div class="field">
+          <label for="code-filter">Mã học phần</label>
+          <select id="code-filter" name="missingCode">
+            <option value="">Tất cả</option>
+            <option value="true">Chưa có mã</option>
+            <option value="false">Đã có mã</option>
+          </select>
         </div>
         <div class="field">
           <label for="gpa-filter">Tính GPA</label>

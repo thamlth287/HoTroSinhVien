@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>Tiến độ chương trình - Hỗ trợ sinh viên KMA</title>
+</head>
+<body>
+  <header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="app-main app-main-wide">
+    <h1>Tiến độ chương trình đào tạo</h1>
+    <p class="lead">Đối chiếu bảng điểm của bạn với chương trình đào tạo: môn nào đã đạt, đang học, còn nợ, nhóm tự chọn còn thiếu bao nhiêu tín chỉ. Điểm và GPA vẫn xem ở trang <a href="/gpa/index.html">Điểm &amp; GPA</a>.</p>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="pick-title">
+      <h2 id="pick-title" class="visually-hidden">Chọn chương trình</h2>
+      <form class="toolbar" id="pick-form">
+        <div class="field toolbar-grow">
+          <label for="p-program">Chương trình đào tạo của bạn</label>
+          <select id="p-program" name="programId"><option value="">Chưa chọn</option></select>
+        </div>
+        <div class="field" id="p-track-field" hidden>
+          <label for="p-track">Hướng tốt nghiệp</label>
+          <select id="p-track" name="track">
+            <option value="DO_AN">Làm đồ án tốt nghiệp</option>
+            <option value="THI_TN">Thi tốt nghiệp</option>
+          </select>
+        </div>
+        <button class="button button-primary" type="submit" id="p-save">Lưu chương trình</button>
+      </form>
+      <p class="hint" id="p-hint">Chương trình đánh dấu ★ cùng ngành với mã sinh viên của bạn. Khi nhập điểm, môn không ghi mã sẽ được lưu theo mã môn trong chương trình bạn chọn.</p>
+
+      <div class="stat-cards gpa-stats" id="stats" aria-live="polite" hidden>
+        <div class="stat-card"><p class="stat-label">Tín chỉ đã đạt</p><p class="stat-value" id="s-earned">–</p><p class="stat-sub" id="s-required"></p></div>
+        <div class="stat-card"><p class="stat-label">Đang học / chờ điểm</p><p class="stat-value" id="s-progress">–</p><p class="stat-sub">tín chỉ</p></div>
+        <div class="stat-card"><p class="stat-label">Môn bắt buộc</p><p class="stat-value" id="s-courses">–</p><p class="stat-sub" id="s-courses-sub"></p></div>
+        <div class="stat-card"><p class="stat-label">Nhóm tự chọn đã đủ</p><p class="stat-value" id="s-groups">–</p></div>
+      </div>
+      <div class="progress-bar" id="bar" hidden><span id="bar-fill"></span></div>
+    </section>
+
+    <section class="panel" id="plan-panel" aria-labelledby="plan-title" hidden>
+      <div class="sim-head">
+        <h2 id="plan-title">Theo học kỳ</h2>
+        <div class="field">
+          <label for="f-status" class="visually-hidden">Lọc trạng thái</label>
+          <select id="f-status">
+            <option value="">Tất cả môn</option>
+            <option value="TODO">Còn phải học (chưa học, trượt)</option>
+            <option value="PASSED">Đã đạt</option>
+            <option value="IN_PROGRESS">Đang học / chờ điểm</option>
+          </select>
+        </div>
+      </div>
+      <div id="plan-body"></div>
+    </section>
+
+    <section class="panel" id="outside-panel" aria-labelledby="outside-title" hidden>
+      <h2 id="outside-title">Môn ngoài chương trình</h2>
+      <p class="hint">Môn có trong bảng điểm nhưng không thuộc chương trình đã chọn (môn của chương trình khác, môn tự học thêm hoặc tên môn khác với kế hoạch).</p>
+      <div class="table-wrap">
+        <table class="table progress-table">
+          <thead><tr><th scope="col">Mã</th><th scope="col">Môn học</th><th scope="col" class="num">TC</th><th scope="col">Học kỳ</th><th scope="col">Kết quả</th></tr></thead>
+          <tbody id="outside-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/js/pages/progress.js"></script>
+</body>
+</html>

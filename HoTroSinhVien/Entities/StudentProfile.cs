@@ -18,6 +18,11 @@ public class StudentProfile
 
     public short? EnrollmentYear { get; set; }
 
+    /// <summary>Chương trình đào tạo SV đã chọn (trang Tiến độ chương trình); null = chưa chọn.</summary>
+    public int? ProgramId { get; set; }
+
+    public TrainingProgram? Program { get; set; }
+
     // Navigation property
     public User User { get; set; } = null!;
 }

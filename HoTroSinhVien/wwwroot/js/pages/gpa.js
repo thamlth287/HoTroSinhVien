@@ -234,7 +234,7 @@ function start() {
           const items = await api(`/api/student-courses/courses?search=${encodeURIComponent(q)}`);
           catalog = new Map(items.filter((i) => !i.isPersonal).map((i) => [nameKey(i.courseName), i]));
           options.replaceChildren(...[...catalog.values()].map((i) =>
-            el("option", { value: i.courseName, label: `${i.courseCode}${i.credits ? `, ${i.credits} tín chỉ` : ""}` })));
+            el("option", { value: i.courseName, label: `${i.courseCode ?? "Chưa có mã"}${i.credits ? `, ${i.credits} tín chỉ` : ""}` })));
         } catch { /* gợi ý không bắt buộc */ }
       }, 300);
     });

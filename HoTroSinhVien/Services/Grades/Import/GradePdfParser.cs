@@ -112,10 +112,11 @@ public static partial class GradePdfParser
             ParsePage(page, result);
         }
 
-        var upper = allText.ToUpperInvariant();
+        // Đợt thi lại: tiêu đề ghi "(Thi lại)" / "(thi lần 2)" hoặc tên file có "thi-lai".
+        // KHÔNG tìm chữ "thi lại" trong cả file: cột Ghi chú của vài SV ở đợt thường cũng ghi "Thi lại HK2".
         result.ImportType = result.Rows.Any(r => r.Layout != GradePageLayouts.Standard)
             ? GradeImportRules.Types.Correction
-            : fileName.Contains("thi-lai", StringComparison.OrdinalIgnoreCase) || upper.Contains("THI LẠI") || upper.Contains("THI LAI")
+            : fileName.Contains("thi-lai", StringComparison.OrdinalIgnoreCase) || RetakeTitleRegex().IsMatch(allText)
                 ? GradeImportRules.Types.Retake
                 : GradeImportRules.Types.Original;
 
@@ -396,6 +397,9 @@ public static partial class GradePdfParser
 
     [GeneratedRegex(@"HỌC\s*KỲ\s*([1-3])\D{0,12}?NĂM\s*HỌC\s*(\d{4})\s*[_\-–]\s*(\d{4})", RegexOptions.IgnoreCase)]
     private static partial Regex TermRegex();
+
+    [GeneratedRegex(@"\(\s*thi\s*(?:lại|lai|lần\s*2|lan\s*2)\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex RetakeTitleRegex();
 
     [GeneratedRegex(@"nam-(\d{2})-(\d{2})-hk([1-3])", RegexOptions.IgnoreCase)]
     private static partial Regex FileTermRegex();
