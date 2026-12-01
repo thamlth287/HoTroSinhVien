@@ -359,5 +359,17 @@ body.admin-workspace:has(> .app-header) {
 .admin-workspace .admin-confirm h2 { font-size: 18px; font-weight: 650; margin: 0 0 12px; }
 .admin-workspace .admin-confirm p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 0 0 22px; }
 .admin-workspace .admin-confirm-actions { justify-content: flex-end; }
+.admin-workspace .admin-page-title .lead:empty { display: none; }
+.admin-workspace .section-heading { display: grid; gap: 4px; }
+.admin-workspace .form-subtitle { margin: 0; }
+.admin-workspace .facts dt { font-size: 13px; color: #666; }
+.admin-workspace .facts dd { font-size: 14px; }
+.admin-workspace .panel-narrow { max-width: 520px; width: 100%; }
+.admin-workspace .notif-toolbar { margin-bottom: 0; }
+.admin-workspace .notif-item { border-radius: 5px; padding: 15px; background: #fff; }
+.admin-workspace .notif-item.is-unread { background: var(--primary-soft); border-left: 3px solid var(--primary); }
+.admin-workspace .sched-none { margin: 0; color: #666; font-size: 13px; }
+.admin-workspace #load-more,
+.admin-workspace #change-form > button[type="submit"] { justify-self: start; }
 @media (max-width: 900px) { .admin-workspace .session-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .admin-workspace .session-row { grid-template-columns: minmax(0, 1fr); } }

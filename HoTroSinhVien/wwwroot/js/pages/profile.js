@@ -1,12 +1,13 @@
 import { api, requireLogin } from "../api.js";
-import { initAppShell } from "../app-shell.js";
+import { initSharedPageShell } from "../admin-shell.js";
 import { setFact } from "../profile-format.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert } from "../ui.js";
 
 if (requireLogin()) {
-  initAppShell();
+  const isAdminWorkspace = initSharedPageShell();
 
   const form = document.getElementById("profile-form");
+  if (isAdminWorkspace) form.closest(".panel")?.classList.remove("panel-narrow");
   const alertBox = document.getElementById("alert");
   const submit = form.querySelector('button[type="submit"]');
   const classHint = document.getElementById("className-hint");

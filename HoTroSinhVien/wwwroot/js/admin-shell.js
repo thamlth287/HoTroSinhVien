@@ -1,3 +1,4 @@
+import { session } from "./api.js";
 import { initAppShell } from "./app-shell.js";
 
 // Menu và icon dùng chung cho mọi trang quản trị, không cần thư viện ngoài.
@@ -120,4 +121,50 @@ export function scrollToAdminPanel(panel, field) {
   field?.focus({ preventScroll: true });
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   panel?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+}
+
+// Trang dùng chung (home, notifications, profile, change-password):
+// Admin dùng khung admin-workspace giống các trang quản trị; vai trò khác giữ nguyên app-shell.
+export function initSharedPageShell() {
+  if (session.user?.role !== "ADMIN") {
+    initAppShell();
+    return false;
+  }
+
+  if (!document.querySelector('link[href="/css/admin.css"]')) {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "/css/admin.css";
+    document.head.append(css);
+  }
+
+  document.body.classList.remove("student-shell", "home-page", "account-page");
+  document.body.classList.add("admin-workspace");
+
+  const mount = document.querySelector("[data-app-shell]");
+  if (mount) {
+    const header = document.createElement("header");
+    header.className = "app-header";
+    mount.replaceWith(header);
+  }
+
+  const main = document.querySelector("main.app-main");
+  if (main) {
+    main.classList.remove("home-main", "account-main", "notifications-main", "password-main", "profile-main");
+    const heading = main.querySelector(".home-heading, .page-heading");
+    if (heading) {
+      heading.classList.remove("home-heading", "page-heading");
+      heading.classList.add("admin-page-title");
+    }
+    for (const card of main.querySelectorAll(".account-card")) {
+      card.classList.remove("account-card");
+    }
+    for (const footer of main.querySelectorAll(".home-footer, .account-footer")) {
+      footer.hidden = true;
+    }
+  }
+
+  document.getElementById("back-link")?.classList.remove("account-back");
+  initAdminShell();
+  return true;
 }

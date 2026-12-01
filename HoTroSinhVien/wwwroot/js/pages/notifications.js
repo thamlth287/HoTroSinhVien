@@ -1,6 +1,7 @@
 // Trang Thông báo: hộp thông báo (mọi người dùng) + cài đặt nhắc lịch (UC09, chỉ sinh viên).
 import { api, requireLogin, session } from "../api.js";
-import { initAppShell, setNotificationBadge } from "../app-shell.js";
+import { initSharedPageShell } from "../admin-shell.js";
+import { setNotificationBadge } from "../app-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
 
 const PAGE_SIZE = 20;
@@ -12,7 +13,7 @@ const STATUS_TEXT = {
 };
 
 if (requireLogin()) {
-  initAppShell();
+  initSharedPageShell();
   start();
 }
 

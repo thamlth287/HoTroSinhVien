@@ -1,5 +1,5 @@
 import { api, requireLogin, session } from "../api.js";
-import { initAppShell } from "../app-shell.js";
+import { initSharedPageShell } from "../admin-shell.js";
 import { formatDate, GENDER_TEXT, setFact } from "../profile-format.js";
 import { renderItems } from "../schedule-format.js";
 import { showAlert } from "../ui.js";
@@ -15,7 +15,7 @@ function formatDateTime(value) {
 }
 
 if (requireLogin()) {
-  initAppShell();
+  initSharedPageShell();
   const alertBox = document.getElementById("alert");
 
   try {

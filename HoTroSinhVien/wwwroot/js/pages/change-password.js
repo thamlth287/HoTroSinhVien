@@ -1,9 +1,9 @@
 import { api, requireLogin, session } from "../api.js";
-import { initAppShell } from "../app-shell.js";
+import { initSharedPageShell } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert } from "../ui.js";
 
 if (requireLogin()) {
-  initAppShell();
+  initSharedPageShell();
 
   const form = document.getElementById("change-form");
   const alertBox = document.getElementById("alert");
