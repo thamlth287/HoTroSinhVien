@@ -100,6 +100,15 @@ async function refreshTokens() {
   return refreshInFlight;
 }
 
+// Kiểm tra phiên đã lưu khi người dùng mở lại trang đăng nhập.
+export function restoreSession() {
+  return session.refreshToken ? refreshTokens() : Promise.resolve(false);
+}
+
+export function homePath(user = session.user) {
+  return user?.role === "ADMIN" ? "/admin/home.html" : "/home.html";
+}
+
 // Gọi API.
 export async function api(path, { method = "GET", body, auth = true } = {}, canRetry = true) {
   if (auth && !session.accessToken && session.refreshToken) {
@@ -169,10 +178,17 @@ export function goToLogin() {
 }
 
 // Trang đích sau khi đăng nhập.
-export function safeNextPath(fallback = "/home.html") {
+export function safeNextPath(user = session.user) {
+  if (user?.mustChangePassword) return "/change-password.html";
+
+  const fallback = homePath(user);
   const next = new URLSearchParams(window.location.search).get("next");
-  if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) {
-    return next;
-  }
-  return fallback;
+  if (!next?.startsWith("/") || next.startsWith("//") || next.includes(String.fromCharCode(92))) return fallback;
+
+  const target = new URL(next, location.origin);
+  const path = target.pathname.toLowerCase();
+  if (target.origin !== location.origin || path === "/" || path === "/index.html") return fallback;
+  if (path === "/home.html" || path === "/admin/home.html") return fallback;
+  if (path.startsWith("/admin/") && user?.role !== "ADMIN") return fallback;
+  return target.pathname + target.search + target.hash;
 }

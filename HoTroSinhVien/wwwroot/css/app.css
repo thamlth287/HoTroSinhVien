@@ -1922,10 +1922,6 @@ details summary {
 
 /* Chuyển trang và hiệu ứng */
 
-/* Chuyển giữa các trang cùng website: thanh bên, thanh trên đứng yên, chỉ phần nội dung đổi */
-@view-transition {
-  navigation: auto;
-}
 
 ::view-transition-old(main) {
   animation: page-out 120ms var(--ease) both;
@@ -2428,3 +2424,43 @@ body.account-page:not(.admin-workspace):has(> [data-app-shell] > .app-header) {
 @media (prefers-reduced-motion: reduce) {
   .account-main :is(.button, .field input, .field select, .field textarea, .notif-item) { transition: none; }
 }
+
+/* Điều hướng ngang cho tài khoản sinh viên, dùng chung trên các trang sau đăng nhập. */
+body.student-shell:has(> .app-header) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: var(--student-topbar) auto minmax(0, 1fr);
+}
+
+.student-shell:not(.admin-workspace) > .app-header > .student-navigation {
+  display: flex;
+  visibility: visible;
+  transform: none;
+  position: sticky;
+  inset: var(--student-topbar) auto auto;
+  min-height: 48px;
+  grid-area: 2 / 1 / 3 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  height: auto;
+  padding: 6px clamp(10px, 3vw, 32px);
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  overflow: auto hidden;
+}
+
+.student-shell:not(.admin-workspace) .app-nav a {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.student-shell:not(.admin-workspace) .app-nav a[aria-current="page"]::before {
+  content: none;
+}
+
+.student-shell:not(.admin-workspace) .app-main {
+  grid-area: 3 / 1 / 4 / -1;
+}
+
+/* Màu nền chung cho hai vai trò sau đăng nhập. */
+:root { --workspace-paper: #f7f7f9; }
+:root[data-theme="dark"] { --workspace-paper: #151619; }

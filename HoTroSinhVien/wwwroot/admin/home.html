@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <title>Trang chính - Hỗ trợ sinh viên KMA</title>
+</head>
+<body class="admin-workspace" data-home-role="ADMIN">
+  <header class="app-header"></header>
+  <main class="app-main">
+    <div class="admin-page-title">
+      <h1 id="greeting">Xin chào</h1>
+      <p class="lead" id="semester-line"></p>
+    </div>
+    <div class="alert" id="alert" role="status"></div>
+
+    <section class="panel" aria-labelledby="personal-title" id="personal-panel">
+      <h2 id="personal-title">Thông tin cá nhân</h2>
+      <dl class="facts">
+        <dt>Họ và tên</dt><dd id="pf-fullName"></dd>
+        <dt>Email</dt><dd id="pf-email"></dd>
+        <dt>Ngày sinh</dt><dd id="pf-dateOfBirth"></dd>
+        <dt>Giới tính</dt><dd id="pf-gender"></dd>
+        <dt>Số điện thoại</dt><dd id="pf-phone"></dd>
+      </dl>
+      <div class="actions">
+        <a class="button button-primary" href="/profile.html">Sửa hồ sơ</a>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="account-title" id="account-panel">
+      <h2 id="account-title">Tài khoản</h2>
+      <dl class="facts">
+        <dt>Vai trò</dt><dd><span class="badge badge-role" id="me-role"></span></dd>
+        <dt>Trạng thái</dt><dd><span class="badge" id="me-status"></span></dd>
+        <dt>Đăng nhập gần nhất</dt><dd id="me-lastLogin"></dd>
+      </dl>
+      <p class="lead">Đổi mật khẩu sẽ đăng xuất các thiết bị khác. Thấy lạ? Đăng xuất khỏi mọi thiết bị, kể cả máy này.</p>
+      <div class="actions">
+        <a class="button button-secondary" href="/change-password.html">Đổi mật khẩu</a>
+        <button class="button button-secondary" type="button" id="logout-all">Đăng xuất mọi thiết bị</button>
+      </div>
+    </section>
+    <footer class="home-footer" hidden>HỌC VIỆN KỸ THUẬT MẬT MÃ · Hệ thống hỗ trợ sinh viên</footer>
+  </main>
+  <script type="module" src="/js/pages/home.js"></script>
+</body>
+</html>

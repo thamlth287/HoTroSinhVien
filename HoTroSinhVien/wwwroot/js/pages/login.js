@@ -1,4 +1,4 @@
-import { api, safeNextPath, session } from "../api.js";
+import { api, restoreSession, safeNextPath, session } from "../api.js";
 import { startPresence } from "../presence.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert, queryParam } from "../ui.js";
 
@@ -8,7 +8,13 @@ const submit = form.querySelector('button[type="submit"]');
 
 // Đã đăng nhập rồi thì vào thẳng trang chính
 if (session.isLoggedIn) {
-  window.location.replace(safeNextPath());
+  setBusy(submit, true, "Đang kiểm tra phiên...");
+  const restored = await restoreSession();
+  if (restored && session.user) {
+    window.location.replace(safeNextPath());
+  } else {
+    setBusy(submit, false);
+  }
 }
 
 startPresence();
@@ -37,9 +43,12 @@ form.addEventListener("submit", async (event) => {
   setBusy(submit, true, "Đang đăng nhập...");
   try {
     const result = await api("/api/auth/login", { method: "POST", body: values, auth: false });
+    if (!result?.accessToken || !result.refreshToken || !["ADMIN", "STUDENT"].includes(result.user?.role)) {
+      throw new Error("Máy chủ trả về dữ liệu đăng nhập không hợp lệ.");
+    }
     session.save(result);
     // BR-05: mật khẩu tạm -> phải đổi trước khi làm việc khác
-    window.location.href = result.user.mustChangePassword ? "/change-password.html" : safeNextPath();
+    window.location.href = safeNextPath(result.user);
   } catch (error) {
     handleFormError(form, alertBox, error);
     form.password.value = "";

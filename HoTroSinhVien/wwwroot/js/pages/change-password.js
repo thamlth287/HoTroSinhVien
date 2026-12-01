@@ -1,4 +1,4 @@
-import { api, requireLogin, session } from "../api.js";
+import { api, homePath, requireLogin, session } from "../api.js";
 import { initSharedPageShell } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert } from "../ui.js";
 
@@ -29,7 +29,7 @@ if (requireLogin()) {
       session.setUser(await api("/api/auth/me")); // cập nhật mustChangePassword = false
       form.reset();
       if (mustChange) {
-        window.location.href = "/home.html";
+        window.location.href = homePath();
         return;
       }
       showAlert(alertBox, "success", result.message);

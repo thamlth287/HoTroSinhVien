@@ -1,7 +1,7 @@
-import { session } from "./api.js";
+import { mountAdminToolbar } from "./admin-toolbar.js";
+import { api, session } from "./api.js";
 import { initAppShell } from "./app-shell.js";
 
-// Menu và icon dùng chung cho mọi trang quản trị, không cần thư viện ngoài.
 const icons = {
   home: '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>',
   users: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 4v2"/>',
@@ -15,116 +15,246 @@ const icons = {
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
   grades: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',
   review: '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 4V2h6v2M8 12l2 2 5-5m-7 8h8"/>',
-  chevron: '<path d="m15 18-6-6 6-6"/>',
-  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+  chevron: '<path d="m15 18-6-6 6-6"/>'
 };
-const icon = (name) => `<svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
+
+function icon(name) {
+  return `<svg class="admin-icon" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.65" stroke-linecap="round"
+    stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name]}</svg>`;
+}
 
 const groups = [
-  { title: "Tổng quan", links: [
-    ["/home.html", "Trang chính", "home", false],
-    ["/admin/stats.html", "Thống kê", "stats"]
-  ] },
-  { title: "Quản lý hệ thống", links: [
-    ["/admin/users.html", "Người dùng", "users"],
-    ["/admin/announcements.html", "Thông báo chung", "bell"],
-    ["/admin/feedbacks.html", "Góp ý", "chat"]
-  ] },
-  { title: "Quản lý đào tạo", links: [
-    ["/admin/semesters.html", "Học kỳ", "calendar"],
-    ["/admin/courses.html", "Môn học", "book"],
-    ["/admin/programs.html", "Chương trình đào tạo", "program"],
-    ["/admin/sections.html", "Lớp học phần", "layers"]
-  ] },
-  { title: "Học tập", links: [
-    ["/admin/grade-imports.html", "Nhập điểm", "upload"],
-    ["/admin/student-grades.html", "Bảng điểm sinh viên", "grades"],
-    ["/admin/review.html", "Bộ đề ôn tập", "review"]
-  ] }
+  {
+    title: "Tổng quan",
+    links: [
+      ["/admin/home.html", "Trang chính", "home"],
+      ["/admin/stats.html", "Thống kê", "stats"]
+    ]
+  },
+  {
+    title: "Quản lý hệ thống",
+    links: [
+      ["/admin/users.html", "Người dùng", "users"],
+      ["/admin/announcements.html", "Thông báo chung", "bell"],
+      ["/admin/feedbacks.html", "Góp ý", "chat"]
+    ]
+  },
+  {
+    title: "Quản lý đào tạo",
+    links: [
+      ["/admin/semesters.html", "Học kỳ", "calendar"],
+      ["/admin/courses.html", "Môn học", "book"],
+      ["/admin/programs.html", "Chương trình đào tạo", "program"],
+      ["/admin/sections.html", "Lớp học phần", "layers"]
+    ]
+  },
+  {
+    title: "Học tập",
+    links: [
+      ["/admin/grade-imports.html", "Nhập điểm", "upload"],
+      ["/admin/student-grades.html", "Bảng điểm sinh viên", "grades"],
+      ["/admin/review.html", "Bộ đề ôn tập", "review"]
+    ]
+  }
 ];
 
 function renderMenu() {
   return groups.map(({ title, links }) => `
     <div class="nav-group">${title}</div>
-    ${links.map(([href, label, symbol, restricted = true]) =>
-      `<a href="${href}" title="${label}" aria-label="${label}"${restricted ? ' data-role="ADMIN" hidden' : ''}>${icon(symbol)}<span class="admin-nav-label">${label}</span></a>`
-    ).join("")}
+    ${links.map(([href, label, symbol]) => `
+      <a href="${href}" title="${label}" aria-label="${label}">
+        ${icon(symbol)}
+        <span class="admin-nav-label">${label}</span>
+      </a>
+    `).join("")}
   `).join("");
 }
 
-function initSidebar(header) {
+function initSidebar(header, account, avatar) {
   const body = document.body;
-  const toggle = header.querySelector(".admin-collapse");
-  const mobile = header.querySelector(".admin-mobile-toggle");
+  const collapse = header.querySelector(".admin-collapse");
+  const mobile = account.querySelector(".admin-account-mobile");
   const backdrop = header.querySelector(".admin-backdrop");
   const nav = header.querySelector(".app-nav");
   const desktop = window.matchMedia("(min-width: 901px)");
-  const key = "kma.admin.sidebar.collapsed";
+  const storageKey = "kma.admin.sidebar.collapsed";
+
   let collapsed = false;
-  try { collapsed = localStorage.getItem(key) === "1"; } catch { /* storage disabled */ }
-  const update = () => {
+  try {
+    collapsed = localStorage.getItem(storageKey) === "1";
+  } catch {
+    // Vẫn có thể thu gọn thanh tác vụ trong trang hiện tại.
+  }
+
+  function updateDesktop() {
     const compact = desktop.matches && collapsed;
+    const label = compact ? "Mở rộng thanh tác vụ" : "Thu gọn thanh tác vụ";
+
     body.classList.toggle("admin-collapsed", compact);
-    toggle.setAttribute("aria-expanded", String(!compact));
-    toggle.setAttribute("aria-label", compact ? "Mở rộng menu" : "Thu gọn menu");
-    toggle.title = compact ? "Mở rộng menu" : "Thu gọn menu";
-  };
-  const setMobile = (open, restoreFocus = false) => {
+    collapse.setAttribute("aria-expanded", String(!compact));
+    collapse.setAttribute("aria-label", label);
+    collapse.title = label;
+  }
+
+  function setMobile(open, restoreFocus = false) {
     body.classList.toggle("admin-mobile-open", open);
     mobile.setAttribute("aria-expanded", String(open));
-    if (restoreFocus) mobile.focus();
-  };
-  toggle.addEventListener("click", () => {
+
+    if (restoreFocus) avatar.focus();
+  }
+
+  collapse.addEventListener("click", () => {
     collapsed = !collapsed;
-    try { localStorage.setItem(key, collapsed ? "1" : "0"); } catch { /* optional persistence */ }
-    update();
+
+    try {
+      localStorage.setItem(storageKey, collapsed ? "1" : "0");
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn lưu tùy chọn.
+    }
+
+    updateDesktop();
   });
-  mobile.addEventListener("click", () => setMobile(!body.classList.contains("admin-mobile-open")));
+
+  mobile.addEventListener("click", () => {
+    account.open = false;
+    setMobile(true);
+    nav.querySelector('a[aria-current="page"], a:first-of-type')?.focus();
+  });
+
   backdrop.addEventListener("click", () => setMobile(false, true));
-  nav.addEventListener("click", (event) => {
+
+  nav.addEventListener("click", event => {
     if (!desktop.matches && event.target.closest("a")) setMobile(false);
   });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && body.classList.contains("admin-mobile-open")) setMobile(false, true);
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && body.classList.contains("admin-mobile-open")) {
+      setMobile(false, true);
+    }
   });
-  desktop.addEventListener("change", () => { setMobile(false); update(); });
-  update();
+
+  desktop.addEventListener("change", () => {
+    setMobile(false);
+    updateDesktop();
+  });
+
+  updateDesktop();
 }
 
-export function initAdminShell() {
-  const header = document.querySelector(".admin-workspace > .app-header");
-  if (!header || header.hasChildNodes()) return;
-  header.innerHTML = `
-    <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text">Quản trị KMA<small>Hỗ trợ sinh viên</small></span>
-    </a>
-    <nav class="app-nav" id="admin-navigation" aria-label="Điều hướng quản trị">${renderMenu()}</nav>
-    <div class="user-chip">
-      <span class="user-name" id="header-name"></span>
-      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
-    </div>
-    <button class="admin-collapse" type="button" aria-controls="admin-navigation" aria-expanded="true" aria-label="Thu gọn menu">${icon("chevron")}</button>
-    <button class="admin-mobile-toggle" type="button" aria-controls="admin-navigation" aria-expanded="false" aria-label="Menu quản trị">${icon("menu")}</button>
-    <button class="admin-backdrop" type="button" tabindex="-1" aria-label="Đóng menu"></button>
-  `;
-  // Giữ nguyên xác thực, phân quyền, đánh dấu menu, thông báo và đăng xuất.
-  initAppShell();
-  initSidebar(header);
-  const current = location.pathname.replace(/\/$/, "");
-  header.querySelectorAll(".app-nav a").forEach((link) => {
-    if (link.getAttribute("href") === current) link.setAttribute("aria-current", "page");
+function initAccount(header) {
+  const account = header.querySelector(".admin-account");
+  const avatar = account.querySelector(".admin-avatar");
+  const panel = account.querySelector(".admin-account-panel");
+  const user = session.user;
+
+  // Avatar dự phòng vẫn mở được menu tài khoản.
+  avatar.querySelector(".admin-avatar-icon").textContent = "👤";
+  panel.querySelector("[data-profile-gender]").textContent =
+    "Giới tính: Chưa cập nhật";
+
+  document.addEventListener("pointerdown", event => {
+    if (!account.contains(event.target)) account.open = false;
   });
+
+  account.addEventListener("focusout", event => {
+    if (event.relatedTarget && !account.contains(event.relatedTarget)) {
+      account.open = false;
+    }
+  });
+
+  account.addEventListener("keydown", event => {
+    if (event.key === "Escape" && account.open) {
+      account.open = false;
+      avatar.focus();
+    }
+  });
+
+  initSidebar(header, account, avatar);
+
+  void import("./student-visuals.js")
+    .then(async ({ drawPortrait }) => {
+      if (typeof drawPortrait !== "function") {
+        console.warn("student-visuals.js chưa export hàm drawPortrait.");
+        return;
+      }
+
+      drawPortrait(avatar, user?.gender ?? null, panel);
+
+      if (!user?.mustChangePassword) {
+        const profile = await api("/api/profile");
+        drawPortrait(avatar, profile?.gender ?? user?.gender ?? null, panel);
+      }
+    })
+    .catch(error => {
+      console.warn("Chưa tải được avatar Admin:", error);
+    });
+}
+  export function initAdminShell() {
+  queueMicrotask(mountAdminToolbar);
+  const header = document.querySelector(".admin-workspace > .app-header");
+  if (!header || header.querySelector("#admin-navigation")) return;
+
+  header.innerHTML = `
+    <a class="brand" href="/admin/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text">
+        Quản trị KMA<small>Hỗ trợ sinh viên</small>
+      </span>
+    </a>
+
+    <nav class="app-nav" id="admin-navigation" aria-label="Điều hướng quản trị">
+      ${renderMenu()}
+    </nav>
+
+    <div class="user-chip">
+      <details class="admin-account">
+        <summary class="admin-avatar" aria-label="Tài khoản quản trị">
+          <span class="admin-avatar-icon" aria-hidden="true"></span>
+        </summary>
+
+        <div class="admin-account-panel">
+          <strong id="header-name"></strong>
+          <small data-profile-gender></small>
+          <a href="/profile.html">Thông tin cá nhân</a>
+          <a href="/change-password.html">Đổi mật khẩu</a>
+
+          <button class="admin-account-mobile" type="button"
+                  aria-controls="admin-navigation" aria-expanded="false">
+            Mở thanh tác vụ
+          </button>
+
+          <button class="button button-secondary" type="button" id="logout">
+            Đăng xuất
+          </button>
+        </div>
+      </details>
+    </div>
+
+    <button class="admin-collapse" type="button"
+            aria-controls="admin-navigation" aria-expanded="true"
+            aria-label="Thu gọn thanh tác vụ">
+      ${icon("chevron")}
+    </button>
+
+    <button class="admin-backdrop" type="button" tabindex="-1"
+            aria-label="Đóng thanh tác vụ"></button>
+  `;
+
+  initAppShell({ adminShell: true });
+  initAccount(header);
 }
 
 export function scrollToAdminPanel(panel, field) {
   field?.focus({ preventScroll: true });
+
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  panel?.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
+  panel?.scrollIntoView({
+    block: "start",
+    behavior: reduceMotion ? "auto" : "smooth"
+  });
 }
 
-// Trang dùng chung (home, notifications, profile, change-password):
-// Admin dùng khung admin-workspace giống các trang quản trị; vai trò khác giữ nguyên app-shell.
 export function initSharedPageShell() {
   if (session.user?.role !== "ADMIN") {
     initAppShell();
@@ -150,15 +280,24 @@ export function initSharedPageShell() {
 
   const main = document.querySelector("main.app-main");
   if (main) {
-    main.classList.remove("home-main", "account-main", "notifications-main", "password-main", "profile-main");
+    main.classList.remove(
+      "home-main",
+      "account-main",
+      "notifications-main",
+      "password-main",
+      "profile-main"
+    );
+
     const heading = main.querySelector(".home-heading, .page-heading");
     if (heading) {
       heading.classList.remove("home-heading", "page-heading");
       heading.classList.add("admin-page-title");
     }
+
     for (const card of main.querySelectorAll(".account-card")) {
       card.classList.remove("account-card");
     }
+
     for (const footer of main.querySelectorAll(".home-footer, .account-footer")) {
       footer.hidden = true;
     }

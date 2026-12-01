@@ -1,0 +1,176 @@
+/* Cụm chuông, chế độ màu và avatar của Admin. */
+.admin-workspace > .app-header > .admin-toolbar {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  overflow: visible;
+}
+
+.admin-workspace .admin-toolbar > .admin-bell {
+  order: 0;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+}
+
+.admin-workspace .admin-bell svg {
+  width: 21px;
+  height: 21px;
+}
+
+.admin-workspace .admin-bell .notif-badge:not([hidden]) {
+  position: absolute;
+  inset: -4px -4px auto auto;
+}
+
+.admin-workspace .admin-toolbar > .admin-theme-pill {
+  order: 1;
+  width: auto;
+  height: 44px;
+  min-width: 82px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.admin-workspace .admin-toolbar > .admin-account {
+  order: 2;
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.admin-workspace .admin-toolbar .admin-avatar {
+  --portrait-bg: #e6ecf2;
+  --portrait-ink: #627587;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--portrait-bg);
+  color: var(--portrait-ink);
+  list-style: none;
+  cursor: pointer;
+}
+
+.admin-workspace .admin-avatar::-webkit-details-marker { display: none; }
+.admin-workspace .admin-avatar::marker { content: ""; }
+
+.admin-workspace .admin-avatar-icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.admin-workspace .admin-avatar-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.admin-workspace .admin-toolbar .admin-account-panel {
+  box-sizing: border-box;
+  position: absolute;
+  z-index: 50;
+  inset: calc(100% + 8px) 0 auto auto;
+  display: grid;
+  gap: 6px;
+  width: min(240px, calc(100vw - 24px));
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 8px 24px #0003;
+  overflow-wrap: anywhere;
+}
+
+.admin-workspace .admin-toolbar .admin-account:not([open]) .admin-account-panel {
+  display: none;
+}
+
+.admin-workspace .admin-toolbar .admin-account-panel > :is(a, small, strong) {
+  padding: 6px 8px;
+}
+
+.admin-workspace .admin-toolbar .admin-account-panel > a {
+  border-radius: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.admin-workspace .admin-toolbar .admin-account-panel > a:hover,
+.admin-workspace .admin-toolbar > .admin-bell:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.admin-workspace .admin-toolbar .admin-account-panel #logout {
+  position: static;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.admin-workspace .admin-toolbar .admin-toolbar-mobile { display: none; }
+
+@media (min-width: 901px) {
+  body.admin-workspace:has(> .app-header) {
+    grid-template-rows: var(--admin-topbar, 58px) minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .admin-workspace > .app-header > :is(.brand, .user-chip) {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    height: var(--admin-topbar, 58px);
+    align-self: start;
+    margin: 0;
+    z-index: 40;
+  }
+
+  .admin-workspace > .app-header > .app-nav {
+    position: sticky;
+    top: var(--admin-topbar, 58px);
+    grid-area: 2 / 1;
+    align-self: start;
+    height: calc(100dvh - var(--admin-topbar, 58px));
+    margin: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-workspace .admin-toolbar .admin-toolbar-mobile {
+    display: block;
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 7px 8px;
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-workspace > .app-header > .admin-toolbar { gap: 6px; }
+  .admin-workspace .admin-toolbar > .admin-theme-pill {
+    min-width: 70px;
+    padding-inline: 9px;
+  }
+}

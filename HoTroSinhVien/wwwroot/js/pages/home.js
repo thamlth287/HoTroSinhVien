@@ -1,5 +1,6 @@
-import { api, requireLogin, session } from "../api.js";
-import { initSharedPageShell } from "../admin-shell.js";
+import { api, homePath, requireLogin, session } from "../api.js";
+import { initAdminShell } from "../admin-shell.js";
+import { initAppShell } from "../app-shell.js";
 import { formatDate, GENDER_TEXT, setFact } from "../profile-format.js";
 import { renderItems } from "../schedule-format.js";
 import { showAlert } from "../ui.js";
@@ -14,8 +15,14 @@ function formatDateTime(value) {
   return `${time.slice(0, 5)} ngày ${formatDate(date)}`;
 }
 
-if (requireLogin()) {
-  initSharedPageShell();
+const isAdmin = session.user?.role === "ADMIN";
+const homeRole = document.body.dataset.homeRole;
+
+if (requireLogin() && homeRole !== (isAdmin ? "ADMIN" : "STUDENT")) {
+  window.location.replace(homePath());
+} else if (session.isLoggedIn) {
+  if (isAdmin) initAdminShell();
+  else initAppShell();
   const alertBox = document.getElementById("alert");
 
   try {
@@ -27,7 +34,7 @@ if (requireLogin()) {
     document.getElementById("greeting").textContent = `Xin chào, ${lastName}`;
     document.getElementById("header-name").textContent = profile.fullName;
 
-    if (profile.student) {
+    if (!isAdmin && profile.student) {
       document.getElementById("study-panel").hidden = false;
       setFact("pf-userId", profile.userId);
       setFact("pf-major", profile.student.major);

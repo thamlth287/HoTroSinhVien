@@ -40,11 +40,28 @@ function readTheme() {
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
+  window.dispatchEvent(new Event("workspace-theme-change"));
+}
+
+export function toggleWorkspaceTheme() {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem(themeKey, next);
+  } catch {
+    // Chế độ màu vẫn dùng được trong trang hiện tại.
+  }
+  applyTheme(next);
 }
 
 applyTheme(readTheme() ?? (systemTheme.matches ? "dark" : "light"));
 systemTheme.addEventListener("change", () => {
   if (!readTheme()) applyTheme(systemTheme.matches ? "dark" : "light");
+});
+
+window.addEventListener("storage", event => {
+  if (event.key === themeKey || event.key === null) {
+    applyTheme(readTheme() ?? (systemTheme.matches ? "dark" : "light"));
+  }
 });
 
 export function mountLayout(user) {
@@ -69,17 +86,8 @@ export function mountLayout(user) {
     toggle.setAttribute("aria-label", label);
   }
 
-  toggle.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    applyTheme(next);
-    try {
-      localStorage.setItem(themeKey, next);
-    } catch {
-      // Chế độ màu vẫn dùng được trong trang hiện tại.
-    }
-    updateToggle();
-  });
-  systemTheme.addEventListener("change", updateToggle);
+  toggle.addEventListener("click", toggleWorkspaceTheme);
+  window.addEventListener("workspace-theme-change", updateToggle);
   updateToggle();
 
   if (user?.role === "STUDENT") {
@@ -92,14 +100,23 @@ export function buildStudentMenu() {
   const nav = document.querySelector(".app-nav");
   const chip = document.querySelector(".user-chip");
 
-  const review = document.createElement("a");
-  review.href = "/review/index.html";
-  review.textContent = "Ôn tập";
-
-  const feedback = document.createElement("a");
-  feedback.href = "/feedback.html";
-  feedback.textContent = "Góp ý";
-  nav.append(review, feedback);
+  const linksForStudents = [
+    ["/home.html", "Trang chính"],
+    ["/schedule/index.html", "Lịch học"],
+    ["/gpa/index.html", "Điểm & GPA"],
+    ["/gpa/progress.html", "Tiến độ"],
+    ["/plans/index.html", "Lập lịch học"],
+    ["/review/index.html", "Ôn tập"],
+    ["/feedback.html", "Góp ý"],
+  ];
+  nav.hidden = false;
+  nav.classList.add("student-navigation");
+  nav.replaceChildren(...linksForStudents.map(([href, label]) => {
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = label;
+    return link;
+  }));
 
   const account = document.createElement("details");
   account.className = "shell-account";

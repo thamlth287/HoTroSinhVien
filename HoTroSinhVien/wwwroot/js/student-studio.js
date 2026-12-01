@@ -1,4 +1,5 @@
-import { api } from "./api.js";
+import { toggleWorkspaceTheme } from "./layout.js";
+import { mountStudentVisuals } from "./student-visuals.js";
 
 export function mountStudentStudio(user) {
   const body = document.body;
@@ -34,11 +35,6 @@ export function mountStudentStudio(user) {
   const [email, code] = card.querySelectorAll("small");
   email.textContent = user.email ?? "";
   code.textContent = user.userId ?? "";
-  if (!user.mustChangePassword) api("/api/profile").then(profile => {
-    const gender = { MALE: ["♂", "Nam"], FEMALE: ["♀", "Nữ"] }[profile.gender] ?? ["◇", "Khác"];
-    avatar.firstElementChild.textContent = gender[0];
-    avatar.setAttribute("aria-label", "Tài khoản · " + gender[1]);
-  }).catch(() => {});
   function placeCard() {
     const box = avatar.getBoundingClientRect();
     card.style.top = Math.round(box.bottom) + "px";
@@ -51,7 +47,7 @@ export function mountStudentStudio(user) {
     card.hidden = !value;
     if (value) {
       placeCard();
-      if (!card.matches(":popover-open")) card.showPopover();
+      if (!card.matches(":popover-open")) card.showPopover?.();
     }
     avatar.setAttribute("aria-expanded", String(value));
   }
@@ -65,40 +61,55 @@ export function mountStudentStudio(user) {
   account.addEventListener("keydown", e => { if (e.key === "Escape") { open(false); avatar.focus(); } });
 
   const theme = control.querySelector(".ruby-theme");
-  const system = matchMedia("(prefers-color-scheme: dark)");
-  function preference() {
-    try { return localStorage.getItem("kma.student.theme"); } catch { return null; }
-  }
-  function paint(mode) {
+  function syncTheme() {
+    const mode = document.documentElement.dataset.theme;
     body.dataset.rubyTheme = mode;
-    document.documentElement.dataset.theme = mode;
     theme.textContent = mode === "dark" ? "☾  Tối" : "☀  Sáng";
     theme.setAttribute("aria-pressed", String(mode === "dark"));
     theme.setAttribute("aria-label", "Chế độ tối");
-    theme.title = mode === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
   }
-  paint(preference() ?? (system.matches ? "dark" : "light"));
-  system.addEventListener("change", () => { if (!preference()) paint(system.matches ? "dark" : "light"); });
-  theme.addEventListener("click", () => {
-    const mode = body.dataset.rubyTheme === "dark" ? "light" : "dark";
-    paint(mode);
-    try { localStorage.setItem("kma.student.theme", mode); } catch {}
-  });
+  syncTheme();
+  window.addEventListener("workspace-theme-change", syncTheme);
+  theme.addEventListener("click", toggleWorkspaceTheme);
 
   const scene = document.createElement("button");
   scene.type = "button";
   scene.className = "ruby-scene";
-  scene.title = scene.ariaLabel = "Chào linh vật KMA";
+  scene.title = scene.ariaLabel = "Mở lối tắt học tập";
+  scene.setAttribute("aria-controls", "student-shortcuts");
+  scene.setAttribute("aria-expanded", "false");
   const props = { schedule: "▦", plans: "✓", review: "?", gpa: "Σ", profile: "♥", notifications: "✉", feedback: "✎" };
   const section = location.pathname.split("/")[1].split(".")[0];
   scene.innerHTML = '<span class="ruby-bot"><i></i><b>•‿•</b><em></em></span>';
   scene.querySelector("em").textContent = props[section] ?? "✦";
+  const shortcuts = document.createElement("aside");
+  shortcuts.id = "student-shortcuts";
+  shortcuts.setAttribute("aria-label", "Lối tắt học tập");
+  shortcuts.hidden = true;
+  shortcuts.innerHTML = `
+    <strong>Lối tắt học tập</strong>
+    <a href="/schedule/index.html">Xem lịch học</a>
+    <a href="/gpa/index.html">Xem điểm và GPA</a>
+    <a href="/review/index.html">Vào ôn tập</a>
+  `;
+  function setShortcuts(open) {
+    shortcuts.hidden = !open;
+    scene.setAttribute("aria-expanded", String(open));
+  }
   scene.addEventListener("click", () => {
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      scene.animate([{transform:"rotate(0)"},{transform:"translateY(-7px) rotate(-9deg)"},{transform:"rotate(0)"}], 450);
+    const open = shortcuts.hidden;
+    setShortcuts(open);
+    if (open) shortcuts.querySelector("a").focus();
   });
-  
-  import("./student-visuals.js").then(({ mountStudentVisuals }) => {
-  mountStudentVisuals({ avatar, chip });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !shortcuts.hidden) {
+      setShortcuts(false);
+      scene.focus();
+    }
   });
+  document.addEventListener("pointerdown", event => {
+    if (!scene.contains(event.target) && !shortcuts.contains(event.target)) setShortcuts(false);
+  });
+  body.append(scene, shortcuts);
+  mountStudentVisuals({ avatar, chip, loadProfile: !user.mustChangePassword });
 }

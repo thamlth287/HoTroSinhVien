@@ -70,7 +70,7 @@ function installBell(chip) {
   if (!link.hasAttribute("aria-label")) link.setAttribute("aria-label", "Thông báo");
 }
 
-export function mountStudentVisuals({ avatar, chip } = {}) {
+export function mountStudentVisuals({ avatar, chip, loadProfile }) {
   if (!document.getElementById("student-visuals-css")) {
     const css = document.createElement("link");
     css.id = "student-visuals-css";
@@ -81,32 +81,12 @@ export function mountStudentVisuals({ avatar, chip } = {}) {
 
   installBell(chip);
 
-  if (!avatar || avatar.dataset.portraitReady) return;
-  avatar.dataset.portraitReady = "true";
-
-  // V3 đã đọc /api/profile và cập nhật aria-label. Đồng bộ với kết quả đó.
-  // Ba trạng thái Khác/chưa khai báo không thể phân biệt qua nhãn cũ.
-  const fromLabel = () => {
-    const label = avatar.getAttribute("aria-label") ?? "";
-    if (label.endsWith("· Nam")) return "MALE";
-    if (label.endsWith("· Nữ")) return "FEMALE";
-    return null;
-  };
-
-  let gender = fromLabel();
-  drawPortrait(avatar, gender);
-
-  // Module cũ có thể cập nhật avatar sau lần vẽ đầu.
-  const observer = new MutationObserver(() => {
-    if (!avatar.querySelector("svg")) drawPortrait(avatar, gender ?? fromLabel());
-  });
-  observer.observe(avatar, { childList: true, subtree: true });
+  drawPortrait(avatar, null);
+  if (!loadProfile) return;
 
   api("/api/profile").then(profile => {
-    gender = profile.gender ?? null;
-    drawPortrait(avatar, gender);
+    drawPortrait(avatar, profile.gender ?? null);
   }).catch(() => {
-    gender = fromLabel();
-    drawPortrait(avatar, gender);
+    // Giữ ảnh mặc định khi hồ sơ chưa tải được.
   });
 }

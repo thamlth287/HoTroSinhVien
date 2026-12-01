@@ -2,8 +2,9 @@
 import { api, session } from "./api.js";
 import { startPresence } from "./presence.js";
 import { mountLayout, buildStudentMenu } from "./layout.js";
+import { mountStudentStudio } from "./student-studio.js";
 
-export function initAppShell() {
+export function initAppShell({ adminShell = false } = {}) {
   const user = session.user;
   if (!mountLayout(user)) return;
 
@@ -17,8 +18,11 @@ export function initAppShell() {
     link.hidden = link.dataset.role !== user?.role;
   }
 
-  if (user?.role === "STUDENT") buildStudentMenu();
-  else buildSideMenu(user);
+ if (user?.role === "STUDENT") {
+  buildStudentMenu();
+} else if (!adminShell) {
+  buildSideMenu(user);
+}
 
   // Đánh dấu trang đang mở
   for (const link of document.querySelectorAll(".app-nav a")) {
@@ -28,12 +32,12 @@ export function initAppShell() {
   }
 
   document.getElementById("logout")?.addEventListener("click", logout);
-  if (user?.role === "STUDENT") {
-    import("./student-studio.js").then(module => module.mountStudentStudio(user));
-  }
   startPresence();
   // Mật khẩu tạm: máy chủ chặn API thông báo (403), không hỏi số chưa đọc
-  if (!user?.mustChangePassword) startNotificationBadge();
+  if (!adminShell && !user?.mustChangePassword) {
+  startNotificationBadge();
+}
+  if (user?.role === "STUDENT") mountStudentStudio(user);
 }
 
 // Menu bên trái chia theo nhóm + nút "Menu" trên điện thoại
