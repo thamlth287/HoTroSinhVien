@@ -1,3 +1,4 @@
+//check
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,7 +9,8 @@ namespace HoTroSinhVien.Services.Qldt;
 /// <summary>Kết nối tới QLĐT của KMA (phần mềm CMCSoft, ASP.NET WebForms).</summary>
 public sealed class KmaQldtClient : IDisposable
 {
-    public const string Root = "/CMCSoft.IU.Web.info";
+    public const string Root = "/CMCSoft.IU.Web.Info";
+    public const string StudentTimeTablePath = Root + "/Reports/Form/StudentTimeTable.aspx";
     private readonly HttpClient _http;
     private readonly bool _useMd5Password;
 
@@ -23,6 +25,8 @@ public sealed class KmaQldtClient : IDisposable
         _http = new HttpClient(handler) { BaseAddress = new Uri(baseUrl), Timeout = timeout };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (HoTroSinhVien; sinh-vien-KMA)");
         _useMd5Password = useMd5Password;
+        Console.WriteLine($"QLDT BaseUrl: {baseUrl}");
+        Console.WriteLine($"QLDT UseMd5Password: {_useMd5Password}");
     }
 
     public record LoginResult(bool Success, string? Error, bool LayoutChanged = false);
@@ -55,11 +59,26 @@ public sealed class KmaQldtClient : IDisposable
             WebUtility.HtmlDecode(submit?.GetAttributeValue("value", "Đăng nhập") ?? "Đăng nhập");
 
         // 2.
-        using var postRes = await _http.PostAsync(loginUrl, new FormUrlEncodedContent(form), ct);
-        var after = Load(await postRes.Content.ReadAsStringAsync(ct));
-        form.Clear();   // không giữ mật khẩu lâu hơn cần thiết
+        var actionUrl = FormAction(loginPage, loginUrl);
+
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, actionUrl)
+        {
+            Content = new FormUrlEncodedContent(form)
+        };
+
+        request.Headers.Referrer = loginUrl;
+
+        using var postRes = await _http.SendAsync(request, ct);
+
+        Console.WriteLine($"Login URL: {loginUrl}");
+        Console.WriteLine($"Form Action: {actionUrl}");
+        Console.WriteLine($"Final URL: {postRes.RequestMessage?.RequestUri}");
+        Console.WriteLine($"Status Code: {postRes.StatusCode}");
 
         // 3.
+        var afterHtml = await postRes.Content.ReadAsStringAsync(ct);
+        var after = Load(afterHtml);
         var error = Clean(after.DocumentNode.SelectSingleNode("//*[@id='lblErrorInfo']")?.InnerText);
         if (!string.IsNullOrEmpty(error))
         {
@@ -90,6 +109,33 @@ public sealed class KmaQldtClient : IDisposable
         }
         var fullName = string.Join(' ', new[] { Val("txtHoDem"), Val("txtTen") }.Where(x => !string.IsNullOrEmpty(x)));
         return new(code, fullName);
+    }
+
+    /// <summary>GET trang thời khóa biểu bằng cookie của phiên đăng nhập hiện tại.</summary>
+    public async Task<(Uri Url, string Html)> GetStudentTimeTablePageAsync(CancellationToken ct = default)
+    {
+        var page = await GetPageAsync(StudentTimeTablePath, ct);
+        EnsureStudentTimeTablePage(page.Url, page.Html);
+        return page;
+    }
+
+    /// <summary>Kiểm tra trang sau GET/postback, tránh đọc nhầm trang đăng nhập hoặc trang khác.</summary>
+    public void EnsureStudentTimeTablePage(Uri url, string html)
+    {
+        var expected = new Uri(_http.BaseAddress!, StudentTimeTablePath);
+        if (url.AbsolutePath.EndsWith("/Login.aspx", StringComparison.OrdinalIgnoreCase)
+            || Load(html).DocumentNode.SelectSingleNode("//input[@name='txtPassword']") is not null)
+        {
+            throw new HttpRequestException("Phiên đăng nhập QLĐT đã hết hạn.");
+        }
+
+        if (!url.Host.Equals(expected.Host, StringComparison.OrdinalIgnoreCase)
+            || url.Scheme != expected.Scheme
+            || url.Port != expected.Port
+            || !url.AbsolutePath.Equals(expected.AbsolutePath, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new HttpRequestException("QLĐT không trả về đúng trang StudentTimeTable.aspx.");
+        }
     }
 
     // dùng cho các bước đồng bộ sau (+)
@@ -131,6 +177,7 @@ public sealed class KmaQldtClient : IDisposable
         var action = WebUtility.HtmlDecode(doc.DocumentNode.SelectSingleNode("//form")?.GetAttributeValue("action", "") ?? "").Trim();
         return action.Length > 0 && Uri.TryCreate(pageUrl, action, out var url)
                && url.Host.Equals(pageUrl.Host, StringComparison.OrdinalIgnoreCase)
+               && url.Scheme == pageUrl.Scheme && url.Port == pageUrl.Port
             ? url
             : pageUrl;   // action rỗng hoặc trỏ sang máy khác: gửi về chính trang
     }

@@ -1,3 +1,4 @@
+//check
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos.Qldt;
 using HoTroSinhVien.Entities;
@@ -16,9 +17,16 @@ public partial class QldtService
     {
         var now = _timeProvider.GetVietnamNow();
         var today = DateOnly.FromDateTime(now);
-        var semester = await _db.Semesters
-                           .FirstOrDefaultAsync(s => s.StartDate <= today && s.EndDate >= today, cancellationToken)
-                       ?? throw new BusinessRuleException("Hôm nay không thuộc học kỳ nào nên chưa có lịch để lấy.");
+        var activeSemesters = await _db.Semesters
+            .Where(s => s.StartDate <= today && s.EndDate >= today)
+            .Take(2).ToListAsync(cancellationToken);
+        if (activeSemesters.Count == 0)
+            throw new BusinessRuleException("Hôm nay không thuộc học kỳ nào nên chưa có lịch để lấy.");
+        if (activeSemesters.Count > 1)
+            throw new BusinessRuleException("Có nhiều học kỳ trùng khoảng ngày hiện tại. Vui lòng kiểm tra ngày bắt đầu/kết thúc học kỳ.");
+        var semester = activeSemesters[0];
+        _logger.LogInformation("TKB: ngày hiện tại {Today}, học kỳ cần lấy {Semester}, từ {Start} đến {End}",
+            today, semester.Name, semester.StartDate, semester.EndDate);
 
         // 1.
         QldtTimetablePage.Result page;
@@ -27,7 +35,7 @@ public partial class QldtService
         {
             try
             {
-                var (url, html) = await session.Client.GetPageAsync(QldtTimetablePage.Path, cancellationToken);
+                var (url, html) = await session.Client.GetStudentTimeTablePageAsync(cancellationToken);
                 page = QldtTimetablePage.Parse(html);
                 if (!page.HasSemesterSelect)
                 {
@@ -39,24 +47,35 @@ public partial class QldtService
                              ?? throw new BusinessRuleException(
                                  $"QLĐT chưa có thời khoá biểu {SemesterRules.DisplayNameOf(semester.Name).ToLowerInvariant()} của bạn.");
 
-                if (page.ShownSemester != semester.Name)
+                _logger.LogInformation("TKB QLĐT: kỳ mặc định {Shown}, kỳ cần lấy {Expected}", page.ShownSemester, semester.Name);
+                if (!page.IsShowing(semester.Name))
                 {
                     // QLĐT đang chọn sẵn học kỳ khác (VD đã sang đợt đăng ký kỳ sau) -> chọn lại học kỳ hiện tại
-                    var form = KmaQldtClient.ReadFormFields(KmaQldtClient.Load(html));
-                    form.Remove("btnView");   // nút "Xuất file Excel": không bấm
-                    form["drpSemester"] = option.Value;
-                    form["__EVENTTARGET"] = "drpSemester";
-                    form["__EVENTARGUMENT"] = "";
-                    html = await session.Client.PostPageAsync(url, form, cancellationToken);
+                    var doc = KmaQldtClient.Load(html);
+                    var form = QldtTimetablePage.BuildSemesterForm(doc, page, option);
+                    var action = KmaQldtClient.FormAction(doc, url);
+                    _logger.LogInformation("TKB QLĐT: POST chọn học kỳ {Semester} tại {Path}", option.Text, action.AbsolutePath);
+                    var post = await session.Client.PostFormAsync(action, url, form, cancellationToken);
+                    session.Client.EnsureStudentTimeTablePage(post.FinalUrl, post.Html);
+                    html = post.Html;
                     page = QldtTimetablePage.Parse(html);
-                    if (page.ShownSemester != semester.Name)
+                    _logger.LogInformation("TKB sau postback: select={Selected}, hidden={Hidden}, tiêu đề={Caption}, redirected={Redirected}",
+                        page.SelectedSemester, page.HiddenSemester, page.CaptionSemester, post.RedirectedToGet);
+                    if (!page.IsShowing(semester.Name))
                     {
                         _logger.LogWarning("Không chọn được học kỳ {Semester} trên trang TKB QLĐT (SV {StudentId})", semester.Name, studentId);
                         throw new ExternalServiceException("Không mở được thời khoá biểu học kỳ hiện tại trên QLĐT. Thử lại sau.");
                     }
                 }
 
+                // Chỉ đọc bảng từ trang StudentTimeTable.aspx đã xác minh ở trên.
+                if (KmaQldtClient.Load(html).DocumentNode.SelectSingleNode("//table[@id='gridRegistered']") is null)
+                {
+                    _logger.LogWarning("Trang TKB QLĐT không có bảng gridRegistered (SV {StudentId})", studentId);
+                    throw new ExternalServiceException("Không tìm thấy bảng thời khóa biểu trên QLĐT. Lịch cũ được giữ nguyên.");
+                }
                 rows = QldtStudyRegisterPage.ParseClassGrid(html, "gridRegistered");
+                _logger.LogInformation("TKB QLĐT: học kỳ {Semester}, đọc được {Count} lớp", semester.Name, rows.Count);
             }
             catch (HttpRequestException ex)
             {
@@ -72,7 +91,7 @@ public partial class QldtService
         if (rows.Count == 0)
         {
             throw new BusinessRuleException(
-                $"QLĐT chưa có lớp nào trong thời khoá biểu {SemesterRules.DisplayNameOf(semester.Name).ToLowerInvariant()} của bạn. Lịch cũ được giữ nguyên.");
+                $"QLĐT chưa có lớp nào hoặc hệ thống chưa đọc được bảng thời khoá biểu {SemesterRules.DisplayNameOf(semester.Name).ToLowerInvariant()} của bạn. Lịch cũ được giữ nguyên.");
         }
 
         // 2.
@@ -128,6 +147,11 @@ public partial class QldtService
             all.TryAdd(sectionCode, (row, course));
         }
 
+        if (all.Count == 0)
+        {
+            throw new ExternalServiceException("Không đọc được lớp hợp lệ từ thời khóa biểu QLĐT. Lịch cũ được giữ nguyên.");
+        }
+
         // 3.
         (int Created, int Updated, int Kept) sections;
         StudentTimetable timetable;
@@ -173,6 +197,12 @@ public partial class QldtService
         foreach (var missing in sectionCodes.Where(c => !found.Any(s => string.Equals(s.SectionCode, c, StringComparison.OrdinalIgnoreCase))))
         {
             warnings.Add($"Lớp {missing} không đọc được lịch nên chưa có trong thời khoá biểu.");
+        }
+
+        if (found.Count == 0)
+        {
+            // Transaction bên ngoài sẽ rollback; không xóa lịch cũ khi không đọc được lớp nào.
+            throw new ExternalServiceException("Không đồng bộ được lớp nào từ thời khóa biểu QLĐT. Lịch cũ được giữ nguyên.");
         }
 
         var timetable = await _db.StudentTimetables.Include(t => t.Sections)
