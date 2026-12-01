@@ -1,8 +1,10 @@
 // Quản trị: bảng điểm từng sinh viên. Chỉ quản trị viên thêm / sửa / xoá môn; sinh viên chỉ xem (trang Điểm & GPA).
 // Môn lấy từ file PDF Khảo thí cũng sửa / xoá được: sửa xong thành điểm nhập tay (tính lại từ TP1, TP2, Thi).
 import { api, ApiError, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, queryParam, setBusy, showAlert } from "../ui.js";
+import { element as el, confirmAdmin } from "../admin-ui.js";
 
 const STATUS = {
   PASSED: ["Đạt", "badge-active"],
@@ -11,19 +13,6 @@ const STATUS = {
   PENDING: ["Chưa có điểm", "badge-pending"],
   UNMAPPED: ["Chưa quy đổi được", "badge-pending"],
 };
-
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (value === undefined || value === null || value === false) continue;
-    if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
-    else if (key in node && key !== "list") node[key] = value;
-    else node.setAttribute(key, value === true ? "" : value);
-  }
-  node.append(...children.filter((c) => c !== null && c !== undefined));
-  return node;
-}
 
 const fmt = (n, digits = 2) => n === null || n === undefined || n === ""
   ? "–"
@@ -46,7 +35,7 @@ function statusBadge(status) {
 }
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
   start();
 }
 
@@ -242,8 +231,7 @@ function start() {
       }
     }
     panel.hidden = false;
-    panel.scrollIntoView({ behavior: "smooth", block: "start" });
-    nameInput.focus({ preventScroll: true });
+    scrollToAdminPanel(panel, nameInput);
   }
 
   function closeForm() {
@@ -301,7 +289,7 @@ function start() {
 
   async function remove(c) {
     const from = c.isOfficial ? " Điểm này lấy từ file PDF Khảo thí." : "";
-    if (!window.confirm(`Xoá môn "${c.courseName}" khỏi bảng điểm của ${student.fullName}?${from}`)) return;
+    if (!await confirmAdmin(`Xoá môn "${c.courseName}" khỏi bảng điểm của ${student.fullName}?${from}`)) return;
     try {
       const result = await api(`${base()}/courses/${c.studentCourseId}`, { method: "DELETE" });
       await load();

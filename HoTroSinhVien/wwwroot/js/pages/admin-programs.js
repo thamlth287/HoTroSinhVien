@@ -1,22 +1,11 @@
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { hideAlert, setBusy, showAlert } from "../ui.js";
+import { attributeElement as el, confirmAdmin } from "../admin-ui.js";
 
 const TRACK_TEXT = { DO_AN: "Làm đồ án TN", THI_TN: "Thi tốt nghiệp" };
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
-
-/** Tạo thẻ: el("td", { class: "num", text: "3" }, con...) */
-function el(tag, attrs = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (value === null || value === undefined || value === false) continue;
-    if (key === "text") node.textContent = value;
-    else if (key === "class") node.className = value;
-    else node.setAttribute(key, value === true ? "" : value);
-  }
-  node.append(...children.filter((c) => c !== null && c !== undefined));
-  return node;
-}
 
 const codeCell = (code) => (code
   ? el("td", {}, el("strong", { text: code }))
@@ -25,7 +14,7 @@ const codeCell = (code) => (code
 const formatDate = (iso) => new Date(iso).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
 
   const alertBox = document.getElementById("alert");
   const rows = document.getElementById("program-rows");
@@ -77,7 +66,7 @@ if (requireLogin() && requireAdmin()) {
   }
 
   async function removeProgram(p) {
-    if (!window.confirm(`Xoá chương trình ${p.name}? Môn học trong danh mục vẫn giữ nguyên. Thao tác này không hoàn tác được.`)) return;
+    if (!await confirmAdmin(`Xoá chương trình ${p.name}? Môn học trong danh mục vẫn giữ nguyên. Thao tác này không hoàn tác được.`)) return;
     hideAlert(alertBox);
     try {
       const response = await api(`/api/admin/programs/${p.id}`, { method: "DELETE" });
@@ -182,7 +171,7 @@ if (requireLogin() && requireAdmin()) {
       renderDetail(p);
       detail.hidden = false;
       renderList();
-      if (scroll) detail.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (scroll) scrollToAdminPanel(detail);
     } catch (error) {
       showAlert(alertBox, "error", error.message);
     }

@@ -8,38 +8,18 @@
   <link rel="stylesheet" href="/css/review.css">
 </head>
 <body>
-  <header class="app-header">
-    <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
-    </a>
-    <nav class="app-nav" aria-label="Điều hướng chính">
-      <a href="/home.html">Trang chính</a>
-      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
-      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
-      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
-      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
-      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
-      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
-      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
-      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
-      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
-      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
-      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
-      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
-      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
-      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
-    </nav>
-    <div class="user-chip">
-      <span class="user-name" id="header-name"></span>
-      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
-    </div>
-  </header>
+  <div data-app-shell></div>
   <main class="app-main review" data-role="STUDENT">
     <h1>Ôn tập</h1>
     <p class="alert" id="review-alert" role="status"></p>
     <div id="catalog">
-      <section class="panel">
+      <div class="review-actions review-switch" role="group" aria-label="Không gian ôn tập">
+        <button type="button" class="button button-primary" id="review-library-tab"
+                aria-controls="review-library" aria-pressed="true">Bộ đề</button>
+        <button type="button" class="button button-secondary" id="review-create-tab"
+                aria-controls="review-editor" aria-pressed="false">Tạo đề</button>
+      </div>
+      <section class="panel" id="review-library">
         <h2>Bộ đề theo môn</h2>
         <div class="field">
           <label for="filter-search">Tìm môn trong danh sách bộ đề</label>
@@ -48,13 +28,10 @@
         <label for="filter">Lọc theo môn</label>
         <select id="filter"><option value="">Tất cả môn</option></select>
 
-      <div class="review-settings">
-        <label>Thời gian thi thử (phút) <input type="number" id="minutes" value="30" min="1" max="180" required></label>
-        <label class="review-check"><input type="checkbox" id="shuffle"> Xáo thứ tự câu hỏi</label>
-      </div>
+      
         <div id="sets"></div>
       </section>
-      <section class="panel">
+      <section class="panel" id="review-editor" hidden>
         <h2 id="review-form-title">Tạo đề riêng</h2>
         <form class="form" id="create">
           <div class="field">
@@ -107,7 +84,15 @@ Câu 3. Kết quả của len([2, 3]) là bao nhiêu?
     <section class="panel" id="attempt-panel" hidden>
       <h2 id="attempt-title">Bài làm</h2>
       <p id="timer" role="timer"></p>
-      <div id="questions"></div>
+      <p id="review-progress"></p>
+      <div class="review-workspace">
+        <div id="questions"></div>
+        <aside id="review-map-panel" aria-label="Điều hướng câu hỏi" hidden>
+          <h3>Câu hỏi</h3>
+          <p id="review-map-status" role="status"></p>
+          <div id="review-map"></div>
+        </aside>
+      </div>
       <p id="feedback" role="status"></p>
       <div class="review-actions">
         <button type="button" class="button button-primary" id="next" hidden>Câu tiếp theo</button>
@@ -115,6 +100,20 @@ Câu 3. Kết quả của len([2, 3]) là bao nhiêu?
         <button type="button" class="button button-secondary" id="back">Về danh sách</button>
       </div>
     </section>
+    <dialog id="review-exam-dialog" aria-labelledby="review-exam-title">
+      <form method="dialog" class="panel">
+        <h2 id="review-exam-title">Thiết lập thi thử</h2>
+        <p id="review-exam-set"></p>
+        <div class="review-settings">
+        <label>Thời gian thi thử (phút) <input type="number" id="minutes" value="30" min="1" max="180" required></label>
+        <label class="review-check"><input type="checkbox" id="shuffle"> Xáo thứ tự câu hỏi</label>
+      </div>
+        <div class="review-actions">
+          <button class="button button-primary" value="start">Bắt đầu thi</button>
+          <button class="button button-secondary" value="cancel" formnovalidate>Hủy</button>
+        </div>
+      </form>
+    </dialog>
   </main>
   <script type="module" src="/js/pages/review.js"></script>
 </body>

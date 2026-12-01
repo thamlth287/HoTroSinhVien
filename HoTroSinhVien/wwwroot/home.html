@@ -6,40 +6,14 @@
   <link rel="stylesheet" href="/css/app.css">
   <title>Trang chính - Hỗ trợ sinh viên KMA</title>
 </head>
-<body>
-  <header class="app-header">
-    <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
-    </a>
-    <nav class="app-nav" aria-label="Điều hướng chính">
-      <a href="/home.html">Trang chính</a>
-      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
-      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
-      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
-      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
-      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
-      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
-      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
-      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
-      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
-      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
-      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
-      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
-      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
-      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
-    </nav>
-    <div class="user-chip">
-      <span class="user-name" id="header-name"></span>
-      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
-    </div>
-  </header>
-  <main class="app-main">
-    <div>
+<body class="home-page">
+  <div data-app-shell></div>
+  <main class="app-main home-main">
+    <div class="home-heading">
       <h1 id="greeting">Xin chào</h1>
       <p class="lead" id="semester-line"></p>
     </div>
-    <div class="alert" id="alert"></div>
+    <div class="alert" id="alert" role="status"></div>
 
     <section class="panel" aria-labelledby="today-title" id="today-panel" hidden>
       <div class="sched-panel-head">
@@ -60,7 +34,7 @@
       </dl>
     </section>
 
-    <section class="panel" aria-labelledby="personal-title">
+    <section class="panel" aria-labelledby="personal-title" id="personal-panel">
       <h2 id="personal-title">Thông tin cá nhân</h2>
       <dl class="facts">
         <dt>Họ và tên</dt><dd id="pf-fullName"></dd>
@@ -74,7 +48,7 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="account-title">
+    <section class="panel" aria-labelledby="account-title" id="account-panel">
       <h2 id="account-title">Tài khoản</h2>
       <dl class="facts">
         <dt>Vai trò</dt><dd><span class="badge badge-role" id="me-role"></span></dd>
@@ -87,6 +61,7 @@
         <button class="button button-secondary" type="button" id="logout-all">Đăng xuất mọi thiết bị</button>
       </div>
     </section>
+    <footer class="home-footer">HỌC VIỆN KỸ THUẬT MẬT MÃ · Hệ thống hỗ trợ sinh viên</footer>
   </main>
   <script type="module" src="/js/pages/home.js"></script>
 </body>

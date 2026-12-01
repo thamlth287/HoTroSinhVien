@@ -6,50 +6,31 @@
   <link rel="stylesheet" href="/css/app.css">
   <title>Sửa hồ sơ - Hỗ trợ sinh viên KMA</title>
 </head>
-<body>
-  <header class="app-header">
-    <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
-    </a>
-    <nav class="app-nav" aria-label="Điều hướng chính">
-      <a href="/home.html">Trang chính</a>
-      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
-      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
-      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
-      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
-      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
-      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
-      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
-      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
-      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
-      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
-      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
-      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
-      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
-      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
-    </nav>
-    <div class="user-chip">
-      <span class="user-name" id="header-name"></span>
-      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+<body class="student-shell account-page">
+  <div data-app-shell></div>
+  <main class="app-main account-main profile-main">
+    <div class="page-heading">
+      <h1>Sửa hồ sơ</h1>
+      <p class="lead">Xem và cập nhật thông tin cá nhân của bạn.</p>
     </div>
-  </header>
-  <main class="app-main">
-    <h1>Sửa hồ sơ</h1>
-    <div class="alert" id="alert"></div>
+    <div class="alert" id="alert" role="status"></div>
 
-    <section class="panel panel-narrow">
-      <dl class="facts">
+    <section class="panel panel-narrow account-card" aria-labelledby="profile-title">
+      <div class="section-heading">
+        <h2 id="profile-title">Thông tin tài khoản</h2>
+      </div>
+      <dl class="facts profile-facts">
         <dt>Mã đăng nhập</dt><dd id="pf-userId"></dd>
         <dt>Họ và tên</dt><dd id="pf-fullName"></dd>
         <dt>Email</dt><dd id="pf-email"></dd>
         <dt data-student-only>Ngành</dt><dd data-student-only id="pf-major"></dd>
         <dt data-student-only>Khóa</dt><dd data-student-only id="pf-cohort"></dd>
       </dl>
-      <p class="hint">Các thông tin trên lấy theo mã sinh viên nên không sửa được. Sai họ tên? Liên hệ quản trị viên.</p>
+      <p class="hint profile-note">Các thông tin trên lấy theo mã sinh viên nên không sửa được. Sai họ tên? Liên hệ quản trị viên.</p>
 
-      <form class="form" id="profile-form" novalidate>
-        <div class="field" data-student-only>
+      <form class="form form-grid" id="profile-form" novalidate>
+        <h3 class="form-subtitle field-wide">Thông tin có thể cập nhật</h3>
+        <div class="field field-wide" data-student-only>
           <label for="className">Lớp hành chính</label>
           <input id="className" name="className" autocapitalize="characters" spellcheck="false" maxlength="20" aria-describedby="className-hint className-error">
           <p class="hint" id="className-hint"></p>
@@ -76,12 +57,13 @@
           <p class="hint" id="phone-hint">10 chữ số, bắt đầu bằng 0. Để trống nếu không muốn cung cấp.</p>
           <p class="field-error" id="phone-error"></p>
         </div>
-        <div class="actions">
+        <div class="actions field-wide">
           <button class="button button-primary" type="submit">Lưu hồ sơ</button>
           <a class="button button-secondary" href="/home.html">Về trang chính</a>
         </div>
       </form>
     </section>
+    <footer class="account-footer">HỌC VIỆN KỸ THUẬT MẬT MÃ · Hệ thống hỗ trợ sinh viên</footer>
   </main>
   <script type="module" src="/js/pages/profile.js"></script>
 </body>

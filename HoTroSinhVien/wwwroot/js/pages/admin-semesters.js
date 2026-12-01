@@ -1,12 +1,15 @@
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { dayName, formatDate } from "../profile-format.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert } from "../ui.js";
+import { cell, actionButton, confirmAdmin } from "../admin-ui.js";
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
 
   const form = document.getElementById("semester-form");
+  const nameInput = document.getElementById("name");
   const alertBox = document.getElementById("alert");
   const submit = document.getElementById("submit");
   const cancelEdit = document.getElementById("cancel-edit");
@@ -43,22 +46,6 @@ if (requireLogin() && requireAdmin()) {
   form.endDate.addEventListener("change", updatePreview);
 
   // Danh sách
-
-  function cell(text, className) {
-    const td = document.createElement("td");
-    td.textContent = text;
-    if (className) td.className = className;
-    return td;
-  }
-
-  function actionButton(label, onClick, extraClass = "") {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `button button-link ${extraClass}`.trim();
-    button.textContent = label;
-    button.addEventListener("click", onClick);
-    return button;
-  }
 
   function render() {
     table.hidden = semesters.length === 0;
@@ -119,7 +106,7 @@ if (requireLogin() && requireAdmin()) {
 
   function startEdit(semester) {
     editingId = semester.id;
-    form.name.value = semester.name;
+    nameInput.value = semester.name;
     form.startDate.value = semester.startDate;
     form.endDate.value = semester.endDate;
     formTitle.textContent = `Sửa học kỳ ${semester.name} (${semester.displayName})`;
@@ -129,7 +116,7 @@ if (requireLogin() && requireAdmin()) {
     hideAlert(alertBox);
     updatePreview();
     render();
-    form.name.focus();
+    scrollToAdminPanel(form.closest(".panel"), nameInput);
   }
 
   function resetForm() {
@@ -173,7 +160,7 @@ if (requireLogin() && requireAdmin()) {
   // Xoá
 
   async function remove(semester) {
-    if (!window.confirm(`Xoá học kỳ ${semester.name} (${semester.displayName})? Thao tác này không hoàn tác được.`)) return;
+    if (!await confirmAdmin(`Xoá học kỳ ${semester.name} (${semester.displayName})? Thao tác này không hoàn tác được.`)) return;
     hideAlert(alertBox);
     try {
       const result = await api(`/api/admin/semesters/${semester.id}`, { method: "DELETE" });

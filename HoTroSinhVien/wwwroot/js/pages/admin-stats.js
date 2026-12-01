@@ -1,11 +1,13 @@
 // Trang thống kê cho Admin.
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell } from "../admin-shell.js";
 import { columnChart, lineChart } from "../charts.js";
 import { hideAlert, showAlert } from "../ui.js";
+import { cell } from "../admin-ui.js";
 
-const OK_COLOR = "#2a78d6";     // dãy 1 - Thành công
-const FAIL_COLOR = "#eb6834";
+const OK_COLOR = "var(--admin-chart-success)";
+const FAIL_COLOR = "var(--admin-chart-failure)";
 const LOG_PAGE_SIZE = 20;
 const REASONS = {
   USER_NOT_FOUND: "Không có tài khoản",
@@ -16,7 +18,7 @@ const REASONS = {
 };
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
   start();
 }
 
@@ -43,13 +45,6 @@ function shortAgent(ua) {
     if (m) return `${name} ${m[1]}${/Mobile|Android|iPhone/.test(ua) ? " (điện thoại)" : ""}`;
   }
   return ua.split(/[\s/]/)[0].slice(0, 30);
-}
-
-function cell(text, className) {
-  const td = document.createElement("td");
-  if (className) td.className = className;
-  td.textContent = text;
-  return td;
 }
 
 function start() {
@@ -135,7 +130,7 @@ function start() {
       title: "Biểu đồ cột lượt gọi API theo giờ trong ngày",
       labels: totals.map((_, h) => `${h}h`),
       values: totals,
-      color: OK_COLOR,
+      color: "var(--primary)",
       valueName: "Lượt gọi",
     });
     const peak = Math.max(...totals);

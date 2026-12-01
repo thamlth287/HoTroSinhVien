@@ -1,8 +1,10 @@
 // Quản trị viên xem, lọc, xử lý và trả lời góp ý của sinh viên.
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { feedbackInfo, formatDateTime } from "../feedback-format.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
+import { actionButton } from "../admin-ui.js";
 
 const PAGE_SIZE = 20;
 const STATUS_TABS = [
@@ -14,7 +16,7 @@ const STATUS_TABS = [
 ];
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
   start();
 }
 
@@ -158,16 +160,13 @@ function start() {
     } else {
       const actions = document.createElement("div");
       actions.className = "actions";
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "button button-link";
-      open.textContent = f.status === "NEW" ? "Xử lý" : "Cập nhật";
-      open.setAttribute("aria-label", `${open.textContent} góp ý ${f.title}`);
-      open.addEventListener("click", () => {
+      const label = f.status === "NEW" ? "Xử lý" : "Cập nhật";
+      const open = actionButton(label, () => {
         handling = f.id;
         render();
-        document.getElementById(`fb-status-${f.id}`)?.focus();
-      });
+        const field = document.getElementById(`fb-status-${f.id}`);
+        if (field) scrollToAdminPanel(field.closest(".fb-handle"), field);
+      }, "", `${label} góp ý ${f.title}`);
       actions.append(open);
       li.append(actions);
     }

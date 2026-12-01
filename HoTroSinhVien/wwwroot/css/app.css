@@ -1,16 +1,16 @@
-/* Giao diện chung - Hệ thống hỗ trợ sinh viên. Màu chủ đạo: xanh dương. */
+/* Giao diện chung - Hệ thống hỗ trợ sinh viên. Basic Light — đỏ, trắng, xám trung tính; giữ chế độ tối hiện có. */
 
 :root {
-  --ink: #1b2a3f;          /* chữ chính */
-  --ink-soft: #5a6b82;     /* chữ phụ */
-  --paper: #f3f6fa;        /* nền trang */
+  --ink: #262626;          /* chữ chính */
+  --ink-soft: #666666;     /* chữ phụ */
+  --paper: #f5f5f5;        /* nền trang */
   --surface: #ffffff;
-  --line: #d6dee9;
-  --head: #f1f5fa;         /* nền tiêu đề bảng */
-  --primary: #1f5fbf;      /* nút chính, liên kết */
-  --primary-dark: #174a96;
-  --primary-soft: #e9f1fc; /* nền nhấn nhẹ */
-  --navy: #0f2d57;         /* thanh bên */
+  --line: #e5e5e5;
+  --head: #f7f7f7;         /* nền tiêu đề bảng */
+  --primary: #b91c24;      /* nút chính, liên kết */
+  --primary-dark: #941820;
+  --primary-soft: #fcebec; /* nền nhấn nhẹ */
+  --navy: #303030;         /* thanh bên */
   --red: #c0352b;          /* lỗi, trùng lịch */
   --red-dark: #9a2820;
   --green: #1b7a43;
@@ -18,7 +18,7 @@
   --amber: #8f5d00;
   --amber-bg: #fdf3df;
   --danger-bg: #fdecea;
-  --focus: #3d8bfd;
+  --focus: #bd3239;
 
   --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --text-sm: 0.8125rem;
@@ -129,7 +129,7 @@ a:hover {
   width: 100%;
   min-height: 38px;
   padding: var(--space-1) var(--space-3);
-  border: 1px solid #c3cedd;
+  border: 1px solid #d6d6d6;
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
@@ -139,7 +139,7 @@ a:hover {
 .field input:hover,
 .field select:hover,
 .field textarea:hover {
-  border-color: #b9c1cf;
+  border-color: #b7b7b7;
 }
 
 .field input:focus-visible,
@@ -147,7 +147,7 @@ a:hover {
 .field textarea:focus-visible {
   outline: none;
   border-color: var(--focus);
-  box-shadow: 0 0 0 3px rgb(61 139 253 / 0.22);
+  box-shadow: 0 0 0 3px rgb(185 28 36 / 0.14);
 }
 
 .field input[aria-invalid="true"],
@@ -228,7 +228,7 @@ a:hover {
 
 .button-secondary {
   background: var(--surface);
-  border-color: #c3cedd;
+  border-color: #d6d6d6;
   color: var(--ink);
 }
 
@@ -280,7 +280,7 @@ a:hover {
 }
 
 .alert-info {
-  background: #eaf1fb;
+  background: #fcebec;
   color: var(--primary-dark);
 }
 
@@ -317,8 +317,8 @@ a:hover {
 
 .auth-aside-list li {
   padding-left: var(--space-4);
-  border-left: 2px solid #3f74c4;
-  color: #d5e1f2;
+  border-left: 2px solid #b91c24;
+  color: #e4e4e4;
   line-height: 1.5;
 }
 
@@ -366,7 +366,7 @@ a:hover {
 }
 
 .brand-text small {
-  color: #9fb4d3;
+  color: #bcbcbc;
   font-size: 0.75rem;
   font-weight: 400;
 }
@@ -537,7 +537,7 @@ body:has(> .app-header) {
 .badge-active { background: var(--green-bg); color: var(--green); }
 .badge-pending { background: var(--amber-bg); color: var(--amber); }
 .badge-locked { background: var(--danger-bg); color: var(--red-dark); }
-.badge-role { background: #eef2f7; color: var(--ink-soft); }
+.badge-role { background: #f1f1f1; color: var(--ink-soft); }
 .badge-today { background: var(--primary-soft); color: var(--primary-dark); }
 
 @media (max-width: 560px) {
@@ -580,7 +580,7 @@ body:has(> .app-header) {
 
 .nav-group {
   margin: var(--space-5) var(--space-3) var(--space-1);
-  color: #8ea6c8;
+  color: #bcbcbc;
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -590,7 +590,7 @@ body:has(> .app-header) {
   margin: 1px 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  color: #d5e1f2;
+  color: #e4e4e4;
   font-size: var(--text-md);
   text-decoration: none;
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
@@ -608,7 +608,7 @@ body:has(> .app-header) {
 }
 
 .app-nav a:focus-visible {
-  outline: 2px solid #8fbaff;
+  outline: 2px solid #e9a7ab;
   outline-offset: -2px;
 }
 
@@ -774,11 +774,11 @@ body:has(> .app-header) {
 }
 
 .table tbody tr:nth-child(even) td {
-  background: #fbfcfe;
+  background: #fafafa;
 }
 
 .table tbody tr:hover td {
-  background: #eef3fb;
+  background: #f8f5f5;
 }
 
 .table td.num,
@@ -2052,3 +2052,379 @@ textarea {
 .progress-table th:nth-child(5) { width: 9rem; }
 .progress-table tr.option-row td:nth-child(2) { padding-left: 1.5rem; }
 .progress-table tr[data-status="FAILED"] td:nth-child(2) { color: var(--red-dark); }
+
+/* Bố cục và màu dùng chung sau đăng nhập */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e5edf9;
+  --ink-soft: #a9bad2;
+  --paper: #0d1625;
+  --surface: #141f32;
+  --line: #2b405e;
+  --head: #1a2a43;
+  --navy: #122641;
+  --primary: #8ebaff;
+  --primary-dark: #bbd6ff;
+  --primary-soft: #1b365a;
+  --green: #83dcb0;
+  --green-bg: #15372e;
+  --amber: #ffd188;
+  --amber-bg: #412e17;
+  --red: #ffaaa5;
+  --red-dark: #ffb9b4;
+  --danger-bg: #452730;
+  --focus: #94bfff;
+}
+
+[data-theme="dark"] .button-primary {
+  background: #2860b4;
+  color: #fff;
+}
+
+[data-theme="dark"] .button-primary:hover { background: #3470ca; }
+[data-theme="dark"] .button-secondary { border-color: var(--line); }
+[data-theme="dark"] .badge-role { background: var(--head); }
+[data-theme="dark"] .table tbody tr > :is(th, td) { background-color: var(--surface); }
+[data-theme="dark"] .sched-type-theory { background: var(--primary-soft); color: var(--primary-dark); }
+
+[data-theme="dark"] :is(.tt-c0, .tt-c1, .tt-c2, .tt-c3, .tt-c4, .tt-c5, .tt-c6, .tt-c7):not(.tt-dot) {
+  background-color: var(--head);
+}
+
+.shell-icon { min-width: 38px; padding: 0 .55rem; }
+.shell-account { position: relative; }
+.shell-account summary { list-style: none; }
+.shell-account summary::-webkit-details-marker { display: none; }
+
+.shell-account > div {
+  display: grid;
+  position: absolute;
+  z-index: 35;
+  right: 0;
+  top: calc(100% + .4rem);
+  width: max-content;
+  padding: .35rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 10px 26px #08192b2b;
+}
+
+.shell-account:not([open]) > div { display: none; }
+.shell-account a { padding: .5rem .7rem; border-radius: 6px; text-decoration: none; }
+.shell-account a:hover { background: var(--primary-soft); }
+
+/* ============================================================
+   BASIC LIGHT — khung sinh viên / trang chính dùng chung
+   Dùng nguyên DOM và sự kiện của app-shell.js; không thêm API.
+   ============================================================ */
+body:is(.student-shell, .home-page):not(.admin-workspace) {
+  --student-sidebar: 244px;
+  --student-topbar: 58px;
+  --student-nav-hover: #f4f4f4;
+  --student-mark: #fcebec;
+  --student-mark-border: #f0d5d7;
+}
+:root[data-theme="dark"] body:is(.student-shell, .home-page):not(.admin-workspace) {
+  --student-nav-hover: var(--head);
+  --student-mark: var(--primary-soft);
+  --student-mark-border: var(--line);
+}
+body:is(.student-shell, .home-page):not(.admin-workspace):has(> .app-header) {
+  display: grid;
+  grid-template-columns: var(--student-sidebar) minmax(0, 1fr);
+  grid-template-rows: var(--student-topbar) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) > .app-header { display: contents; }
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header :is(.brand, .user-chip) {
+  display: flex;
+  align-items: center;
+  height: var(--student-topbar);
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header .brand {
+  grid-area: 1 / 1;
+  gap: 10px;
+  padding: 0 16px;
+  overflow: hidden;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .brand-mark {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--student-mark-border);
+  background: var(--student-mark);
+  color: var(--primary);
+  border-radius: 7px;
+  font-size: 11px;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .brand-text {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .brand-text small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 11px;
+  margin-top: 2px;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header .user-chip {
+  grid-area: 1 / 2;
+  justify-content: flex-end;
+  padding: 0 24px;
+  gap: 10px;
+  pointer-events: auto;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header .user-name {
+  color: var(--ink-soft);
+  max-width: 18rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header :is(.shell-icon, .notif-link, #logout) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  min-height: 32px;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header :is(.shell-icon, .notif-link, #logout):hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border-color: var(--primary);
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-header .app-nav {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  position: sticky;
+  top: var(--student-topbar);
+  height: calc(100vh - var(--student-topbar));
+  height: calc(100dvh - var(--student-topbar));
+  width: 100%;
+  min-width: 0;
+  padding: 18px 12px 24px;
+  gap: 2px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  scrollbar-width: thin;
+  transform: none;
+  visibility: visible;
+  z-index: 10;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .nav-group {
+  margin: 16px 10px 6px;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  letter-spacing: .3px;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .nav-group:first-child { margin-top: 4px; }
+:is(.student-shell, .home-page):not(.admin-workspace) .app-nav a {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 10px;
+  min-height: 42px;
+  padding: 9px 11px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  border-radius: 5px;
+  white-space: normal;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-nav a:hover { background: var(--student-nav-hover); }
+:is(.student-shell, .home-page):not(.admin-workspace) .app-nav a[aria-current="page"] {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-nav a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-nav a:focus-visible { outline-color: var(--focus); }
+:is(.student-shell, .home-page):not(.admin-workspace) .app-main {
+  grid-area: 2 / 2;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 28px clamp(18px, 3vw, 40px) 36px;
+  gap: 18px;
+  align-content: start;
+  align-self: start;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-main h1 {
+  font-size: 1.65rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .panel {
+  border-radius: 8px;
+  box-shadow: none;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .app-main > * { min-width: 0; }
+/* Home: lịch hôm nay toàn hàng, hồ sơ học tập và cá nhân cân đối. */
+.home-main .home-heading { display: grid; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.home-main .home-heading .lead:empty { display: none; }
+.home-main .home-heading .lead { max-width: none; }
+.home-main .panel { align-content: start; padding: 20px; gap: 14px; }
+.home-main .panel h2 { font-size: 1rem; }
+.home-main .sched-panel-head > a { font-size: var(--text-sm); font-weight: 600; }
+.home-main .facts { grid-template-columns: minmax(7rem, 0.8fr) minmax(0, 1.2fr); gap: 10px 16px; }
+.home-main .facts dt { font-size: 0.875rem; }
+.home-main .facts dd { font-size: 0.9rem; }
+.home-main .actions { padding-top: 12px; border-top: 1px solid var(--line); }
+.home-main .lead { font-size: 0.875rem; }
+.home-main #today-panel { border-top: 1px solid var(--line); }
+.home-main #account-panel .facts { grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr); }
+.home-main .home-footer { text-align: center; color: var(--ink-soft); font-size: 12px; padding: 14px 0 0; }
+@media (min-width: 1120px) {
+  body:is(.student-shell, .home-page):not(.admin-workspace) .home-main:has(#study-panel:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-main > :is(.home-heading, .alert, #today-panel, #account-panel, .home-footer) { grid-column: 1 / -1; }
+}
+/* Mobile: không giả định app-shell có nút mở sidebar. Giữ menu cuộn ngang,
+   mọi liên kết và nút hiện tại vẫn dùng được, không thêm JavaScript. */
+@media (max-width: 900px) {
+  body:is(.student-shell, .home-page):not(.admin-workspace):has(> .app-header) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: var(--student-topbar) auto minmax(0, 1fr);
+  }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-header .brand { grid-area: 1 / 1; padding: 0 12px; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-header .user-chip { grid-area: 1 / 2; padding: 0 12px 0 0; gap: 6px; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-header .user-name { display: none; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-header .app-nav {
+    grid-area: 2 / 1 / 3 / -1;
+    flex-direction: row;
+    position: sticky;
+    top: var(--student-topbar);
+    height: auto;
+    padding: 6px 10px;
+    overflow: auto hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-nav .nav-group { display: none; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-nav a { flex: 0 0 auto; min-height: 36px; white-space: nowrap; padding: 7px 10px; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-nav a[aria-current="page"]::before { inset: auto 8px 0; height: 2px; width: auto; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-main { grid-area: 3 / 1 / 4 / -1; padding: 20px 14px 28px; }
+  :is(.student-shell, .home-page):not(.admin-workspace) :is(.nav-toggle, .nav-backdrop) { display: none; }
+  body:is(.student-shell, .home-page):not(.admin-workspace).nav-open { overflow: auto; }
+}
+@media (max-width: 560px) {
+  :is(.student-shell, .home-page):not(.admin-workspace) .brand-text small { display: none; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .brand-text { font-size: 13px; }
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-header .user-chip .shell-icon { min-width: 30px; padding-inline: 5px; }
+  .home-main .panel { padding: 16px; }
+  .home-main .facts, .home-main #account-panel .facts { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .home-main .facts dd { margin-bottom: 8px; }
+  .home-main .actions > .button { flex: 1 1 auto; }
+}
+@media (max-width: 380px) {
+  :is(.student-shell, .home-page):not(.admin-workspace) .app-header .brand-text { display: none; }
+}
+
+
+/* ============================================================
+   BASIC LIGHT — hồ sơ, bảo mật và thông báo
+   Kế thừa token màu, sidebar và header từ giao diện Home.
+   Chỉ áp dụng cho 3 trang có class account-page.
+   ============================================================ */
+.account-page > [data-app-shell] { display: contents; }
+body.account-page:not(.admin-workspace):has(> [data-app-shell] > .app-header) {
+  display: grid;
+  grid-template-columns: var(--student-sidebar) minmax(0, 1fr);
+  grid-template-rows: var(--student-topbar) minmax(0, 1fr);
+}
+.account-main {
+  --account-width: 920px;
+  --account-form-width: 720px;
+  --account-control-border: #d8d8d8;
+}
+:root[data-theme="dark"] .account-main { --account-control-border: var(--line); }
+:is(.student-shell, .home-page):not(.admin-workspace) .account-main {
+  max-width: var(--account-width);
+  gap: 18px;
+}
+:is(.student-shell, .home-page):not(.admin-workspace) .account-main.password-main {
+  --account-width: 760px;
+  --account-form-width: 480px;
+}
+.account-main .page-heading { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.account-main .page-heading .lead { font-size: .875rem; max-width: none; }
+.account-main .account-card { width: 100%; padding: clamp(16px, 2.5vw, 26px); gap: 18px; align-content: start; }
+.account-main .account-card.panel-narrow { max-width: var(--account-form-width); margin-inline: auto; }
+.account-main .account-card h2 { font-size: 1rem; font-weight: 600; }
+.account-main .section-heading { display: grid; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.account-main .section-heading .hint, .account-main .hint { font-size: var(--text-sm); color: var(--ink-soft); }
+.account-main .form { gap: 16px; }
+.account-main .field { min-width: 0; gap: 6px; }
+.account-main .field label, .account-main legend { font-weight: 600; }
+.account-main .field :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--account-control-border);
+  min-height: 42px;
+  transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.account-main .field :is(input, select, textarea):not([aria-invalid="true"]):focus-visible { border-color: var(--focus); box-shadow: 0 0 0 3px var(--primary-soft); }
+.account-main .field :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--red); }
+.account-main .check input { accent-color: var(--primary); flex-shrink: 0; }
+.account-main .actions { padding-top: 14px; border-top: 1px solid var(--line); gap: 10px; }
+.account-main .account-back { text-align: center; font-size: var(--text-sm); }
+.account-main .account-back a { text-decoration: none; font-weight: 500; }
+.account-main .account-back a:hover { text-decoration: underline; }
+.account-main .account-footer { padding: 12px 0 0; text-align: center; font-size: 12px; color: var(--ink-soft); }
+.account-main .profile-facts { grid-template-columns: minmax(8rem, 10rem) minmax(0, 1fr); gap: 10px 16px; }
+.account-main .profile-facts dt { font-size: .875rem; }
+.account-main .profile-note { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--head); }
+.account-main #profile-form { padding-top: 16px; border-top: 1px solid var(--line); }
+.account-main .form-subtitle { margin: 0; font-size: .9375rem; font-weight: 600; }
+.account-main .reminder-toggle { padding: 12px; background: var(--head); border: 1px solid var(--line); border-radius: var(--radius-sm); font-weight: 600; }
+.account-main .remind-channels { min-width: 0; margin: 0; padding: 0; }
+.account-main .remind-channels .check { font-weight: 400; }
+.account-main .notif-toolbar { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.account-main .notif-toolbar h2 { margin-right: auto; }
+.account-main .notif-toolbar .check { font-size: var(--text-sm); }
+.account-main .notif-list:empty { display: none; }
+.account-main .notif-item { border-radius: 6px; padding: 14px 16px; transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease); }
+.account-main .notif-item.is-unread { background: var(--primary-soft); border-left: 3px solid var(--primary); }
+.account-main .notif-item:hover { border-color: var(--primary); }
+.account-main #notif-empty { padding: 26px 12px; text-align: center; background: var(--head); border: 1px dashed var(--line); border-radius: var(--radius-sm); }
+.account-main #load-more { justify-self: center; min-width: 120px; }
+@media (max-width: 900px) {
+  body.account-page:not(.admin-workspace):has(> [data-app-shell] > .app-header) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: var(--student-topbar) auto minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .account-main .profile-facts { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .account-main .profile-facts dd { margin-bottom: 8px; }
+  .account-main .account-card { gap: 14px; }
+  .account-main .actions > .button { flex: 1 1 100%; }
+  .account-main .notif-toolbar h2 { flex: 1 1 100%; }
+  .account-main .notif-toolbar > .button { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-main :is(.button, .field input, .field select, .field textarea, .notif-item) { transition: none; }
+}

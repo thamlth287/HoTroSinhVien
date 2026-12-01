@@ -1,0 +1,136 @@
+const headerMarkup = `<header class="app-header">
+    <a class="brand" href="/home.html">
+      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+    </a>
+    <nav class="app-nav" aria-label="Điều hướng chính">
+      <a href="/home.html">Trang chính</a>
+      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/progress.html" data-role="STUDENT" title="Tiến độ chương trình đào tạo" hidden>Tiến độ</a>
+      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
+      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
+      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
+      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
+      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
+      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
+      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
+      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
+      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
+      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
+      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
+    </nav>
+    <div class="user-chip">
+      <span class="user-name" id="header-name"></span>
+      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
+    </div>
+  </header>`;
+
+const themeKey = "htsv.theme";
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+function readTheme() {
+  try {
+    const saved = localStorage.getItem(themeKey);
+    return saved === "dark" || saved === "light" ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+}
+
+applyTheme(readTheme() ?? (systemTheme.matches ? "dark" : "light"));
+systemTheme.addEventListener("change", () => {
+  if (!readTheme()) applyTheme(systemTheme.matches ? "dark" : "light");
+});
+
+export function mountLayout(user) {
+  const mount = document.querySelector("[data-app-shell]");
+  if (mount) mount.outerHTML = headerMarkup;
+
+  const header = document.querySelector(".app-header");
+  if (!header || header.dataset.ready) return false;
+
+  header.dataset.ready = "true";
+  const chip = header.querySelector(".user-chip");
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "button button-secondary shell-icon";
+  chip.prepend(toggle);
+
+  function updateToggle() {
+    const dark = document.documentElement.dataset.theme === "dark";
+    const label = dark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
+    toggle.textContent = dark ? "☀" : "☾";
+    toggle.title = label;
+    toggle.setAttribute("aria-label", label);
+  }
+
+  toggle.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(themeKey, next);
+    } catch {
+      // Chế độ màu vẫn dùng được trong trang hiện tại.
+    }
+    updateToggle();
+  });
+  systemTheme.addEventListener("change", updateToggle);
+  updateToggle();
+
+  if (user?.role === "STUDENT") {
+    document.body.classList.add("student-shell");
+  }
+  return true;
+}
+
+export function buildStudentMenu() {
+  const nav = document.querySelector(".app-nav");
+  const chip = document.querySelector(".user-chip");
+
+  const review = document.createElement("a");
+  review.href = "/review/index.html";
+  review.textContent = "Ôn tập";
+
+  const feedback = document.createElement("a");
+  feedback.href = "/feedback.html";
+  feedback.textContent = "Góp ý";
+  nav.append(review, feedback);
+
+  const account = document.createElement("details");
+  account.className = "shell-account";
+  const summary = document.createElement("summary");
+  summary.className = "button button-secondary shell-icon";
+  summary.textContent = "⋯";
+  summary.title = "Tài khoản";
+  summary.setAttribute("aria-label", "Tài khoản");
+
+  const links = document.createElement("div");
+  for (const [href, label] of [
+    ["/notifications.html", "Thông báo"],
+    ["/profile.html", "Hồ sơ cá nhân"],
+    ["/change-password.html", "Đổi mật khẩu"]
+  ]) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = label;
+    if (link.pathname === location.pathname) link.setAttribute("aria-current", "page");
+    links.append(link);
+  }
+
+  account.append(summary, links);
+  chip.insertBefore(account, chip.querySelector("#logout"));
+  document.addEventListener("click", event => {
+    if (!account.contains(event.target)) account.open = false;
+  });
+  account.addEventListener("keydown", event => {
+    if (account.open && event.key === "Escape") {
+      account.open = false;
+      summary.focus();
+    }
+  });
+}

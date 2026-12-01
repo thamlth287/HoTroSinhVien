@@ -1,7 +1,9 @@
 // Quản trị viên tải PDF điểm của Khảo thí, xem trước, ghi điểm vào bảng điểm sinh viên.
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { hideAlert, setBusy, showAlert } from "../ui.js";
+import { element as el, confirmAdmin } from "../admin-ui.js";
 
 const TYPES = { ORIGINAL: "Bảng điểm học phần", RETAKE: "Thi lại", CORRECTION: "Phúc khảo, đính chính" };
 const BATCH_STATUS = {
@@ -18,21 +20,8 @@ const ROW_STATUS = {
 };
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
   start();
-}
-
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (value === undefined || value === null || value === false) continue;
-    if (key === "class") node.className = value;
-    else if (key === "text") node.textContent = value;
-    else if (key in node) node[key] = value;
-    else node.setAttribute(key, value === true ? "" : value);
-  }
-  node.append(...children.filter((c) => c !== null && c !== undefined));
-  return node;
 }
 
 const fmt = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: 2 }));
@@ -93,7 +82,7 @@ function start() {
       const data = await api(`/api/admin/grade-imports/${id}?${params}`);
       if (no !== request) return;
       show(data);
-      if (!keepFilter) detail.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (!keepFilter) scrollToAdminPanel(detail);
     } catch (error) {
       showAlert(alertBox, "error", error.message);
     }
@@ -289,7 +278,7 @@ function start() {
     }
     const mode = afterRead.value;
     if (files.length > 1 || mode !== "none") {
-      if (mode !== "none" && !window.confirm(
+      if (mode !== "none" && !await confirmAdmin(
         `Xử lý ${files.length} file theo thứ tự:\n${files.map((f, i) => `${i + 1}. ${f.name}`).join("\n")}\n\n`
         + (mode === "skip"
           ? "Điểm hợp lệ được ghi ngay vào bảng điểm sinh viên; dòng lỗi bị bỏ qua và KHÔNG ghi lại được. Tiếp tục?"
@@ -338,7 +327,7 @@ function start() {
       showAlert(alertBox, b.invalidRows ? "info" : "success",
         `Đọc được ${b.totalRows} dòng, học kỳ ${b.semesterName}.`
         + (b.invalidRows ? ` Có ${b.invalidRows} dòng lỗi, xem tab Lỗi.` : " Kiểm tra rồi bấm Ghi điểm."));
-      detail.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToAdminPanel(detail);
     } catch (error) {
       showAlert(alertBox, "error", error.message);
     } finally {
@@ -368,7 +357,7 @@ function start() {
       showAlert(alertBox, "error", `Còn ${b.invalidRows} dòng lỗi. Sửa rồi bấm Kiểm tra lại, hoặc chọn "Bỏ qua các dòng lỗi".`);
       return;
     }
-    if (!window.confirm(`Ghi điểm của đợt "${b.fileName}" vào bảng điểm sinh viên? Sau khi ghi không xoá được đợt này.`)) return;
+    if (!await confirmAdmin(`Ghi điểm của đợt "${b.fileName}" vào bảng điểm sinh viên? Sau khi ghi không xoá được đợt này.`)) return;
     hideAlert(alertBox);
     setBusy(commit, true, "Đang ghi…");
     try {
@@ -387,7 +376,7 @@ function start() {
   removeButton.addEventListener("click", async () => {
     const b = current.batch;
     const imported = b.status === "IMPORTED";
-    if (!window.confirm(imported
+    if (!await confirmAdmin(imported
       ? `Huỷ đợt "${b.fileName}" đã ghi điểm?\n\nBảng điểm sinh viên được trả về như trước khi ghi đợt này: môn do đợt này thêm sẽ bị xoá, môn đã có được khôi phục điểm cũ. Các dòng đang chờ sinh viên tạo tài khoản cũng bị xoá. Không hoàn tác được.`
       : `Xoá đợt "${b.fileName}"? Điểm chưa được ghi nên bảng điểm sinh viên không đổi.`)) return;
     setBusy(removeButton, true, imported ? "Đang huỷ…" : "Đang xoá…");

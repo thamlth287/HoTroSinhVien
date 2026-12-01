@@ -4,39 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
   <title>Nhập điểm - Quản trị - Hỗ trợ sinh viên KMA</title>
 </head>
-<body>
-  <header class="app-header">
-    <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
-    </a>
-    <nav class="app-nav" aria-label="Điều hướng chính">
-      <a href="/home.html">Trang chính</a>
-      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
-      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
-      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
-      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
-      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
-      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
-      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
-      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
-      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
-      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
-      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
-      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
-      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
-      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
-    </nav>
-    <div class="user-chip">
-      <span class="user-name" id="header-name"></span>
-      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
-    </div>
-  </header>
+<body class="admin-workspace">
+  <header class="app-header"></header>
   <main class="app-main">
-  <main class="app-main app-main-wide">
-    <h1>Nhập điểm từ Khảo thí</h1>
+    <div class="admin-page-title">
+      <h1>Nhập điểm từ Khảo thí</h1>
+    </div>
     <div class="alert" id="alert"></div>
 
     <section class="panel" aria-labelledby="upload-title">

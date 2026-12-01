@@ -1,5 +1,6 @@
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 
 const $ = (id) => document.getElementById(id);
 const endpoint = "/api/review";
@@ -104,7 +105,7 @@ async function openSet(id) {
     $("title").value = set.title;
     selectCourse(set.courseId);
     $("template").value = set.template;
-    $("title").focus();
+    scrollToAdminPanel($("create").closest(".panel"), $("title"));
   } finally {
     loadingSet = false;
     $("review-save").disabled = false;
@@ -299,7 +300,8 @@ async function init() {
     window.location.replace("/home.html");
     return;
   }
-  initAppShell();
+  if (isAdmin) initAdminShell();
+  else initAppShell();
   await run(loadCourses);
   $("course-search").addEventListener("input", () =>
     refreshCourseOptions("course", "course-search", "Chọn môn học"));

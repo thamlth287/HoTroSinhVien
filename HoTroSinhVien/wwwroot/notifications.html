@@ -6,47 +6,23 @@
   <link rel="stylesheet" href="/css/app.css">
   <title>Thông báo - Hỗ trợ sinh viên KMA</title>
 </head>
-<body>
-  <header class="app-header">
-    <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
-    </a>
-    <nav class="app-nav" aria-label="Điều hướng chính">
-      <a href="/home.html">Trang chính</a>
-      <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
-      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
-      <a href="/gpa/progress.html" data-role="STUDENT" hidden>Tiến độ CTĐT</a>
-      <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
-      <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
-      <a href="/admin/stats.html" data-role="ADMIN" hidden>Thống kê</a>
-      <a href="/admin/announcements.html" data-role="ADMIN" hidden>Thông báo chung</a>
-      <a href="/admin/feedbacks.html" data-role="ADMIN" hidden>Góp ý</a>
-      <a href="/admin/semesters.html" data-role="ADMIN" hidden>Học kỳ</a>
-      <a href="/admin/courses.html" data-role="ADMIN" hidden>Môn học</a>
-      <a href="/admin/programs.html" data-role="ADMIN" hidden>Chương trình ĐT</a>
-      <a href="/admin/sections.html" data-role="ADMIN" hidden>Lớp học phần</a>
-      <a href="/admin/grade-imports.html" data-role="ADMIN" hidden>Nhập điểm</a>
-      <a href="/admin/student-grades.html" data-role="ADMIN" hidden>Bảng điểm SV</a>
-    </nav>
-    <div class="user-chip">
-      <span class="user-name" id="header-name"></span>
-      <button class="button button-secondary" type="button" id="logout">Đăng xuất</button>
-    </div>
-  </header>
-  <main class="app-main">
-    <div>
+<body class="student-shell account-page">
+  <div data-app-shell></div>
+  <main class="app-main account-main notifications-main">
+    <div class="page-heading">
       <h1>Thông báo</h1>
       <p class="lead">Nhắc lịch học và thông báo của hệ thống.</p>
     </div>
 
-    <div class="alert" id="alert"></div>
+    <div class="alert" id="alert" role="status"></div>
 
-    <section class="panel" aria-labelledby="remind-title" id="remind-panel" hidden>
-      <h2 class="sched-sync-title" id="remind-title">Cài đặt nhắc lịch</h2>
-      <p class="hint">Nhắc trước giờ các buổi trong <a href="/schedule/index.html">Lịch học</a> (lớp trên trường và lịch cá nhân).</p>
+    <section class="panel account-card" aria-labelledby="remind-title" id="remind-panel" hidden>
+      <div class="section-heading">
+        <h2 class="sched-sync-title" id="remind-title">Cài đặt nhắc lịch</h2>
+        <p class="hint">Nhắc trước giờ các buổi trong <a href="/schedule/index.html">Lịch học</a> (lớp trên trường và lịch cá nhân).</p>
+      </div>
       <form class="form form-grid" id="remind-form" novalidate>
-        <label class="check field-wide">
+        <label class="check field-wide reminder-toggle">
           <input id="remind-enabled" name="isEnabled" type="checkbox">
           <span>Bật nhắc lịch</span>
         </label>
@@ -81,7 +57,7 @@
       </form>
     </section>
 
-    <section aria-labelledby="inbox-title">
+    <section class="panel account-card" aria-labelledby="inbox-title">
       <div class="notif-toolbar">
         <h2 class="sched-sync-title" id="inbox-title">Hộp thông báo</h2>
         <label class="check"><input type="checkbox" id="unread-only"><span>Chỉ chưa đọc</span></label>
@@ -91,6 +67,7 @@
       <p class="sched-none" id="notif-empty" hidden>Chưa có thông báo nào.</p>
       <button class="button button-secondary" type="button" id="load-more" hidden>Xem thêm</button>
     </section>
+    <footer class="account-footer">HỌC VIỆN KỸ THUẬT MẬT MÃ · Hệ thống hỗ trợ sinh viên</footer>
   </main>
   <script type="module" src="/js/pages/notifications.js"></script>
 </body>

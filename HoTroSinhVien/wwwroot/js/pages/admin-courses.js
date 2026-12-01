@@ -1,11 +1,13 @@
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert, showFieldErrors } from "../ui.js";
+import { cell, actionButton, confirmAdmin } from "../admin-ui.js";
 
 const PAGE_SIZE = 20;
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
 
   const form = document.getElementById("course-form");
   const alertBox = document.getElementById("alert");
@@ -42,22 +44,6 @@ if (requireLogin() && requireAdmin()) {
   });
 
   // Danh sách
-
-  function cell(text, className) {
-    const td = document.createElement("td");
-    td.textContent = text;
-    if (className) td.className = className;
-    return td;
-  }
-
-  function actionButton(label, onClick, extraClass = "") {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `button button-link ${extraClass}`.trim();
-    button.textContent = label;
-    button.addEventListener("click", onClick);
-    return button;
-  }
 
   function render() {
     const { items, totalCount, totalPages } = result;
@@ -165,8 +151,7 @@ if (requireLogin() && requireAdmin()) {
     clearErrors(form);
     hideAlert(alertBox);
     render();
-    form.scrollIntoView({ behavior: "smooth", block: "start" });
-    nameInput.focus({ preventScroll: true });
+    scrollToAdminPanel(form.closest(".panel"), nameInput);
   }
 
   function resetForm() {
@@ -218,7 +203,7 @@ if (requireLogin() && requireAdmin()) {
   // Xoá
 
   async function remove(course) {
-    if (!window.confirm(`Xoá môn ${label(course)}? Thao tác này không hoàn tác được.`)) return;
+    if (!await confirmAdmin(`Xoá môn ${label(course)}? Thao tác này không hoàn tác được.`)) return;
     hideAlert(alertBox);
     try {
       const response = await api(`/api/admin/courses/${course.id}`, { method: "DELETE" });

@@ -1,0 +1,241 @@
+body.ruby[data-ruby-theme="light"] {
+  color-scheme: light;
+  --paper: #F5F7FA;
+  --surface: #FFFFFF;
+  --head: #EDF2F8;
+  --line: #D8DFE9;
+  --ink: #19283B;
+  --ink-soft: #516175;
+  --navy: #193754;
+  --primary: #245B96;
+  --primary-dark: #194575;
+  --primary-soft: #E9F1FB;
+  --focus: #367BC3;
+  --action: #B52F40;
+  --action-hover: #972436;
+  --portrait-bg: #DFE6EF;
+  --portrait-ink: #6B7C92;
+  background: var(--paper);
+}
+
+body.ruby[data-ruby-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111821;
+  --surface: #1B2531;
+  --head: #233041;
+  --line: #38485B;
+  --ink: #E7EDF6;
+  --ink-soft: #B4C1D1;
+  --navy: #162536;
+  --primary: #97BFF0;
+  --primary-dark: #BAD7F7;
+  --primary-soft: #263A51;
+  --focus: #A4CAFA;
+  --action: #AA394A;
+  --action-hover: #BC4355;
+  --portrait-bg: #39495D;
+  --portrait-ink: #C3CFDC;
+  background: var(--paper);
+}
+
+.ruby[data-ruby-theme] .app-header {
+  position: relative;
+  z-index: 5;
+  background: var(--navy);
+  border-top: 3px solid var(--action);
+}
+
+.ruby[data-ruby-theme="dark"] :is(.app-header, .app-main) {
+  filter: none;
+}
+
+.ruby[data-ruby-theme] .button-primary {
+  background: var(--action);
+  border-color: var(--action);
+  color: white;
+}
+
+.ruby[data-ruby-theme] .button-primary:hover {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+}
+
+.ruby[data-ruby-theme] .app-nav a[aria-current="page"] {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  box-shadow: inset 0 -2px var(--primary);
+}
+
+.ruby[data-ruby-theme] .app-header .ruby-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid #FFFFFF66;
+  background: var(--portrait-bg);
+}
+
+.ruby-avatar > span,
+.ruby-avatar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ruby .app-header .user-chip #notif-link {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #FFFFFF55;
+  border-radius: 50%;
+  color: #FFFFFF;
+  background: transparent;
+}
+
+.ruby .app-header .user-chip #notif-link:hover {
+  background: #FFFFFF20;
+}
+
+#notif-link .student-bell {
+  display: block;
+  width: 23px;
+  height: 23px;
+}
+
+.ruby #notif-link .notif-badge:not([hidden]) {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 18px;
+  padding-inline: 3px;
+  border: 2px solid var(--navy);
+  background: var(--action);
+  color: #FFFFFF;
+  line-height: 15px;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* KMA PALETTE START */
+body.ruby[data-ruby-theme="light"] {
+  color-scheme: light;
+  --paper: #F7F7F9;
+  --surface: #FFFFFF;
+  --head: #F2F3F5;
+  --line: #DFE1E6;
+  --ink: #232630;
+  --ink-soft: #5C626F;
+
+  --navy: #C62337;
+  --action: #C62337;
+  --action-hover: #A81B2D;
+  --primary: #BC2033;
+  --primary-dark: #991B2B;
+  --primary-soft: #FBECEF;
+
+  --link-blue: #28689A;
+  --link-blue-hover: #194F79;
+  --focus: #307CB3;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body.ruby[data-ruby-theme="dark"] {
+  color-scheme: dark;
+  --paper: #151619;
+  --surface: #1E2025;
+  --head: #272A30;
+  --line: #393D46;
+  --ink: #EDEEF2;
+  --ink-soft: #B7BBC5;
+
+  --navy: #272025;
+  --action: #AF3042;
+  --action-hover: #C0384B;
+  --primary: #F08A97;
+  --primary-dark: #FFB0BB;
+  --primary-soft: #39252B;
+
+  --link-blue: #8AB7DA;
+  --link-blue-hover: #B5D6EE;
+  --focus: #8AB7DA;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Header đỏ ở chế độ sáng; nền than và đường nhấn đỏ ở chế độ tối. */
+body.ruby[data-ruby-theme] .app-header {
+  background: var(--navy);
+  border-top: 3px solid var(--action-hover);
+}
+
+body.ruby[data-ruby-theme] .app-header :is(.brand, .user-chip) {
+  background: transparent;
+  color: #FFFFFF;
+}
+
+/* Thanh tab trung tính để tab hiện tại dễ nhận ra. */
+body.ruby[data-ruby-theme] .app-header .app-nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+body.ruby[data-ruby-theme] .app-nav a {
+  color: var(--ink-soft);
+}
+
+body.ruby[data-ruby-theme] .app-nav a:hover,
+body.ruby[data-ruby-theme] .app-nav a[aria-current="page"] {
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+
+body.ruby[data-ruby-theme] .app-nav a[aria-current="page"] {
+  box-shadow: inset 0 -2px var(--primary);
+}
+
+/* Các tiêu đề dùng màu chữ chính; đỏ dành cho thao tác và lựa chọn. */
+body.ruby[data-ruby-theme] .app-main :is(h1, h2, h3) {
+  color: var(--ink);
+}
+
+body.ruby[data-ruby-theme] .button-primary {
+  color: #FFFFFF;
+  background: var(--action);
+  border-color: var(--action);
+}
+
+body.ruby[data-ruby-theme] .button-primary:hover {
+  background: var(--action-hover);
+  border-color: var(--action-hover);
+}
+
+body.ruby[data-ruby-theme] .review-option:has(input:checked) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+body.ruby[data-ruby-theme] input:is([type="radio"], [type="checkbox"]) {
+  accent-color: var(--action);
+}
+
+/* Xanh nước biển là màu phụ cho liên kết văn bản và tiêu điểm bàn phím. */
+body.ruby[data-ruby-theme] .app-main a:not(.button, .review-jump) {
+  color: var(--link-blue);
+}
+
+body.ruby[data-ruby-theme] .app-main a:not(.button, .review-jump):hover {
+  color: var(--link-blue-hover);
+}
+
+body.ruby[data-ruby-theme] :focus-visible {
+  outline-color: var(--focus);
+}
+/* KMA PALETTE END */

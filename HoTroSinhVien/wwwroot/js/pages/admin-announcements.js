@@ -1,13 +1,15 @@
 // Quản trị viên gửi, sửa, xoá thông báo chung cho sinh viên.
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, readForm, setBusy, showAlert } from "../ui.js";
+import { confirmAdmin, actionButton } from "../admin-ui.js";
 
 const PAGE_SIZE = 20;
 const CONTENT_MAX = 1000;
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
   start();
 }
 
@@ -117,18 +119,8 @@ function start() {
 
     const actions = document.createElement("div");
     actions.className = "actions";
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.className = "button button-link";
-    edit.textContent = "Sửa";
-    edit.setAttribute("aria-label", `Sửa ${a.title}`);
-    edit.addEventListener("click", () => startEdit(a));
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "button button-link danger";
-    remove.textContent = "Xoá";
-    remove.setAttribute("aria-label", `Xoá ${a.title}`);
-    remove.addEventListener("click", () => removeItem(a));
+    const edit = actionButton("Sửa", () => startEdit(a), "", `Sửa ${a.title}`);
+    const remove = actionButton("Xoá", () => removeItem(a), "danger", `Xoá ${a.title}`);
     actions.append(edit, remove);
 
     li.append(info, actions);
@@ -174,8 +166,7 @@ function start() {
     updateCount();
     updateRecipients();
     render();
-    form.scrollIntoView({ behavior: "smooth", block: "start" });
-    titleInput.focus({ preventScroll: true });
+    scrollToAdminPanel(form.closest(".panel"), titleInput);
   }
 
   function stopEdit() {
@@ -195,7 +186,7 @@ function start() {
   cancelEdit.addEventListener("click", stopEdit);
 
   async function removeItem(a) {
-    if (!window.confirm(`Xoá "${a.title}"? Sinh viên sẽ không còn thấy thông báo này.`)) return;
+    if (!await confirmAdmin(`Xoá "${a.title}"? Sinh viên sẽ không còn thấy thông báo này.`)) return;
     hideAlert(alertBox);
     try {
       const data = await api(`/api/admin/announcements/${a.id}`, { method: "DELETE" });

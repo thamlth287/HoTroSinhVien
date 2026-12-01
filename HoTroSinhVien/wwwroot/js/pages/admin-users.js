@@ -1,7 +1,9 @@
 // UC13 Quản lý người dùng (chỉ Admin).
 import { api, requireLogin, session } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert } from "../ui.js";
+import { actionButton, textElement as el, confirmAdmin } from "../admin-ui.js";
 
 const PAGE_SIZE = 20;
 const STATUS = {
@@ -12,7 +14,7 @@ const STATUS = {
 const ROLE = { STUDENT: "Sinh viên", ADMIN: "Quản trị viên" };
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
   start();
 }
 
@@ -42,13 +44,6 @@ function randomPassword() {
     [chars[i], chars[j]] = [chars[j], chars[i]];
   }
   return chars.join("");
-}
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined && text !== null) node.textContent = text;
-  return node;
 }
 
 function start() {
@@ -84,14 +79,6 @@ function start() {
   }
 
   // Danh sách
-  function actionButton(text, onClick, extra = "", label = text) {
-    const b = el("button", `button button-link ${extra}`.trim(), text);
-    b.type = "button";
-    b.setAttribute("aria-label", label);
-    b.addEventListener("click", onClick);
-    return b;
-  }
-
   function render(data) {
     const totalPages = Math.max(1, Math.ceil(data.totalCount / data.pageSize));
     summary.textContent = data.totalCount ? `${data.totalCount} tài khoản` : "Không có tài khoản nào khớp bộ lọc.";
@@ -166,7 +153,7 @@ function start() {
   }
 
   async function lock(u) {
-    if (!window.confirm(`Khoá tài khoản ${u.userId} (${u.fullName})? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`)) return;
+    if (!await confirmAdmin(`Khoá tài khoản ${u.userId} (${u.fullName})? Người này sẽ bị đăng xuất khỏi mọi thiết bị.`)) return;
     hideAlert(alertBox);
     try {
       const r = await api(`/api/admin/users/${encodeURIComponent(u.userId)}/lock`, { method: "POST" });
@@ -216,8 +203,7 @@ function start() {
       + "Hãy báo mật khẩu tạm trực tiếp cho người đó, hệ thống không gửi đi."
       + (u.status === "LOCKED" ? " Tài khoản đang bị khoá: cần mở khoá thì mới đăng nhập được." : "");
     pwPanel.hidden = false;
-    pwPanel.scrollIntoView({ block: "start" });
-    pwInput.focus();
+    scrollToAdminPanel(pwPanel, pwInput);
   }
 
   function closePassword() {
@@ -271,8 +257,7 @@ function start() {
     clearErrors(adminForm);
     adminForm.reset();
     adminPanel.hidden = false;
-    adminPanel.scrollIntoView({ block: "start" });
-    document.getElementById("a-userId").focus();
+    scrollToAdminPanel(adminPanel, document.getElementById("a-userId"));
   });
   document.getElementById("admin-cancel").addEventListener("click", closeAdminForm);
   document.getElementById("admin-generate").addEventListener("click", () => {

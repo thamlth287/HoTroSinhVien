@@ -1,6 +1,8 @@
 import { api, requireLogin } from "../api.js";
-import { initAppShell, requireAdmin } from "../app-shell.js";
+import { requireAdmin } from "../app-shell.js";
+import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert, showFieldErrors } from "../ui.js";
+import { cell, actionButton, confirmAdmin } from "../admin-ui.js";
 
 const PAGE_SIZE = 20;
 const DAYS = [2, 3, 4, 5, 6, 7, 8];
@@ -30,7 +32,7 @@ function option(value, text, selected = false) {
 }
 
 if (requireLogin() && requireAdmin()) {
-  initAppShell();
+  initAdminShell();
 
   const form = document.getElementById("section-form");
   const alertBox = document.getElementById("alert");
@@ -223,13 +225,6 @@ if (requireLogin() && requireAdmin()) {
 
   // Danh sách
 
-  function cell(text, className) {
-    const td = document.createElement("td");
-    td.textContent = text;
-    if (className) td.className = className;
-    return td;
-  }
-
   function stacked(main, sub) {
     const td = document.createElement("td");
     td.className = "wrap";
@@ -243,15 +238,6 @@ if (requireLogin() && requireAdmin()) {
       td.append(small);
     }
     return td;
-  }
-
-  function actionButton(label, onClick, extraClass = "") {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `button button-link ${extraClass}`.trim();
-    button.textContent = label;
-    button.addEventListener("click", onClick);
-    return button;
   }
 
   function render() {
@@ -371,7 +357,7 @@ if (requireLogin() && requireAdmin()) {
     submit.textContent = "Lưu thay đổi";
     cancelEdit.hidden = false;
     render();
-    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToAdminPanel(form.closest(".panel"), sectionCodeInput);
   }
 
   cancelEdit.addEventListener("click", resetForm);
@@ -432,7 +418,7 @@ if (requireLogin() && requireAdmin()) {
   });
 
   async function remove(s) {
-    if (!window.confirm(`Xoá lớp ${s.sectionCode}? Các buổi học của lớp cũng bị xoá.`)) return;
+    if (!await confirmAdmin(`Xoá lớp ${s.sectionCode}? Các buổi học của lớp cũng bị xoá.`)) return;
     hideAlert(alertBox);
     try {
       const response = await api(`/api/admin/sections/${s.id}`, { method: "DELETE" });
