@@ -1601,6 +1601,110 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.ReviewAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AnswersJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("answers_json");
+
+                    b.Property<bool>("CanAdvance")
+                        .HasColumnType("bit")
+                        .HasColumnName("can_advance");
+
+                    b.Property<DateTimeOffset?>("Deadline")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("deadline");
+
+                    b.Property<bool>("Finished")
+                        .HasColumnType("bit")
+                        .HasColumnName("finished");
+
+                    b.Property<bool>("IsExam")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_exam");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int")
+                        .HasColumnName("position");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("questions_json");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_attempts");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_review_attempts_student_id");
+
+                    b.ToTable("review_attempts", (string)null);
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.ReviewSet", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("owner_id");
+
+                    b.Property<int>("QuestionCount")
+                        .HasColumnType("int")
+                        .HasColumnName("question_count");
+
+                    b.Property<string>("QuestionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("questions_json");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_sets");
+
+                    b.HasIndex("CourseId")
+                        .HasDatabaseName("ix_review_sets_course_id");
+
+                    b.HasIndex("OwnerId", "CourseId")
+                        .HasDatabaseName("ix_review_sets_owner_id_course_id");
+
+                    b.ToTable("review_sets", (string)null);
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.SchedulePlan", b =>
                 {
                     b.Property<int>("PlanId")
@@ -2948,6 +3052,34 @@ namespace HoTroSinhVien.Migrations
                         .HasConstraintName("fk_reminder_settings_student_id");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.ReviewAttempt", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_review_attempts_student_id");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.ReviewSet", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_review_sets_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_review_sets_owner_id");
+
+                    b.Navigation("Course");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.SchedulePlan", b =>

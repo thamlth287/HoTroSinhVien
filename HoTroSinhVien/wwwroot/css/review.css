@@ -1,0 +1,19 @@
+.review .panel { margin-bottom: 1rem; }
+.review #filter { margin: .3rem 0 1rem; }
+.review #template { width: 100%; font-family: ui-monospace, monospace; }
+.review .review-settings, .review .review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  margin: .75rem 0;
+}
+.review .review-settings input[type="number"] { width: 6rem; }
+.review .review-check, .review .review-option { display: flex; align-items: baseline; gap: .5rem; }
+.review .review-check input, .review .review-option input { width: auto; }
+.review .review-set, .review .review-question { padding: .85rem 0; border-top: 1px solid #d7dee7; }
+.review .review-question { min-width: 0; border-right: 0; border-bottom: 0; border-left: 0; }
+.review .review-question legend { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review .review-option { margin: .45rem 0; overflow-wrap: anywhere; }
+.review #timer { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.review [hidden] { display: none !important; }

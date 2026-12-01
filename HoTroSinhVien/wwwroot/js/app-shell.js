@@ -49,6 +49,13 @@ function buildSideMenu(user) {
   if (first("STUDENT")) first("STUDENT").before(group("Học tập"));
   if (first("ADMIN")) first("ADMIN").before(group("Quản trị"));
 
+  const reviewLink = document.createElement("a");
+  if (user?.role === "STUDENT" || user?.role === "ADMIN") {
+    reviewLink.href = user.role === "ADMIN" ? "/admin/review.html" : "/review/index.html";
+    reviewLink.textContent = user.role === "ADMIN" ? "Bộ đề ôn tập" : "Ôn tập";
+    nav.append(reviewLink);
+  }
+
   nav.append(group("Tài khoản"));
   const accountLinks = [["/notifications.html", "Thông báo"], ["/profile.html", "Thông tin cá nhân"], ["/change-password.html", "Đổi mật khẩu"]];
   if (user?.role === "STUDENT") accountLinks.push(["/feedback.html", "Góp ý"]);
