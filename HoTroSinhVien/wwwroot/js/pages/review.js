@@ -1,6 +1,6 @@
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
-import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
+let scrollToAdminPanel;
 
 const $ = (id) => document.getElementById(id);
 const endpoint = "/api/review";
@@ -167,6 +167,9 @@ async function start(id, isExam) {
 }
 
 function showAttempt(data) {
+  $("review-effects").replaceChildren();
+  $("feedback").removeAttribute("data-result");
+  $("review-progress").textContent = !data.finished && !data.isExam ? `Câu ${data.questions[0].index + 1} / ${data.total}` : "";
   attempt = data;
   clearInterval(timer);
   $("catalog").hidden = true;
@@ -185,6 +188,11 @@ function showAttempt(data) {
   }
 
   $("questions").append(...data.questions.map(question => renderQuestion(question, data)));
+  if (!data.isExam) {
+    const hint = data.questions[0].options.length ? "1–4 chọn A–D · " : "";
+    $("review-progress").textContent += "  ·  " + hint + "Enter kiểm tra / chuyển câu";
+    (data.canAdvance ? $("next") : $("questions").querySelector("input"))?.focus();
+  }
   if (!data.deadline) return;
   deadline = performance.now() + Math.max(0, Date.parse(data.deadline) - Date.parse(data.serverTime));
   timer = setInterval(tick, 250);
@@ -198,6 +206,83 @@ function tick() {
   clearInterval(timer);
   $("feedback").textContent = "Đã hết giờ. Đang lấy kết quả…";
   void run(finish);
+}
+
+let feedbackAudio;
+function prepareChime() {
+  try {
+    feedbackAudio ??= new AudioContext();
+    if (feedbackAudio.state === "suspended") void feedbackAudio.resume().catch(() => {});
+  } catch { /* Âm thanh là tùy chọn của trình duyệt. */ }
+}
+
+function celebrate() {
+  if (feedbackAudio?.state === "running") {
+    const now = feedbackAudio.currentTime;
+    const tone = feedbackAudio.createOscillator();
+    const volume = feedbackAudio.createGain();
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(1175, now);
+    tone.frequency.exponentialRampToValueAtTime(1760, now + .065);
+    volume.gain.setValueAtTime(.001, now);
+    volume.gain.exponentialRampToValueAtTime(.09, now + .015);
+    volume.gain.exponentialRampToValueAtTime(.001, now + .36);
+    tone.connect(volume).connect(feedbackAudio.destination);
+    tone.start(now);
+    tone.stop(now + .37);
+  }
+  const layer = $("review-effects");
+  layer.replaceChildren();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const [x, y, delay] of [[50, 34, 0], [24, 45, 100], [76, 42, 170]]) {
+    const burst = element("div", "", "vortex-burst");
+    burst.style.left = x + "%";
+    burst.style.top = y + "%";
+    burst.style.setProperty("--delay", delay + "ms");
+    for (let i = 0; i < 24; i++) {
+      const streak = element("i", "", "vortex-streak");
+      streak.style.setProperty("--angle", (i * 15) + "deg");
+      streak.style.setProperty("--radius", (i % 2 ? 80 : 122) + "px");
+      streak.style.color = ["#fff3ad", "#62ecff", "#d69aff"][i % 3];
+      burst.append(streak);
+    }
+    layer.append(burst);
+    setTimeout(() => burst.remove(), 1350 + delay);
+  }
+}
+
+function showSadMoment() {
+  const veil = element("div", "", "review-veil");
+  veil.innerHTML = '<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="32" cy="32" r="27"/><path d="M18 24l8 3m12 0 8-3M23 44q9-10 18 0"/><circle cx="23" cy="31" r="1"/><circle cx="41" cy="31" r="1"/></svg>';
+  $("review-effects").replaceChildren(veil);
+  setTimeout(() => veil.remove(), 1000);
+}
+
+function practiceShortcut(event) {
+  if (!attempt || attempt.isExam || attempt.finished || $("attempt-panel").hidden ||
+      event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey ||
+      event.metaKey || event.shiftKey) return;
+  const target = event.target;
+  if (target.closest("dialog, textarea, select, [contenteditable=true], a, button:not(#next):not(.review-question button)")) return;
+  const fieldset = $("questions").querySelector("fieldset");
+  if (!fieldset || (target.matches("input") && !fieldset.contains(target))) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (!$("next").hidden) {
+      if (!$("next").disabled) $("next").click();
+    } else if (!fieldset.disabled) fieldset.querySelector("button").click();
+    return;
+  }
+  if (fieldset.disabled || !/^[1-4]$/.test(event.key)) return;
+  const key = "ABCD"[Number(event.key) - 1];
+  const input = fieldset.querySelector('.review-option input[value="' + key + '"]');
+  if (!input) return;
+  event.preventDefault();
+  if (!event.repeat) {
+    input.focus();
+    input.click();
+  }
 }
 
 function renderQuestion(question, data) {
@@ -251,6 +336,7 @@ function renderQuestion(question, data) {
     for (const input of inputs) input.addEventListener("change", saveChange);
     if (!question.options.length) fieldset.append(button("Lưu câu trả lời", saveChange, true));
   } else {
+    let wrongAttempts = 0;
     fieldset.disabled = data.canAdvance;
     fieldset.append(button("Kiểm tra đáp án", async () => {
       const answer = values();
@@ -258,12 +344,24 @@ function renderQuestion(question, data) {
         $("feedback").textContent = "Hãy nhập hoặc chọn đáp án.";
         return;
       }
+      prepareChime();
       fieldset.disabled = true;
       try {
         const result = await send(answer);
+        if (!fieldset.isConnected || $("attempt-panel").hidden) return;
         $("feedback").textContent = result.correct ? "Đúng! Bạn có thể chuyển câu." : "Sai. Hãy thử lại.";
+        $("feedback").dataset.result = result.correct ? "correct" : "wrong";
         $("next").hidden = !result.correct;
-        if (result.correct) return;
+        if (result.correct) {
+          $("next").focus();
+          celebrate();
+          return;
+        }
+        if (++wrongAttempts >= 3) {
+          const feedback = $("feedback");
+          feedback.textContent = "Chưa đúng. Bạn thử đọc lại câu hỏi nhé.";
+          showSadMoment();
+        }
       } catch (error) {
         fieldset.disabled = false;
         throw error;
@@ -300,9 +398,14 @@ async function init() {
     window.location.replace("/home.html");
     return;
   }
-  if (isAdmin) initAdminShell();
-  else initAppShell();
-  await run(loadCourses);
+  if (isAdmin) {
+    const admin = await import("../admin-shell.js");
+    scrollToAdminPanel = admin.scrollToAdminPanel;
+    admin.initAdminShell();
+  } else {
+    await run(initAppShell);
+  }
+  const coursesReady = run(loadCourses);
   $("course-search").addEventListener("input", () =>
     refreshCourseOptions("course", "course-search", "Chọn môn học"));
   $("filter-search").addEventListener("input", () =>
@@ -346,6 +449,11 @@ async function init() {
           ? await api(`${endpoint}/sets/${editingId}`, { method: "PUT", body })
           : await api(`${endpoint}/sets`, { method: "POST", body });
         resetEditor();
+        if (!isAdmin) {
+          $("review-library-tab").checked = true;
+          $("filter").value = "";
+          $("review-library-tab").focus();
+        }
         $("review-alert").textContent = `Đã lưu đề gồm ${result.questionCount} câu.`;
         await loadSets();
       } finally {
@@ -355,6 +463,7 @@ async function init() {
   });
 
   if (!isAdmin) {
+    document.addEventListener("keydown", practiceShortcut);
     $("finish").addEventListener("click", () => {
       if (confirm("Nộp bài thi thử ngay?")) void run(finish);
     });
@@ -373,6 +482,7 @@ async function init() {
       clearInterval(timer);
       await saving;
       sessionStorage.removeItem(resumeKey);
+      $("review-effects").replaceChildren();
       $("attempt-panel").hidden = true;
       $("catalog").hidden = false;
     }));
@@ -389,7 +499,7 @@ async function init() {
     }
   }
 
-  await loadSets();
+  await Promise.all([coursesReady, loadSets()]);
 }
 
 void run(init);

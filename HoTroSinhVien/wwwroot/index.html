@@ -4,46 +4,117 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/app.css">
-  <title>Đăng nhập - Hỗ trợ sinh viên KMA</title>
+  <title>Ôn tập - Hỗ trợ sinh viên KMA</title>
+  <link rel="stylesheet" href="/css/review.css?v=4">
 </head>
 <body>
-  <div class="auth-layout" data-card="optional">
-    <aside class="auth-aside">
-      <a class="brand" href="/index.html">
-        <span class="brand-mark" aria-hidden="true">KMA</span>
-        <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
-      </a>
-      <ul class="auth-aside-list">
-        <li><strong>Lịch học</strong>Thời khoá biểu lấy từ QLĐT, xem theo tuần, kèm lịch cá nhân.</li>
-        <li><strong>Điểm và GPA</strong>Tính GPA theo thang 4, đặt mục tiêu cho các kỳ sau.</li>
-        <li><strong>Lập lịch học</strong>Xếp thử các lớp trước khi đăng ký tín chỉ, báo trùng giờ.</li>
-        <li><strong>Nhắc lịch</strong>Thông báo và email trước giờ học.</li>
-      </ul>
-    </aside>
-    <main class="auth-panel">
-      <div class="auth-panel-inner">
-        <h1>Đăng nhập</h1>
-        <div class="alert" id="alert"></div>
-        <form class="form" id="login-form" novalidate>
+  <div data-app-shell></div>
+  <main class="app-main review" data-role="STUDENT">
+    <h1>Ôn tập</h1>
+    <p class="alert" id="review-alert" role="status"></p>
+    <div id="catalog">
+      <fieldset class="review-mode">
+        <legend class="review-sr">Không gian ôn tập</legend>
+        <label><input type="radio" name="mode" id="review-library-tab" aria-controls="review-library" checked><span>Bộ đề</span></label>
+        <label><input type="radio" name="mode" id="review-create-tab" aria-controls="review-editor"><span>Tạo đề</span></label>
+      </fieldset>
+      <section class="panel" id="review-library">
+        <h2>Bộ đề theo môn</h2>
+        <div class="review-filters"><div class="field">
+          <label for="filter-search">Tìm môn trong danh sách bộ đề</label>
+          <input id="filter-search" type="search" placeholder="Nhập mã hoặc tên môn">
+        </div>
+        <div class="field"><label for="filter">Lọc theo môn</label>
+        <select id="filter"><option value="">Tất cả môn</option></select></div></div>
+
+      
+        <div id="sets"></div>
+      </section>
+      <section class="panel" id="review-editor">
+        <h2 id="review-form-title">Tạo đề riêng</h2>
+        <form class="form" id="create">
           <div class="field">
-            <label for="userId">Mã sinh viên</label>
-            <input id="userId" name="userId" autocomplete="username" autocapitalize="characters" spellcheck="false" required maxlength="50" placeholder="VD: CT080101" aria-describedby="userId-error">
-            <p class="field-error" id="userId-error"></p>
-          </div>
-          <div class="field">
-            <div class="form-row">
-              <label for="password">Mật khẩu</label>
-              <a href="/forgot-password.html" class="hint">Quên mật khẩu?</a>
+            <label for="file">Nhập từ Excel, Word hoặc PDF (tối đa 2 MB)</label>
+            <input id="file" type="file" accept=".xls,.xlsx,.doc,.docx,.pdf">
+            <div class="review-actions">
+              <button class="button button-secondary" type="button" id="import">Nhập bộ đề từ file</button>
+              <a href="/templates/mau-bo-de-on-tap.xlsx" download>Tải mẫu Excel</a>
             </div>
-            <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="100" aria-describedby="password-error">
-            <p class="field-error" id="password-error"></p>
           </div>
-          <button class="button button-primary button-block" type="submit">Đăng nhập</button>
+          <details>
+            <summary>Xem mẫu file và cách điền</summary>
+            <p>Ghi mã môn hoặc tên môn trong danh mục ở dòng <strong>Môn</strong>. Excel dùng cột A của sheet đầu tiên, mỗi dòng một ô. Word và PDF trình bày mỗi mục trên một dòng.</p>
+            <pre>Môn: Lập trình Python
+Tên bộ đề: Ôn tập Python cơ bản
+
+Câu 1. Từ khóa nào khai báo một hàm trong Python?
+A. function
+*B. def
+C. func
+D. method
+
+Câu 2. Chọn tất cả kiểu dữ liệu có thể thay đổi.
+*A. list
+B. tuple
+*C. dict
+D. str
+
+Câu 3. Kết quả của len([2, 3]) là bao nhiêu?
+*"2"</pre>
+          </details>
+          <div class="field">
+            <label for="title">Tên bộ đề</label>
+            <input id="title" maxlength="200" required>
+          </div>
+          <div class="field">
+            <label for="course-search">Tìm môn học</label>
+            <input id="course-search" type="search" placeholder="Nhập mã hoặc tên môn">
+            <label for="course">Môn học</label>
+            <select id="course" required><option value="">Chọn môn học</option></select>
+          </div>
+          <div class="field">
+            <label for="template">Nội dung đề</label>
+            <textarea id="template" rows="12" maxlength="160000" required spellcheck="false"></textarea>
+          </div>
+          <button class="button button-primary" type="submit">Lưu đề riêng</button>
         </form>
-        <p class="auth-switch">Chưa có tài khoản? <a href="/register.html">Đăng ký bằng mã sinh viên</a></p>
+      </section>
+    </div>
+    <section class="panel" id="attempt-panel" hidden>
+      <h2 id="attempt-title">Bài làm</h2>
+      <p id="timer" role="timer"></p>
+      <p id="review-progress"></p>
+      <div class="review-workspace">
+        <div id="questions"></div>
+        <aside id="review-map-panel" aria-label="Điều hướng câu hỏi" hidden>
+          <h3>Câu hỏi</h3>
+          <p id="review-map-status" role="status"></p>
+          <div id="review-map"></div>
+        </aside>
       </div>
-    </main>
-  </div>
-  <script type="module" src="/js/pages/login.js"></script>
+      <p id="feedback" role="status"></p>
+      <div class="review-actions review-footer">
+        <button type="button" class="button button-primary" id="next" hidden>Câu tiếp theo</button>
+        <button type="button" class="button button-primary" id="finish" hidden>Nộp bài</button>
+        <button type="button" class="button button-secondary" id="back">Về danh sách</button>
+      </div>
+    </section>
+    <dialog id="review-exam-dialog" aria-labelledby="review-exam-title">
+      <form method="dialog" class="panel">
+        <h2 id="review-exam-title">Thiết lập thi thử</h2>
+        <p id="review-exam-set"></p>
+        <div class="review-settings">
+        <label>Thời gian thi thử (phút) <input type="number" id="minutes" value="30" min="1" max="180" required></label>
+        <label class="review-check"><input type="checkbox" id="shuffle"> Xáo thứ tự câu hỏi</label>
+      </div>
+        <div class="review-actions">
+          <button class="button button-primary" value="start">Bắt đầu thi</button>
+          <button class="button button-secondary" value="cancel" formnovalidate>Hủy</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+  <div id="review-effects" aria-hidden="true"></div>
+  <script type="module" src="/js/pages/review.js?v=4"></script>
 </body>
 </html>
