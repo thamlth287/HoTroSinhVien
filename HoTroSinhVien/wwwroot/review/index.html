@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/app.css">
   <title>Ôn tập - Hỗ trợ sinh viên KMA</title>
-  <link rel="stylesheet" href="/css/review.css">
+  <link rel="stylesheet" href="/css/review.css?v=4">
 </head>
 <body>
   <div data-app-shell></div>
@@ -13,25 +13,24 @@
     <h1>Ôn tập</h1>
     <p class="alert" id="review-alert" role="status"></p>
     <div id="catalog">
-      <div class="review-actions review-switch" role="group" aria-label="Không gian ôn tập">
-        <button type="button" class="button button-primary" id="review-library-tab"
-                aria-controls="review-library" aria-pressed="true">Bộ đề</button>
-        <button type="button" class="button button-secondary" id="review-create-tab"
-                aria-controls="review-editor" aria-pressed="false">Tạo đề</button>
-      </div>
+      <fieldset class="review-mode">
+        <legend class="review-sr">Không gian ôn tập</legend>
+        <label><input type="radio" name="mode" id="review-library-tab" aria-controls="review-library" checked><span>Bộ đề</span></label>
+        <label><input type="radio" name="mode" id="review-create-tab" aria-controls="review-editor"><span>Tạo đề</span></label>
+      </fieldset>
       <section class="panel" id="review-library">
         <h2>Bộ đề theo môn</h2>
-        <div class="field">
+        <div class="review-filters"><div class="field">
           <label for="filter-search">Tìm môn trong danh sách bộ đề</label>
           <input id="filter-search" type="search" placeholder="Nhập mã hoặc tên môn">
         </div>
-        <label for="filter">Lọc theo môn</label>
-        <select id="filter"><option value="">Tất cả môn</option></select>
+        <div class="field"><label for="filter">Lọc theo môn</label>
+        <select id="filter"><option value="">Tất cả môn</option></select></div></div>
 
       
         <div id="sets"></div>
       </section>
-      <section class="panel" id="review-editor" hidden>
+      <section class="panel" id="review-editor">
         <h2 id="review-form-title">Tạo đề riêng</h2>
         <form class="form" id="create">
           <div class="field">
@@ -94,7 +93,7 @@ Câu 3. Kết quả của len([2, 3]) là bao nhiêu?
         </aside>
       </div>
       <p id="feedback" role="status"></p>
-      <div class="review-actions">
+      <div class="review-actions review-footer">
         <button type="button" class="button button-primary" id="next" hidden>Câu tiếp theo</button>
         <button type="button" class="button button-primary" id="finish" hidden>Nộp bài</button>
         <button type="button" class="button button-secondary" id="back">Về danh sách</button>
@@ -115,6 +114,7 @@ Câu 3. Kết quả của len([2, 3]) là bao nhiêu?
       </form>
     </dialog>
   </main>
-  <script type="module" src="/js/pages/review.js"></script>
+  <div id="review-effects" aria-hidden="true"></div>
+  <script type="module" src="/js/pages/review.js?v=4"></script>
 </body>
 </html>

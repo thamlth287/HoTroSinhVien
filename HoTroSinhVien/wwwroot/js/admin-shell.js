@@ -197,7 +197,7 @@ function initAccount(header) {
 
   header.innerHTML = `
     <a class="brand" href="/admin/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
+      <img src="/images/LOGO.png" alt="Logo HỌC VIỆN KỸ THUẬT MẬT MÃ" width="64" height="64">
       <span class="brand-text">
         Quản trị KMA<small>Hỗ trợ sinh viên</small>
       </span>

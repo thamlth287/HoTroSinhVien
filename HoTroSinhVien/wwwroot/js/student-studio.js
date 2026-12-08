@@ -1,4 +1,4 @@
-import { toggleWorkspaceTheme } from "./layout.js";
+import { addOceanButton, toggleWorkspaceTheme } from "./layout.js";
 import { mountStudentVisuals } from "./student-visuals.js";
 
 export function mountStudentStudio(user) {
@@ -61,10 +61,11 @@ export function mountStudentStudio(user) {
   account.addEventListener("keydown", e => { if (e.key === "Escape") { open(false); avatar.focus(); } });
 
   const theme = control.querySelector(".ruby-theme");
+  addOceanButton(theme);
   function syncTheme() {
     const mode = document.documentElement.dataset.theme;
     body.dataset.rubyTheme = mode;
-    theme.textContent = mode === "dark" ? "☾  Tối" : "☀  Sáng";
+    theme.textContent = mode === "dark" ? "☾  Tối" : mode === "ocean" ? "☾" : "☀  Sáng";
     theme.setAttribute("aria-pressed", String(mode === "dark"));
     theme.setAttribute("aria-label", "Chế độ tối");
   }
@@ -113,3 +114,4 @@ export function mountStudentStudio(user) {
   body.append(scene, shortcuts);
   mountStudentVisuals({ avatar, chip, loadProfile: !user.mustChangePassword });
 }
+

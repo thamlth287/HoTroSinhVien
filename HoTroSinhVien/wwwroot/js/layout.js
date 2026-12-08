@@ -1,7 +1,7 @@
 const headerMarkup = `<header class="app-header">
     <a class="brand" href="/home.html">
-      <span class="brand-mark" aria-hidden="true">KMA</span>
-      <span class="brand-text"><small>Học viện Kỹ thuật Mật mã</small>Hệ thống hỗ trợ sinh viên</span>
+      <img src="/images/LOGO.png" alt="Logo HỌC VIỆN KỸ THUẬT MẬT MÃ" width="64" height="64">
+      <span class="brand-text"><medium>HỌC VIỆN KỸ THUẬT MẬT MÃ</medium>Hệ thống hỗ trợ sinh viên</span>
     </a>
     <nav class="app-nav" aria-label="Điều hướng chính">
       <a href="/home.html">Trang chính</a>
@@ -32,7 +32,7 @@ const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 function readTheme() {
   try {
     const saved = localStorage.getItem(themeKey);
-    return saved === "dark" || saved === "light" ? saved : null;
+    return ["light", "dark", "ocean"].includes(saved) ? saved : null;
   } catch {
     return null;
   }
@@ -43,14 +43,34 @@ function applyTheme(theme) {
   window.dispatchEvent(new Event("workspace-theme-change"));
 }
 
-export function toggleWorkspaceTheme() {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+function selectTheme(next) {
   try {
     localStorage.setItem(themeKey, next);
   } catch {
     // Chế độ màu vẫn dùng được trong trang hiện tại.
   }
   applyTheme(next);
+}
+
+export function toggleWorkspaceTheme() {
+  selectTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+}
+
+export function addOceanButton(toggle) {
+  if (toggle.parentElement.querySelector(".ocean-switch")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ocean-switch";
+  button.title = "Giao diện xanh biển";
+  button.setAttribute("aria-label", "Giao diện xanh biển");
+  button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9q3-3 6 0t6 0t6 0M3 15q3-3 6 0t6 0t6 0"/></svg><span>Xanh biển</span>';
+  const sync = () => button.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "ocean"));
+  button.addEventListener("click", () => {
+    selectTheme(document.documentElement.dataset.theme === "ocean" ? "light" : "ocean");
+  });
+  window.addEventListener("workspace-theme-change", sync);
+  toggle.after(button);
+  sync();
 }
 
 applyTheme(readTheme() ?? (systemTheme.matches ? "dark" : "light"));
@@ -77,6 +97,7 @@ export function mountLayout(user) {
   toggle.type = "button";
   toggle.className = "button button-secondary shell-icon";
   chip.prepend(toggle);
+  if (user?.role === "ADMIN") addOceanButton(toggle);
 
   function updateToggle() {
     const dark = document.documentElement.dataset.theme === "dark";
@@ -151,3 +172,4 @@ export function buildStudentMenu() {
     }
   });
 }
+

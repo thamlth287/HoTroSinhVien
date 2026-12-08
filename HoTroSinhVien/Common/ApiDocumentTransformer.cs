@@ -36,7 +36,7 @@ public sealed class ApiDocumentTransformer : IOpenApiDocumentTransformer
             Title = "HoTroSinhVien API",
             Version = "v1",
             Description =
-                "API của Hệ thống hỗ trợ sinh viên Học viện Kỹ thuật Mật mã.\n\n" +
+                "API của Hệ thống hỗ trợ sinh viên HỌC VIỆN KỸ THUẬT MẬT MÃ.\n\n" +
                 "**Đăng nhập:** gọi `POST /api/auth/login`, chép `accessToken` vào nút **Authorize**. " +
                 "Token hết hạn sau 30 phút; dùng `POST /api/auth/refresh` với `refreshToken` để lấy token mới.\n\n" +
                 "**Phân quyền:** vai trò STUDENT hoặc ADMIN lấy từ token. Nhóm *Quản trị* chỉ ADMIN gọi được (403 với sinh viên); " +

@@ -1,4 +1,5 @@
 // Thanh công cụ của Admin.
+import { addOceanButton, toggleWorkspaceTheme } from "./layout.js";
 import { api, session } from "./api.js";
 
 export function mountAdminToolbar() {
@@ -22,20 +23,24 @@ export function mountAdminToolbar() {
   });
 
   const user = session.user;
-  const theme = chip.querySelector(".shell-icon");
-  if (theme) {
-    theme.classList.add("admin-theme-pill");
-    const root = document.documentElement;
-    const updateLabel = () => {
-      const dark = root.dataset.theme === "dark";
-      const label = dark ? "☾ Tối" : "☀ Sáng";
-      if (theme.textContent !== label) theme.textContent = label;
-    };
-    const observer = new MutationObserver(updateLabel);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    observer.observe(theme, { childList: true });
-    updateLabel();
+  let theme = chip.querySelector(".shell-icon");
+  if (!theme) {
+    theme = document.createElement("button");
+    theme.type = "button";
+    theme.className = "button button-secondary shell-icon";
+    theme.addEventListener("click", toggleWorkspaceTheme);
+    chip.prepend(theme);
   }
+  theme.classList.add("admin-theme-pill");
+  addOceanButton(theme);
+  const updateLabel = () => {
+    const mode = document.documentElement.dataset.theme;
+    theme.textContent = mode === "dark" ? "☾ Tối" : mode === "ocean" ? "☾" : "☀ Sáng";
+    theme.title = mode === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
+    theme.setAttribute("aria-label", theme.title);
+  };
+  updateLabel();
+  window.addEventListener("workspace-theme-change", updateLabel);
 
   if (!user?.mustChangePassword) {
     let bell = chip.querySelector("#notif-link");

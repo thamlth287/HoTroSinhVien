@@ -2464,3 +2464,63 @@ body.student-shell:has(> .app-header) {
 /* Màu nền chung cho hai vai trò sau đăng nhập. */
 :root { --workspace-paper: #f7f7f9; }
 :root[data-theme="dark"] { --workspace-paper: #151619; }
+
+
+/* Xanh biển dùng chung cho cổng sinh viên và quản trị. */
+:root[data-theme="ocean"],
+:root[data-theme="ocean"] body:is(.ruby, .student-shell, .admin-workspace):has(> .app-header) {
+  color-scheme: light;
+  --workspace-paper: #f1f7fb;
+  --paper: var(--workspace-paper);
+  --surface: #fff;
+  --head: #eaf3fa;
+  --line: #cbdde9;
+  --ink: #123149;
+  --ink-soft: #486479;
+  --navy: #073b60;
+  --primary: #00659d;
+  --primary-dark: #00486f;
+  --primary-soft: #dff2fb;
+  --action: var(--primary);
+  --action-hover: var(--primary-dark);
+  --link-blue: #005d97;
+  --link-blue-hover: #003e66;
+  --focus: #007792;
+  --student-nav-hover: var(--head);
+  --student-mark: var(--primary-soft);
+  --student-mark-border: var(--line);
+  --admin-surface: var(--surface);
+  --admin-text: var(--ink);
+  --admin-muted: var(--ink-soft);
+  --admin-hover: var(--head);
+  --admin-nav-hover: var(--head);
+  --admin-row-hover: #f0f8fb;
+  --admin-editing: var(--primary-soft);
+}
+:root[data-theme="ocean"] body.ruby .app-header { border-top-color: #21b4c3 }
+:root[data-theme="ocean"] body.admin-workspace .app-header :is(.brand,.user-chip) {
+  background:var(--navy); color:white;
+}
+:root[data-theme="ocean"] body.admin-workspace .brand-text,
+:root[data-theme="ocean"] body.admin-workspace .brand-text small { color:#fff }
+:root[data-theme="ocean"] body.admin-workspace .admin-toolbar > :is(.admin-theme-pill,.admin-bell) {
+  color:white; background:transparent; border-color:#80a5bb;
+}
+.app-header .ocean-switch {
+  display:inline-flex; flex:none; align-items:center; justify-content:center; gap:.35rem;
+  min-height:38px; padding:0 .7rem; border:1px solid currentColor; border-radius:999px;
+  color:var(--ink); background:var(--surface); font:inherit; cursor:pointer; white-space:nowrap;
+}
+.admin-toolbar > .ocean-switch { order:1 }
+.ruby .app-header .ocean-switch { color:white; background:transparent }
+.app-header .ocean-switch[aria-pressed="true"] { color:#083e60; background:#c7f1f6; border-color:#82dbe7 }
+.app-header .ocean-switch:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+@media(max-width:760px) {
+  .app-header .ocean-switch span { display:none }
+  .app-header .ocean-switch { width:36px; padding:0 }
+}
+
+:root[data-theme="ocean"] body.ruby .ruby-avatar {
+  --portrait-bg: #dfe6ef;
+  --portrait-ink: #6b7c92;
+}
