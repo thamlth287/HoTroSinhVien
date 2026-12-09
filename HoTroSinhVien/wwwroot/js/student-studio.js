@@ -92,7 +92,8 @@ export function mountStudentStudio(user) {
     <a href="/schedule/index.html">Xem lịch học</a>
     <a href="/gpa/index.html">Xem điểm và GPA</a>
     <a href="/review/index.html">Vào ôn tập</a>
-  `;
+    <a href="/chatbot/index.html">Hỏi chatbot · Ruby-bot</a>
+`;
   function setShortcuts(open) {
     shortcuts.hidden = !open;
     scene.setAttribute("aria-expanded", String(open));

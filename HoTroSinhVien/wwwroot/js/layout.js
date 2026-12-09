@@ -121,15 +121,17 @@ export function buildStudentMenu() {
   const nav = document.querySelector(".app-nav");
   const chip = document.querySelector(".user-chip");
 
-  const linksForStudents = [
-    ["/home.html", "Trang chính"],
-    ["/schedule/index.html", "Lịch học"],
-    ["/gpa/index.html", "Điểm & GPA"],
-    ["/gpa/progress.html", "Tiến độ"],
-    ["/plans/index.html", "Lập lịch học"],
-    ["/review/index.html", "Ôn tập"],
-    ["/feedback.html", "Góp ý"],
-  ];
+const linksForStudents = [
+  ["/home.html", "Trang chính"],
+  ["/schedule/index.html", "Lịch học"],
+  ["/gpa/index.html", "Điểm & GPA"],
+  ["/gpa/progress.html", "Tiến độ"],
+  ["/plans/index.html", "Lập lịch học"],
+  ["/review/index.html", "Ôn tập"],
+  ["/chatbot/index.html", "Hỏi chatbot"],
+  ["/feedback.html", "Góp ý"],
+];
+
   nav.hidden = false;
   nav.classList.add("student-navigation");
   nav.replaceChildren(...linksForStudents.map(([href, label]) => {

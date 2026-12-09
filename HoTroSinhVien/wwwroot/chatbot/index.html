@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>Ruby-bot · Hỏi chatbot</title>
+
+  <link rel="stylesheet" href="/css/chatbot.css?v=4">
+  <script src="/js/pages/chatbot.js?v=5" defer></script>
+</head>
+
+<body>
+  <main class="chat-workspace">
+    <aside id="chat-sidebar"
+           class="chat-sidebar"
+           aria-label="Lịch sử trò chuyện">
+
+      <a class="chat-brand" href="/home.html" id="chat-home">
+        <span class="chat-avatar">R</span>
+        <span>
+          <strong>Ruby-bot</strong>
+          <small>Trợ lý sinh viên KMA</small>
+        </span>
+      </a>
+
+      <button id="chat-new"
+        type="button"
+        class="chat-new"
+        aria-label="Cuộc trò chuyện mới">
+        ＋ Cuộc trò chuyện mới
+      </button>
+
+      <h2>Gần đây</h2>
+
+      <div id="chat-history" class="chat-history"></div>
+
+      <p class="chat-storage">
+        Lịch sử chỉ lưu trên trình duyệt này.
+        Không nhập mật khẩu hoặc mã xác thực.
+      </p>
+
+      <a class="chat-back" id="chat-back" href="/home.html">
+        ← Trang chính
+      </a>
+    </aside>
+
+    <section class="chat-panel" aria-label="Ruby-bot">
+      <header class="chat-topbar">
+        <button id="chat-menu"
+                class="chat-icon-button"
+                type="button"
+                aria-label="Mở lịch sử trò chuyện"
+                aria-controls="chat-sidebar"
+                aria-expanded="false">
+          ☰
+        </button>
+
+        <div>
+          <strong>Ruby-bot</strong>
+          <small id="chat-account">
+            Đang kiểm tra phiên đăng nhập…
+          </small>
+        </div>
+
+        <button id="chat-theme"
+                type="button"
+                class="chat-theme"
+                aria-label="Đổi giao diện sáng tối">
+          Sáng / tối
+        </button>
+      </header>
+
+      <div class="chat-scroll" id="chat-scroll">
+        <section id="chat-welcome" class="chat-welcome">
+          <span class="chat-avatar chat-avatar-large"
+                aria-hidden="true">R</span>
+
+          <p class="chat-eyebrow">TRỢ LÝ HỌC TẬP CỦA BẠN</p>
+
+          <h1>Hôm nay bạn cần hỗ trợ gì?</h1>
+
+          <p>
+            Hỏi về học tập, học bổng và quy định của Học viện.
+          </p>
+
+          <div class="chat-suggestions">
+            <button type="button"
+                    data-question="Quy định học bổng của Học viện như thế nào?">
+              Học bổng
+            </button>
+
+            <button type="button"
+                    data-question="Học viện có những ngành đào tạo nào?">
+              Ngành đào tạo
+            </button>
+
+            <button type="button"
+                    data-question="Cách tính điểm trung bình tích lũy GPA như thế nào?">
+              Điểm và GPA
+            </button>
+          </div>
+        </section>
+
+        <div id="chat-messages"
+             class="chat-messages"
+             role="log"
+             aria-label="Nội dung hội thoại"
+             aria-live="polite">
+        </div>
+
+        <p id="chat-pending"
+           class="chat-pending"
+           role="status"
+           hidden>
+          Ruby-bot đang trả lời…
+          Bạn có thể soạn câu tiếp theo.
+        </p>
+      </div>
+
+      <div class="chat-compose-area">
+        <div id="chat-error"
+             class="chat-error"
+             role="alert"
+             hidden>
+          <span id="chat-error-text"></span>
+
+          <button id="chat-retry" type="button" hidden>
+            Thử gửi lại
+          </button>
+        </div>
+
+        <form id="chat-form" class="chat-composer" novalidate>
+          <label for="chat-input" class="chat-sr-only">
+            Câu hỏi của bạn
+          </label>
+
+          <textarea id="chat-input"
+                    rows="2"
+                    maxlength="2000"
+                    placeholder="Nhắn tin cho Ruby-bot…"
+                    aria-describedby="chat-hint"></textarea>
+
+        <button id="chat-send"
+        type="submit"
+        aria-label="Gửi tin nhắn">
+       ↑
+        </button>
+        </form>
+
+        <p id="chat-hint" class="chat-hint">
+          Enter để gửi · Shift + Enter để xuống dòng.
+          Đối chiếu thông tin quan trọng với thông báo chính thức.
+        </p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -22,6 +22,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using HoTroSinhVien.Services.Chatbot;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -132,6 +134,69 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 // PHÂN QUYỀN (Authorization): [Authorize], [Authorize(Roles = "ADMIN")]
 builder.Services.AddAuthorization();
 
+// Ruby-bot: backend HoTroSinhVien gọi Rasa REST.
+builder.Services.AddOptions<RubyBotOptions>()
+    .Bind(builder.Configuration.GetSection(RubyBotOptions.SectionName))
+    .ValidateDataAnnotations()
+    .Validate(
+        o => o.HasValidBaseUrl(),
+        "RubyBot:BaseUrl phải là URL HTTP/HTTPS, " +
+        "không có query, fragment hoặc thông tin đăng nhập.")
+    .ValidateOnStart();
+
+builder.Services.AddHttpClient<IRubyBotService, RubyBotService>(
+    (services, http) =>
+    {
+        var options = services
+            .GetRequiredService<IOptions<RubyBotOptions>>()
+            .Value;
+
+        http.BaseAddress = new Uri(
+            options.BaseUrl.TrimEnd('/') + "/");
+
+        http.Timeout = TimeSpan.FromSeconds(
+            options.TimeoutSeconds);
+
+        http.MaxResponseContentBufferSize = 1_048_576;
+    })
+    .ConfigurePrimaryHttpMessageHandler(
+        () => new HttpClientHandler
+        {
+            AllowAutoRedirect = false
+        });
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.StatusCode =
+            StatusCodes.Status429TooManyRequests;
+
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new Microsoft.AspNetCore.Mvc.ProblemDetails
+            {
+                Status = 429,
+                Title = "Gửi câu hỏi quá nhanh",
+                Detail =
+                    "Bạn đã gửi nhiều câu hỏi trong một phút. " +
+                    "Vui lòng chờ rồi thử lại."
+            },
+            cancellationToken: ct);
+    };
+
+    options.AddPolicy(
+        "ruby-chat",
+        context => RateLimitPartition.GetFixedWindowLimiter(
+            context.User.GetUserId(),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 12,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
 // Đồng hồ hệ thống - inject để unit test có thể thay bằng đồng hồ giả
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -235,6 +300,8 @@ app.UseAuthentication();
 
 // (4) Kiểm tra quyền theo [Authorize] trên Controller/Action -> 401 nếu chưa đăng nhập, 403 nếu sai vai trò
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 // (5) BR-05: đang dùng mật khẩu tạm -> chỉ cho gọi endpoint có [AllowWithTemporaryPassword]
 app.UseMiddleware<MustChangePasswordMiddleware>();
