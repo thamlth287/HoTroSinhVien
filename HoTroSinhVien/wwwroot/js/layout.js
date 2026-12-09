@@ -6,7 +6,8 @@ const headerMarkup = `<header class="app-header">
     <nav class="app-nav" aria-label="Điều hướng chính">
       <a href="/home.html">Trang chính</a>
       <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
-      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm &amp; GPA</a>
+      <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm số</a>
+      <a href="/gpa/simulation.html" data-role="STUDENT" hidden>GPA</a>
       <a href="/gpa/progress.html" data-role="STUDENT" title="Tiến độ chương trình đào tạo" hidden>Tiến độ</a>
       <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
       <a href="/admin/users.html" data-role="ADMIN" hidden>Người dùng</a>
@@ -124,7 +125,8 @@ export function buildStudentMenu() {
 const linksForStudents = [
   ["/home.html", "Trang chính"],
   ["/schedule/index.html", "Lịch học"],
-  ["/gpa/index.html", "Điểm & GPA"],
+  ["/gpa/index.html", "Điểm số"],
+  ["/gpa/simulation.html", "GPA"],
   ["/gpa/progress.html", "Tiến độ"],
   ["/plans/index.html", "Lập lịch học"],
   ["/review/index.html", "Ôn tập"],
@@ -174,4 +176,5 @@ const linksForStudents = [
     }
   });
 }
+
 

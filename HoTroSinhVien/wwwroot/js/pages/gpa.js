@@ -12,7 +12,9 @@ const STATUS = {
   UNMAPPED: ["Chưa quy đổi được", "badge-pending"],
 };
 
-if (requireLogin()) {
+if (location.pathname.endsWith("/index.html") && location.hash === "#gia-lap") {
+  location.replace("/gpa/simulation.html" + location.search);
+} else if (requireLogin()) {
   if (session.user?.role !== "STUDENT") {
     window.location.replace("/home.html");   // bảng điểm chỉ dành cho sinh viên
   } else {
@@ -64,10 +66,10 @@ function start() {
   const alertBox = document.getElementById("alert");
   const yearSelect = document.getElementById("f-year");
   const termSelect = document.getElementById("f-term");
-  const tabs = document.getElementById("view-tabs");
+  const isSimulation = Boolean(document.getElementById("sim-view"));
 
   let semesters = [];
-  let view = location.hash === "#gia-lap" ? "simulation" : "official";
+
 
   const filters = () => {
     const params = new URLSearchParams();
@@ -87,36 +89,17 @@ function start() {
       ? `${summary.missingCreditCourses} môn chưa rõ số tín chỉ` : "";
   }
 
-  function setView(next) {
-    view = next;
-    for (const button of tabs.querySelectorAll("[data-view]")) {
-      button.setAttribute("aria-pressed", String(button.dataset.view === view));
-    }
-    document.getElementById("official-view").hidden = view !== "official";
-    document.getElementById("sim-view").hidden = view !== "simulation";
-    history.replaceState(null, "", view === "simulation" ? "#gia-lap" : location.pathname);
-    hideAlert(alertBox);
-    reload();
-  }
-
-  const reload = () => (view === "official" ? official.load() : sim.load());
-
-  tabs.addEventListener("click", (e) => {
-    const button = e.target.closest("[data-view]");
-    if (!button || button.dataset.view === view) return;
-    if (view === "simulation" && sim.dirty() && !window.confirm("Bảng giả lập có thay đổi chưa lưu. Rời đi và bỏ các thay đổi?")) return;
-    setView(button.dataset.view);
-  });
+  const reload = () => (isSimulation ? sim : official).load();
   yearSelect.addEventListener("change", reload);
   termSelect.addEventListener("change", reload);
   document.getElementById("filter-form").addEventListener("submit", (e) => e.preventDefault());
   window.addEventListener("beforeunload", (e) => {
-    if (sim.dirty()) e.preventDefault();
+    if (sim?.dirty()) e.preventDefault();
   });
 
   // ===================== TAB BẢNG ĐIỂM =====================
 
-  const official = (() => {
+  const official = isSimulation ? null : (() => {
     const table = document.getElementById("grade-table");
     const rowsBody = document.getElementById("grade-rows");
     const empty = document.getElementById("grades-empty");
@@ -182,7 +165,7 @@ function start() {
 
   // ===================== TAB GIẢ LẬP =====================
 
-  const sim = (() => {
+  const sim = !isSimulation ? null : (() => {
     const emptyPanel = document.getElementById("sim-empty");
     const main = document.getElementById("sim-main");
     const body = document.getElementById("sim-rows");
@@ -259,187 +242,90 @@ function start() {
       updateButtons();
     }
 
-    function showGoal(goal) {
-      if (document.activeElement !== goalInput) goalInput.value = Number(goal.targetGpa).toFixed(2);
-      verdict.className = "goal-verdict";
-      const target = gpa(goal.targetGpa);
-      if (goal.alreadyMet && goal.pendingCredits === 0) {
-        verdict.textContent = `GPA hiện tại ${gpa(goal.currentGpa)} đã đạt mục tiêu ${target}.`;
-        verdict.classList.add("is-ok");
-      } else if (!goal.reliable) {
-        verdict.textContent = "Chưa tính được điểm cần đạt: còn môn thiếu số tín chỉ hoặc có điểm chưa quy đổi được.";
-      } else if (goal.pendingCredits === 0) {
-        verdict.textContent = `Chưa có môn nào chưa có điểm. Thêm các môn sắp học (môn dự kiến, để trống điểm) để tính các môn đó cần đạt bao nhiêu.`;
-      } else if (goal.achievable === false) {
-        verdict.textContent = `Không thể đạt GPA ${target}: dù ${goal.pendingCredits} tín chỉ còn lại đều đạt A+ (4,0) vẫn chưa đủ.`;
-        verdict.classList.add("is-bad");
-      } else {
-        const need = Number(goal.requiredAverage);
-        const letter = [...goal.gradeScales].reverse().find((g) => g.gradePoint >= need);
-        verdict.textContent = need <= 0
-          ? `Bạn đã chắc chắn đạt GPA ${target}, chỉ cần qua các môn còn lại.`
-          : `Để đạt GPA ${target}, ${goal.pendingCredits} tín chỉ chưa có điểm cần trung bình ${gpa(need)} (hệ 4)`
-            + (letter ? `, tức khoảng ${letter.letterGrade} trở lên mỗi môn.` : ".");
-        verdict.classList.add("is-ok");
-      }
-      detail.textContent = `Tính trên toàn khoá: ${goal.knownCredits} tín chỉ đã có điểm (GPA ${gpa(goal.currentGpa)}), ${goal.pendingCredits} tín chỉ chưa có điểm.`;
-      mix.show(goal, data?.courses ?? []);
+    const dialog = document.getElementById("goal-dialog");
+    const total = document.getElementById("goal-credits");
+    const message = document.getElementById("goal-message");
+    document.getElementById("goal-close").addEventListener("click", () => dialog.close());
+    document.getElementById("goal-open").addEventListener("click", () => {
+      dialog.showModal();
+      showGoal(data.goal);
+      loadChart();
+    });
+    goalForm.addEventListener("input", () => {
+      message.textContent = "";
+      renderPlans(data.goal);
+    });
+
+    async function loadChart() {
+      const chart = document.getElementById("grade-chart");
+      chart.textContent = "Đang tải điểm…";
+      try {
+        const { courses } = await api("/api/gpa/dashboard");
+        const counts = new Map();
+        for (const c of courses) {
+          if (!c.letterGrade || c.grade4 == null) continue;
+          counts.set(c.letterGrade, (counts.get(c.letterGrade) ?? 0) + 1);
+        }
+        chart.replaceChildren();
+        if (!counts.size) chart.textContent = "Chưa có môn đã quy đổi điểm.";
+        for (const [letter, n] of [...counts].sort(([a],[b]) => a.localeCompare(b))) {
+          chart.append(el("div", { class: "grade-bar" }, el("strong", { text: letter }),
+            el("progress", { max: Math.max(...counts.values()), value: n, "aria-label": letter }),
+            el("span", { text: n + " môn" })));
+        }
+      } catch (error) { chart.textContent = error.message; }
     }
 
-    // ----- Cần bao nhiêu môn A+, A, B+, B, C+, C -----
-    // Điểm cần có ở R tín chỉ còn lại: P = mục tiêu x (K + R) - GPA hiện tại x K (K = tín chỉ đã có điểm).
-    // Mỗi phương án dùng 2 mức: "cao" (>= trung bình cần) cho một số môn, "thấp" (< trung bình cần) cho các môn còn lại.
-    const mix = (() => {
-      const box = document.getElementById("goal-mix");
-      const creditsInput = document.getElementById("mix-credits");
-      const source = document.getElementById("mix-source");
-      const mixVerdict = document.getElementById("mix-verdict");
-      const wrap = document.getElementById("mix-wrap");
-      const rows = document.getElementById("mix-rows");
-      const note = document.getElementById("mix-note");
-      const LEVELS = ["A+", "A", "B+", "B", "C+", "C"];
-      const UNIT = 3;   // không biết từng môn bao nhiêu tín chỉ: coi mỗi môn 3 tín chỉ
-      const EPS = 1e-9;
-      let override = null;        // số tín chỉ SV tự nhập (null = tự lấy)
-      let programRemaining;       // undefined = chưa hỏi; null = chưa chọn CTĐT / lỗi
-      let last = null;
+    function showGoal(goal) {
+      if (!dialog.open) return;
+      if (!goalInput.value) goalInput.value = goal.targetGpa;
+      if (!total.value && goal.knownCredits + goal.pendingCredits > 0)
+        total.placeholder = String(goal.knownCredits + goal.pendingCredits);
+      renderPlans(goal);
+    }
 
-      async function loadProgram() {
-        if (programRemaining !== undefined) return;
-        programRemaining = null;
-        try {
-          const p = await api("/api/gpa/progress");
-          const t = p.totals;
-          if (t) programRemaining = Math.max(0, t.requiredCredits - t.earnedCredits - t.inProgressCredits);
-        } catch { /* không bắt buộc */ }
-        if (last) show(...last);
+    function renderPlans(goal) {
+      const plans = document.getElementById("goal-plans");
+      const rows = document.getElementById("goal-rows");
+      rows.replaceChildren();
+      plans.hidden = true;
+      const known = goal.knownCredits;
+      detail.textContent = `Bảng giả lập toàn khóa: ${known} tín chỉ đã có điểm, GPA ${gpa(goal.currentGpa)}.`;
+      const target = goalInput.valueAsNumber;
+      const credits = total.valueAsNumber;
+      if (!goal.reliable) { verdict.textContent = "Cần bổ sung tín chỉ hoặc điểm chưa quy đổi trước khi lập kế hoạch."; return; }
+      if (!goalForm.checkValidity() || !Number.isSafeInteger(credits) || credits < known) {
+        verdict.textContent = `Nhập tổng tín chỉ nguyên dương từ ${Math.max(1,known)} trở lên và GPA từ 0 đến 4.`; return;
       }
-
-      const count = (n, letter, credits, approx) =>
-        `${approx ? "khoảng " : ""}${n} môn ${letter} (${credits} tín chỉ)`;
-
-      function show(goal, courses) {
-        last = [goal, courses];
-        if (!goal || !goal.reliable) {
-          box.hidden = true;
-          return;
-        }
-        box.hidden = false;
-
-        // Môn chưa có điểm trong bảng (đủ cả khoá chỉ khi không lọc học kỳ)
-        const pending = courses
-          .filter((c) => c.status === "PENDING" && c.includeInGpa && c.credits > 0 && !deleted.has(c.simulationCourseId))
-          .map((c) => Number(c.credits));
-        const pendingSum = pending.reduce((a, b) => a + b, 0);
-
-        let R = override;
-        if (R === null) {
-          if (goal.pendingCredits > 0) {
-            R = goal.pendingCredits;
-            source.textContent = "Lấy theo các môn chưa có điểm trong bảng giả lập. Sửa số này nếu bạn còn môn chưa thêm vào bảng.";
-          } else if (programRemaining > 0) {
-            R = programRemaining;
-            source.textContent = "Lấy theo chương trình đào tạo (tín chỉ còn thiếu, có thể gồm GDTC, GDQP không tính GPA). Sửa nếu cần.";
-          } else {
-            loadProgram();
-            source.textContent = "Nhập số tín chỉ bạn còn phải học, hoặc thêm các môn sắp học vào bảng (để trống điểm).";
-          }
-        } else {
-          source.textContent = "Số tín chỉ bạn tự nhập. Xoá ô để lấy lại tự động.";
-        }
-        if (document.activeElement !== creditsInput) creditsInput.value = R ?? "";
-
-        rows.replaceChildren();
-        wrap.hidden = true;
-        note.textContent = "";
-        mixVerdict.className = "goal-verdict";
-        if (!R || R <= 0) {
-          mixVerdict.textContent = "Chưa biết số tín chỉ còn lại nên chưa tính được.";
-          return;
-        }
-
-        const K = goal.knownCredits;
-        const target = Number(goal.targetGpa);
-        const have = Number(goal.currentGpa ?? 0) * K;
-        const P = target * (K + R) - have;
-        const need = P / R;
-        const scale = new Map(goal.gradeScales.map((g) => [g.letterGrade, Number(g.gradePoint)]));
-        const levels = LEVELS.filter((l) => scale.has(l)).map((l) => ({ letter: l, point: scale.get(l) }));
-        if (levels.length === 0) {
-          mixVerdict.textContent = "Bảng quy đổi điểm chưa có các mức A+ đến C.";
-          return;
-        }
-        const finalGpa = (points) => (have + points) / (K + R);
-
-        if (need > levels[0].point + EPS) {
-          mixVerdict.textContent = `Không đạt được GPA ${gpa(target)} với ${R} tín chỉ còn lại: dù tất cả đạt ${levels[0].letter}, GPA cuối khoá chỉ là ${gpa(finalGpa(levels[0].point * R))}.`;
-          mixVerdict.classList.add("is-bad");
-          return;
-        }
-        const lowest = levels.at(-1);
-        if (need <= lowest.point + EPS) {
-          mixVerdict.textContent = need <= 0
-            ? `Bạn đã chắc chắn đạt GPA ${gpa(target)}, chỉ cần qua các môn còn lại.`
-            : `Chỉ cần ${R} tín chỉ còn lại đều đạt ${lowest.letter} trở lên (trung bình ${gpa(need)}) là đạt GPA ${gpa(target)}.`;
-          mixVerdict.classList.add("is-ok");
-          return;
-        }
-
-        // Biết từng môn còn lại (đúng tổng tín chỉ): đếm môn thật, môn nhiều tín chỉ nhận mức cao trước
-        const exact = override === null && pending.length > 0 && pendingSum === R;
-        const sorted = exact ? [...pending].sort((a, b) => b - a) : [];
-        const totalCourses = exact ? pending.length : Math.ceil(R / UNIT);
-
-        function split(x) {   // x = số tín chỉ tối thiểu ở mức cao
-          if (exact) {
-            let n = 0, credits = 0;
-            while (credits < x - EPS && n < sorted.length) credits += sorted[n++];
-            return { n, credits };
-          }
-          const n = Math.ceil((x - EPS) / UNIT);
-          return { n, credits: Math.min(R, n * UNIT) };
-        }
-
-        const highs = levels.filter((l) => l.point >= need - EPS).reverse();   // từ mức vừa đủ lên A+
-        const lows = levels.filter((l) => l.point < need - EPS);                // từ mức ngay dưới xuống C
-        const plans = [];
-        const all = highs[0];
-        plans.push({ high: `Tất cả ${totalCourses} môn đạt ${all.letter} trở lên`, low: "–", gpa: finalGpa(all.point * R) });
-        for (const low of lows) {
-          for (const high of highs) {
-            const x = (P - low.point * R) / (high.point - low.point);
-            const { n, credits } = split(x);
-            if (n >= totalCourses) continue;   // = "tất cả đạt mức cao"
-            plans.push({
-              high: count(n, high.letter, credits, !exact),
-              low: `${count(totalCourses - n, low.letter, R - credits, !exact)} trở lên`,
-              gpa: finalGpa(high.point * credits + low.point * (R - credits)),
-            });
-          }
-        }
-
-        mixVerdict.textContent = `Để đạt GPA ${gpa(target)}, ${R} tín chỉ còn lại cần trung bình ${gpa(need)} (hệ 4). Một số cách phân bổ:`;
-        mixVerdict.classList.add("is-ok");
-        rows.replaceChildren(...plans.slice(0, 12).map((p, i) => el("tr", {},
-          el("td", { text: i === 0 ? "Đều nhau" : `Cách ${i}` }),
-          el("td", {}, el("strong", { text: p.high })),
-          el("td", { text: p.low }),
-          el("td", { class: "num", text: gpa(p.gpa) }))));
-        wrap.hidden = false;
-        note.textContent = exact
-          ? "Đếm theo các môn chưa có điểm trong bảng, môn nhiều tín chỉ được tính đạt mức cao trước (ít môn nhất)."
-          : `Không biết từng môn bao nhiêu tín chỉ nên tạm coi mỗi môn ${UNIT} tín chỉ.`;
+      const remaining = credits - known;
+      const points = (goal.currentGpa ?? 0) * known;
+      if (!remaining) {
+        verdict.textContent = goal.currentGpa >= target ? "Đã đủ tín chỉ và đạt mục tiêu." : "Đã đủ tín chỉ. Cần cải thiện điểm môn đã học để đạt mục tiêu.";
+        return;
       }
-
-      creditsInput.addEventListener("input", () => {
-        const v = numberOrNull(creditsInput.value);
-        override = v === null || Number.isNaN(v) || v <= 0 ? null : Math.round(v);
-        if (last) show(...last);
-      });
-      document.getElementById("mix-form").addEventListener("submit", (e) => e.preventDefault());
-
-      return { show };
-    })();
+      const needed = (target * credits - points) / remaining;
+      const levels = goal.gradeScales.filter(x => x.gradePoint > 0).sort((a,b) => b.gradePoint - a.gradePoint);
+      if (!levels.length) { verdict.textContent = "Thiếu thang điểm để lập kế hoạch."; return; }
+      if (needed > levels[0].gradePoint + 1e-9) {
+        verdict.textContent = `Mục tiêu vượt khả năng hiện tại. Nếu đạt ${levels[0].letterGrade} cho cả ${remaining} tín chỉ, GPA tối đa khoảng ${gpa((points + remaining * levels[0].gradePoint) / credits)}.`;
+        return;
+      }
+      verdict.textContent = `Còn ${remaining} tín chỉ. Điểm trung bình cần đạt khoảng ${gpa(Math.max(0, needed))}/4. Phân bổ dưới đây ước tính theo tín chỉ.`;
+      const add = (label, sum) => rows.append(el("tr", {}, el("td", {text:label}), el("td", {text:gpa((points + sum) / credits)})));
+      const highs = levels.filter(x => x.gradePoint >= needed - 1e-9).reverse();
+      const base = highs[0];
+      add(`${remaining} TC đạt ${base.letterGrade}`, remaining * base.gradePoint);
+      for (const low of levels.filter(x => x.gradePoint < needed - 1e-9)) {
+        for (const high of highs) {
+          const n = Math.ceil((needed - low.gradePoint) * remaining / (high.gradePoint - low.gradePoint) - 1e-9);
+          if (n <= 0 || n >= remaining) continue;
+          add(`${n} TC đạt ${high.letterGrade} và ${remaining-n} TC đạt ${low.letterGrade}`, n * high.gradePoint + (remaining-n) * low.gradePoint);
+          if (rows.children.length >= 5) break;
+        }
+        if (rows.children.length >= 5) break;
+      }
+      plans.hidden = false;
+    }
 
     // ----- Bảng -----
 
@@ -667,14 +553,15 @@ function start() {
 
     goalForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      hideAlert(alertBox);
+      message.textContent = "";
+      if (total.valueAsNumber < data.goal.knownCredits) { renderPlans(data.goal); return; }
       const target = numberOrNull(goalInput.value);
       if (target === null || Number.isNaN(target) || target < 0 || target > 4) {
         showAlert(alertBox, "error", "GPA mục tiêu phải từ 0 đến 4.");
         return;
       }
       if (dirty()) {
-        showAlert(alertBox, "error", "Lưu hoặc bỏ các thay đổi trong bảng trước khi đổi mục tiêu.");
+        message.textContent = "Lưu hoặc bỏ các thay đổi trong bảng trước khi đổi mục tiêu.";
         return;
       }
       const button = document.getElementById("goal-save");
@@ -682,9 +569,9 @@ function start() {
       try {
         const result = await api("/api/simulation/target", { method: "PUT", body: { targetGpa: target, rowVersion: data.rowVersion } });
         await load();
-        showAlert(alertBox, "success", result.message);
+        message.textContent = result.message || "Đã lưu GPA mục tiêu.";
       } catch (error) {
-        showAlert(alertBox, "error", error.message);
+        message.textContent = error.message;
       } finally {
         setBusy(button, false);
       }
@@ -709,6 +596,7 @@ function start() {
     }
     const years = [...new Set(semesters.map((s) => s.academicYear))].sort().reverse();
     yearSelect.append(...years.map((y) => el("option", { value: y, text: y })));
-    setView(view);
+    await reload();
   })();
 }
+

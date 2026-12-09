@@ -90,7 +90,8 @@ export function mountStudentStudio(user) {
   shortcuts.innerHTML = `
     <strong>Lối tắt học tập</strong>
     <a href="/schedule/index.html">Xem lịch học</a>
-    <a href="/gpa/index.html">Xem điểm và GPA</a>
+    <a href="/gpa/index.html">Điểm số</a>
+    <a href="/gpa/simulation.html">GPA</a>
     <a href="/review/index.html">Vào ôn tập</a>
     <a href="/chatbot/index.html">Hỏi chatbot · Ruby-bot</a>
 `;
@@ -115,4 +116,5 @@ export function mountStudentStudio(user) {
   body.append(scene, shortcuts);
   mountStudentVisuals({ avatar, chip, loadProfile: !user.mustChangePassword });
 }
+
 

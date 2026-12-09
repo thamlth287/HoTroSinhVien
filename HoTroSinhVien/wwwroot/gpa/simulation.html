@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/app.css">
+  <title>GPA giả lập - Hỗ trợ sinh viên KMA</title>
+  <link rel="stylesheet" href="/css/gpa-goal.css">
+</head>
+<body>
+  <div data-app-shell></div>
+  <main class="app-main app-main-wide">
+    <h1>GPA giả lập</h1>
+    <div class="alert" id="alert"></div>
+
+    <section class="panel" aria-labelledby="filter-title">
+      <h2 id="filter-title" class="visually-hidden">Lọc theo học kỳ</h2>
+      <form class="toolbar" id="filter-form">
+        <div class="field">
+          <label for="f-year">Năm học</label>
+          <select id="f-year" name="academicYear"><option value="">Tất cả năm học</option></select>
+        </div>
+        <div class="field">
+          <label for="f-term">Học kỳ</label>
+          <select id="f-term" name="termNo">
+            <option value="">Tất cả học kỳ</option>
+            <option value="1">Học kỳ 1</option>
+            <option value="2">Học kỳ 2</option>
+            <option value="3">Học kỳ hè</option>
+          </select>
+        </div>
+        <p class="hint toolbar-grow" id="filter-hint">Môn học lại chỉ tính lần học mới nhất.</p>
+      </form>
+      <div class="stat-cards gpa-stats" aria-live="polite">
+        <div class="stat-card"><p class="stat-label">GPA hệ 4</p><p class="stat-value" id="s-gpa">–</p><p class="stat-sub" id="s-gpa-sub"></p></div>
+        <div class="stat-card"><p class="stat-label">Tín chỉ tích luỹ</p><p class="stat-value" id="s-earned">–</p><p class="stat-sub" id="s-registered"></p></div>
+        <div class="stat-card"><p class="stat-label">Tín chỉ còn nợ</p><p class="stat-value" id="s-debt">–</p></div>
+        <div class="stat-card"><p class="stat-label">Số môn</p><p class="stat-value" id="s-courses">–</p><p class="stat-sub" id="s-missing"></p></div>
+      </div>
+    </section>
+
+    <!-- ===== GIẢ LẬP ===== -->
+    <div id="sim-view">
+      <section class="panel" id="sim-empty" aria-labelledby="sim-empty-title" hidden>
+        <h2 id="sim-empty-title">Bạn chưa có bảng giả lập</h2>
+        <p class="lead">Bảng giả lập là bản sao bảng điểm của bạn. Ở đây bạn sửa thử điểm, thêm các môn sắp học để xem GPA thay đổi thế nào, và tính các môn còn lại cần đạt bao nhiêu điểm để chạm GPA mục tiêu. Bảng điểm thật không bị thay đổi.</p>
+        <div class="actions">
+          <button class="button button-primary" type="button" id="sim-init">Tạo bảng giả lập từ bảng điểm</button>
+        </div>
+      </section>
+
+      <div id="sim-main" hidden>
+        <div class="actions"><button type="button" class="button button-primary" id="goal-open" aria-haspopup="dialog">GPA mục tiêu</button></div>
+        <dialog id="goal-dialog" aria-labelledby="goal-title">
+          <header><h2 id="goal-title">GPA mục tiêu</h2><button type="button" class="button button-secondary" id="goal-close">Đóng</button></header>
+          <form id="goal-form">
+            <div class="field"><label for="goal-credits">Tổng tín chỉ toàn khóa tính vào GPA</label>
+              <input id="goal-credits" type="number" step="1" min="1" required></div>
+            <div class="field"><label for="goal-target">GPA mong muốn (hệ 4)</label>
+              <input id="goal-target" type="number" step=".01" min="0" max="4" required></div>
+            <button class="button button-primary" id="goal-save">Lưu GPA mục tiêu</button>
+          </form>
+          <p id="goal-message" role="status"></p>
+          <p id="goal-detail"></p>
+          <p id="goal-verdict" aria-live="polite"></p>
+          <div class="table-wrap" id="goal-plans" hidden><table class="table"><caption>Phương án phân bổ tín chỉ</caption>
+            <thead><tr><th>Điểm cần đạt</th><th>GPA dự kiến</th></tr></thead><tbody id="goal-rows"></tbody></table></div>
+          <h3>Phân bố điểm chính thức hiện tại</h3>
+          <div id="grade-chart" aria-live="polite"></div>
+        </dialog>
+        <br>
+
+        <section class="panel" aria-labelledby="sim-title">
+          <div class="sim-head">
+            <h2 id="sim-title">Bảng giả lập</h2>
+            <p class="hint" id="sim-copied"></p>
+          </div>
+          <p class="lead">Thêm các môn sắp học và thử điểm ngay trong bảng: GPA và điểm cần đạt tự tính lại khi bạn gõ. Bấm <strong>Lưu thay đổi</strong> để giữ lại cho lần sau. Môn đã có điểm thật không sửa, xoá được; môn đang học chỉ thử được điểm còn trống.</p>
+          <div class="toolbar">
+            <button class="button button-secondary" type="button" id="sim-add">Thêm môn dự kiến</button>
+            <br>
+            <div class="actions sim-reset">
+            <button class="button button-secondary" type="button" id="sim-reset">Khôi phục theo bảng điểm thật</button>
+            </div>
+            <span class="toolbar-grow"></span>
+            <button class="button button-secondary" type="button" id="sim-discard" disabled>Bỏ thay đổi</button>
+            <button class="button button-primary" type="button" id="sim-save" disabled>Lưu thay đổi</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table sim-table" id="sim-table">
+              <thead>
+                <tr>
+                  <th scope="col">Môn học</th>
+                  <th scope="col" class="num">TC</th>
+                  <th scope="col" class="num">TP1</th>
+                  <th scope="col" class="num">TP2</th>
+                  <th scope="col" class="num">Thi</th>
+                  <th scope="col">Mã</th>
+                  <th scope="col" class="num">Điểm HP</th>
+                  <th scope="col">Chữ</th>
+                  <th scope="col">Kết quả</th>
+                  <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+                </tr>
+              </thead>
+              <tbody id="sim-rows"></tbody>
+            </table>
+          </div>
+          <p class="lead" id="sim-none" hidden>Không có môn nào trong học kỳ đang chọn.</p>
+
+        </section>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/js/pages/gpa.js"></script>
+</body>
+</html>
+

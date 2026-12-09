@@ -25,7 +25,47 @@
       </div>
       <div class="plan-tabs" id="plan-tabs" role="group" aria-label="Chọn bản nháp hoặc phương án đã lưu"></div>
     </section>
+ <section class="panel" aria-labelledby="find-title" id="find-panel" hidden>
+      <h2 id="find-title">Tìm lớp học phần</h2>
 
+      <form class="toolbar" id="find-form" role="search">
+        <div class="field">
+          <label for="scope">Phạm vi</label>
+          <select id="scope">
+            <option value="cohort">Theo khóa</option>
+            <option value="all">Tất cả lớp</option>
+          </select>
+        </div>
+        <div class="field toolbar-grow">
+          <label for="search">Tìm theo mã HP, tên môn, tên lớp, giảng viên</label>
+          <input id="search" type="search" maxlength="100">
+        </div>
+        <div class="field" id="cohort-field">
+          <label for="cohort">Khóa</label>
+          <select id="cohort" aria-describedby="cohort-hint"></select>
+        </div>
+      </form>
+      <p class="hint" id="cohort-hint">Phải học lại môn nào? Chọn khóa dưới để xem lớp và lịch học của khóa đó, rồi thêm vào phương án để chuẩn bị đăng ký.</p>
+      <p class="lead" id="find-summary" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="table" id="find-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Môn</th>
+              <th scope="col">Lớp học phần</th>
+              <th scope="col">Lịch học</th>
+              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody id="find-rows"></tbody>
+        </table>
+      </div>
+      <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+        <button class="button button-secondary" type="button" id="prev">Trang trước</button>
+        <span id="page-info"></span>
+        <button class="button button-secondary" type="button" id="next">Trang sau</button>
+      </nav>
+    </section>
     <section class="panel" aria-labelledby="plan-name" id="plan-panel" hidden>
       <div class="plan-head">
         <div>
@@ -123,47 +163,7 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="find-title" id="find-panel" hidden>
-      <h2 id="find-title">Tìm lớp học phần</h2>
-
-      <form class="toolbar" id="find-form" role="search">
-        <div class="field">
-          <label for="scope">Phạm vi</label>
-          <select id="scope">
-            <option value="cohort">Theo khóa</option>
-            <option value="all">Tất cả lớp</option>
-          </select>
-        </div>
-        <div class="field toolbar-grow">
-          <label for="search">Tìm theo mã HP, tên môn, tên lớp, giảng viên</label>
-          <input id="search" type="search" maxlength="100">
-        </div>
-        <div class="field" id="cohort-field">
-          <label for="cohort">Khóa</label>
-          <select id="cohort" aria-describedby="cohort-hint"></select>
-        </div>
-      </form>
-      <p class="hint" id="cohort-hint">Phải học lại môn nào? Chọn khóa dưới để xem lớp và lịch học của khóa đó, rồi thêm vào phương án để chuẩn bị đăng ký.</p>
-      <p class="lead" id="find-summary" aria-live="polite"></p>
-      <div class="table-wrap">
-        <table class="table" id="find-table" hidden>
-          <thead>
-            <tr>
-              <th scope="col">Môn</th>
-              <th scope="col">Lớp học phần</th>
-              <th scope="col">Lịch học</th>
-              <th scope="col"><span class="visually-hidden">Thao tác</span></th>
-            </tr>
-          </thead>
-          <tbody id="find-rows"></tbody>
-        </table>
-      </div>
-      <nav class="pager" id="pager" aria-label="Phân trang" hidden>
-        <button class="button button-secondary" type="button" id="prev">Trang trước</button>
-        <span id="page-info"></span>
-        <button class="button button-secondary" type="button" id="next">Trang sau</button>
-      </nav>
-    </section>
+   
   </main>
   <script type="module" src="/js/pages/plans.js"></script>
 </body>

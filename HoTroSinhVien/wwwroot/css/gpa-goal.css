@@ -1,0 +1,7 @@
+#goal-dialog { width:min(46rem,calc(100% - 2rem)); max-height:86dvh; overflow:auto; padding:clamp(1rem,3vw,2rem); border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink) }
+#goal-dialog::backdrop { background:#0e1a2eb3 }
+#goal-dialog header { display:flex; align-items:center; justify-content:space-between; gap:1rem }
+#goal-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem; align-items:end }
+#goal-form button { justify-self:start }
+.grade-bar { display:grid; grid-template-columns:3rem 1fr 5rem; gap:.75rem; align-items:center; margin:.4rem 0 }
+.grade-bar progress { width:100%; accent-color:var(--primary) }

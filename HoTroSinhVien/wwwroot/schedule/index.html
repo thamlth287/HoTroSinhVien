@@ -41,22 +41,7 @@
         </div>
       </form>
     </div>
-
-    <div class="sched-toolbar" role="group" aria-label="Chọn tuần">
-      <button class="button button-secondary button-small" type="button" id="prev-week">‹ Tuần trước</button>
-      <button class="button button-secondary button-small" type="button" id="this-week">Tuần này</button>
-      <button class="button button-secondary button-small" type="button" id="next-week">Tuần sau ›</button>
-      <label class="sched-pick">
-        <span>Xem ngày</span>
-        <input type="date" id="pick-date">
-      </label>
-    </div>
-
-    <div class="alert" id="alert"></div>
-
-    <div class="sched-week" id="week" aria-live="polite"></div>
-
-    <section class="panel" aria-labelledby="personal-title" id="personal-panel">
+<section class="panel" aria-labelledby="personal-title" id="personal-panel">
       <div class="plan-items-head">
         <h2 class="sched-sync-title" id="personal-title">Lịch cá nhân</h2>
         <button class="button button-secondary button-small" type="button" id="personal-add">+ Thêm lịch cá nhân</button>
@@ -89,6 +74,21 @@
 
       <ul class="personal-list" id="personal-list"></ul>
     </section>
+    <div class="sched-toolbar" role="group" aria-label="Chọn tuần">
+      <button class="button button-secondary button-small" type="button" id="prev-week">‹ Tuần trước</button>
+      <button class="button button-secondary button-small" type="button" id="this-week">Tuần này</button>
+      <button class="button button-secondary button-small" type="button" id="next-week">Tuần sau ›</button>
+      <label class="sched-pick">
+        <span>Xem ngày</span>
+        <input type="date" id="pick-date">
+      </label>
+    </div>
+
+    <div class="alert" id="alert"></div>
+
+    <div class="sched-week" id="week" aria-live="polite"></div>
+
+    
   </main>
   <script type="module" src="/js/pages/schedule.js"></script>
 </body>

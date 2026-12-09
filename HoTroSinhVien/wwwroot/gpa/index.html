@@ -4,25 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/app.css">
-  <title>Điểm và GPA - Hỗ trợ sinh viên KMA</title>
+  <title>Điểm số - Hỗ trợ sinh viên KMA</title>
 </head>
 <body>
   <div data-app-shell></div>
-  <main class="app-main">
   <main class="app-main app-main-wide">
-    <h1>Điểm và GPA</h1>
+    <h1>Điểm số</h1>
     <div class="alert" id="alert"></div>
-
-    <div class="plan-tabs view-tabs" id="view-tabs" role="group" aria-label="Chọn bảng">
-      <button class="plan-tab" type="button" data-view="official" aria-pressed="true">
-        <span class="plan-tab-name">Bảng điểm</span>
-        <span class="plan-tab-sub">Điểm thật, tính GPA chính thức</span>
-      </button>
-      <button class="plan-tab" type="button" data-view="simulation" aria-pressed="false">
-        <span class="plan-tab-name">Giả lập GPA</span>
-        <span class="plan-tab-sub">Thử điểm, đặt GPA mục tiêu</span>
-      </button>
-    </div>
 
     <section class="panel" aria-labelledby="filter-title">
       <h2 id="filter-title" class="visually-hidden">Lọc theo học kỳ</h2>
@@ -90,100 +78,13 @@
             <tbody id="grade-rows"></tbody>
           </table>
         </div>
-        <p class="hint">Bảng điểm do quản trị viên nhập, bạn chỉ xem được. Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> lấy từ file của phòng Khảo thí. Thấy sai điểm, gửi góp ý cho quản trị viên; muốn thử điểm khác, dùng tab Giả lập GPA.</p>
+        <p class="hint">Bảng điểm do quản trị viên nhập, bạn chỉ xem được. Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> lấy từ file của phòng Khảo thí. Thấy sai điểm, gửi góp ý cho quản trị viên; muốn thử điểm khác, mở <a href="/gpa/simulation.html">GPA</a>.</p>
       </section>
 
     </div>
 
-    <!-- ===== GIẢ LẬP ===== -->
-    <div id="sim-view" hidden>
-      <section class="panel" id="sim-empty" aria-labelledby="sim-empty-title" hidden>
-        <h2 id="sim-empty-title">Bạn chưa có bảng giả lập</h2>
-        <p class="lead">Bảng giả lập là bản sao bảng điểm của bạn. Ở đây bạn sửa thử điểm, thêm các môn sắp học để xem GPA thay đổi thế nào, và tính các môn còn lại cần đạt bao nhiêu điểm để chạm GPA mục tiêu. Bảng điểm thật không bị thay đổi.</p>
-        <div class="actions">
-          <button class="button button-primary" type="button" id="sim-init">Tạo bảng giả lập từ bảng điểm</button>
-        </div>
-      </section>
-
-      <div id="sim-main" hidden>
-        <section class="panel goal-panel" aria-labelledby="goal-title">
-          <h2 id="goal-title">GPA mục tiêu</h2>
-          <form class="toolbar" id="goal-form" novalidate>
-            <div class="field">
-              <label for="goal-target">GPA mục tiêu khi tốt nghiệp</label>
-              <input id="goal-target" name="targetGpa" type="number" min="0" max="4" step="0.01" inputmode="decimal" required>
-            </div>
-            <button class="button button-secondary" type="submit" id="goal-save">Lưu mục tiêu</button>
-          </form>
-          <p class="goal-verdict" id="goal-verdict" aria-live="polite"></p>
-          <p class="hint" id="goal-detail"></p>
-
-          <div class="goal-mix" id="goal-mix" hidden>
-            <h3 id="mix-title">Cần bao nhiêu môn A+, A, B+, B, C+, C</h3>
-            <form class="toolbar" id="mix-form" novalidate>
-              <div class="field">
-                <label for="mix-credits">Số tín chỉ còn phải học (tính GPA)</label>
-                <input id="mix-credits" type="number" min="1" max="300" step="1" inputmode="numeric" aria-describedby="mix-source">
-              </div>
-              <p class="hint toolbar-grow" id="mix-source"></p>
-            </form>
-            <p class="goal-verdict" id="mix-verdict" aria-live="polite"></p>
-            <div class="table-wrap" id="mix-wrap" hidden>
-              <table class="table mix-table" aria-labelledby="mix-title">
-                <thead>
-                  <tr>
-                    <th scope="col">Phương án</th>
-                    <th scope="col">Số môn đạt mức cao</th>
-                    <th scope="col">Các môn còn lại</th>
-                    <th scope="col" class="num">GPA cuối khoá</th>
-                  </tr>
-                </thead>
-                <tbody id="mix-rows"></tbody>
-              </table>
-            </div>
-            <p class="hint" id="mix-note"></p>
-          </div>
-        </section>
-
-        <section class="panel" aria-labelledby="sim-title">
-          <div class="sim-head">
-            <h2 id="sim-title">Bảng giả lập</h2>
-            <p class="hint" id="sim-copied"></p>
-          </div>
-          <p class="lead">Thêm các môn sắp học và thử điểm ngay trong bảng: GPA và điểm cần đạt tự tính lại khi bạn gõ. Bấm <strong>Lưu thay đổi</strong> để giữ lại cho lần sau. Môn đã có điểm thật không sửa, xoá được; môn đang học chỉ thử được điểm còn trống.</p>
-          <div class="toolbar">
-            <button class="button button-secondary" type="button" id="sim-add">Thêm môn dự kiến</button>
-            <span class="toolbar-grow"></span>
-            <button class="button button-secondary" type="button" id="sim-discard" disabled>Bỏ thay đổi</button>
-            <button class="button button-primary" type="button" id="sim-save" disabled>Lưu thay đổi</button>
-          </div>
-          <div class="table-wrap">
-            <table class="table sim-table" id="sim-table">
-              <thead>
-                <tr>
-                  <th scope="col">Môn học</th>
-                  <th scope="col" class="num">TC</th>
-                  <th scope="col" class="num">TP1</th>
-                  <th scope="col" class="num">TP2</th>
-                  <th scope="col" class="num">Thi</th>
-                  <th scope="col">Mã</th>
-                  <th scope="col" class="num">Điểm HP</th>
-                  <th scope="col">Chữ</th>
-                  <th scope="col">Kết quả</th>
-                  <th scope="col"><span class="visually-hidden">Thao tác</span></th>
-                </tr>
-              </thead>
-              <tbody id="sim-rows"></tbody>
-            </table>
-          </div>
-          <p class="lead" id="sim-none" hidden>Không có môn nào trong học kỳ đang chọn.</p>
-          <div class="actions sim-reset">
-            <button class="button button-link danger" type="button" id="sim-reset">Khôi phục theo bảng điểm thật</button>
-          </div>
-        </section>
-      </div>
-    </div>
   </main>
   <script type="module" src="/js/pages/gpa.js"></script>
 </body>
 </html>
+
