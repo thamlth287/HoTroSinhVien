@@ -54,7 +54,8 @@ const groups = [
     links: [
       ["/admin/grade-imports.html", "Nhập điểm", "upload"],
       ["/admin/student-grades.html", "Bảng điểm sinh viên", "grades"],
-      ["/admin/review.html", "Bộ đề ôn tập", "review"]
+      ["/admin/review.html", "Bộ đề ôn tập", "review"],
+      ["/admin/rasa.html", "Quản lý chatbot", "chat"]
     ]
   }
 ];
