@@ -174,7 +174,7 @@ export function requireLogin() {
 
 export function goToLogin() {
   const next = encodeURIComponent(window.location.pathname + window.location.search);
-  window.location.href = `/index.html?next=${next}`;
+  window.top.location.href = `/index.html?next=${next}`;
 }
 
 // Trang đích sau khi đăng nhập.
@@ -192,3 +192,4 @@ export function safeNextPath(user = session.user) {
   if (path.startsWith("/admin/") && user?.role !== "ADMIN") return fallback;
   return target.pathname + target.search + target.hash;
 }
+

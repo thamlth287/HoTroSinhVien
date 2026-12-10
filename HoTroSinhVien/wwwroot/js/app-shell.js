@@ -184,5 +184,6 @@ export async function logout() {
     }
   }
   session.clear();
-  window.location.href = "/index.html";
+  window.top.location.href = "/index.html";
 }
+

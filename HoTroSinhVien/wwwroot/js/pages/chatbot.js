@@ -1,15 +1,12 @@
+import { api } from "../api.js";
+import { verifyChatAccount, stillSignedIn, guardAccount, historyKey } from "../ruby-account.js";
+
 (async () => {
-  // Khởi tạo giao diện ngay, không chờ module đăng nhập.
-  let user = {};
-
-  try {
-    user = JSON.parse(
-      localStorage.getItem("htsv.user") || "{}"
-    ) || {};
-  } catch {
-    // Kiểm tra đăng nhập khi người dùng gửi.
-  }
-
+  const user = await verifyChatAccount();
+  if (!user) return;
+  guardAccount(user);
+  document.getElementById("chat-gate").hidden = true;
+  document.querySelector(".chat-workspace").hidden = false;
   const $ = id => document.getElementById(id);
 
   $("chat-account").textContent =
@@ -28,9 +25,7 @@
   const messages = $("chat-messages");
   const workspace = document.querySelector(".chat-workspace");
 
-  const storageKey = user.userId
-    ? `htsv.ruby.chats.v1:${user.userId}`
-    : null;
+  const storageKey = historyKey(user);
 
   let chats = load();
   let current = chats[0] ?? makeChat();
@@ -96,6 +91,7 @@
   }
 
   function save() {
+  if (!stillSignedIn(user)) return;
   if (current.messages.length) {
     chats = [
       current,
@@ -281,7 +277,7 @@
   }
 
   async function send(text, retry = false) {
-    if (busy) return;
+    if (busy || !stillSignedIn(user)) return;
 
     text = text.trim();
 
@@ -314,12 +310,7 @@
 
     try {
       // Chỉ kiểm tra đăng nhập khi thực sự gửi câu hỏi.
-const {
-  api,
-  requireLogin
-} = await import("/js/api.js");
-
-if (!requireLogin()) return;
+if (!stillSignedIn(user)) return;
 
 const result = await api("/api/chatbot/messages", {
   method: "POST",
@@ -329,6 +320,7 @@ const result = await api("/api/chatbot/messages", {
   }
 });
 
+      if (!stillSignedIn(user)) return;
       const replies = result?.messages?.filter(m =>
         typeof m.text === "string" && m.text.trim()
       );
@@ -471,6 +463,7 @@ const result = await api("/api/chatbot/messages", {
   setBusy(false);
 
 })().catch(error => {
+  document.getElementById("chat-gate").textContent = error.message || "Không xác minh được phiên đăng nhập. Tải lại trang để thử lại.";
   document.getElementById("chat-account").textContent =
     "Chưa thể mở phiên chat";
 

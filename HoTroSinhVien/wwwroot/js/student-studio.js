@@ -1,5 +1,7 @@
+import { mountRubyChat } from "./ruby-chat.js";
 import { addOceanButton, toggleWorkspaceTheme } from "./layout.js";
 import { mountStudentVisuals } from "./student-visuals.js";
+
 
 export function mountStudentStudio(user) {
   const body = document.body;
@@ -76,45 +78,15 @@ export function mountStudentStudio(user) {
   const scene = document.createElement("button");
   scene.type = "button";
   scene.className = "ruby-scene";
-  scene.title = scene.ariaLabel = "Mở lối tắt học tập";
-  scene.setAttribute("aria-controls", "student-shortcuts");
+  scene.title = "Mở khung chat nhanh RubyBot";
+  scene.setAttribute("aria-label", scene.title);
   scene.setAttribute("aria-expanded", "false");
-  const props = { schedule: "▦", plans: "✓", review: "?", gpa: "Σ", profile: "♥", notifications: "✉", feedback: "✎" };
-  const section = location.pathname.split("/")[1].split(".")[0];
-  scene.innerHTML = '<span class="ruby-bot"><i></i><b>•‿•</b><em></em></span>';
-  scene.querySelector("em").textContent = props[section] ?? "✦";
-  const shortcuts = document.createElement("aside");
-  shortcuts.id = "student-shortcuts";
-  shortcuts.setAttribute("aria-label", "Lối tắt học tập");
-  shortcuts.hidden = true;
-  shortcuts.innerHTML = `
-    <strong>Lối tắt học tập</strong>
-    <a href="/schedule/index.html">Xem lịch học</a>
-    <a href="/gpa/index.html">Điểm số</a>
-    <a href="/gpa/simulation.html">GPA</a>
-    <a href="/review/index.html">Vào ôn tập</a>
-    <a href="/chatbot/index.html">Hỏi chatbot · Ruby-bot</a>
-`;
-  function setShortcuts(open) {
-    shortcuts.hidden = !open;
-    scene.setAttribute("aria-expanded", String(open));
-  }
-  scene.addEventListener("click", () => {
-    const open = shortcuts.hidden;
-    setShortcuts(open);
-    if (open) shortcuts.querySelector("a").focus();
-  });
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !shortcuts.hidden) {
-      setShortcuts(false);
-      scene.focus();
-    }
-  });
-  document.addEventListener("pointerdown", event => {
-    if (!scene.contains(event.target) && !shortcuts.contains(event.target)) setShortcuts(false);
-  });
-  body.append(scene, shortcuts);
+  scene.innerHTML =
+    '<span class="ruby-bot" aria-hidden="true"><i></i><b>•‿•</b><em>✦</em></span>';
+
+  body.append(scene);
+  const toggleChat = mountRubyChat(scene, user);
+  scene.addEventListener("click", toggleChat);
+
   mountStudentVisuals({ avatar, chip, loadProfile: !user.mustChangePassword });
 }
-
-

@@ -1,0 +1,13 @@
+#ruby-dock {position:fixed;right:12px;z-index:1001;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;background:var(--surface,#fff);color:var(--ink,#162637);border:1px solid var(--line,#bbc6cf);border-radius:16px;box-shadow:0 12px 42px #09172840;overflow:hidden}
+#ruby-dock[hidden]{display:none}
+#ruby-dock header,#ruby-dock form{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem}
+#ruby-dock header{justify-content:space-between;background:var(--navy,#813041);color:white;padding-left:2rem}
+#ruby-dock button{font:600 1.3rem/1 system-ui;min-width:34px;height:34px;border:1px solid currentColor;border-radius:8px;color:inherit;background:transparent;cursor:pointer}
+#ruby-dock button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#ruby-dock .ruby-grip{position:absolute;top:0;left:0;width:25px;height:25px;padding:2px;color:white;cursor:nwse-resize;touch-action:none;user-select:none}
+#ruby-dock .ruby-log{overflow:auto;padding:.8rem;overscroll-behavior:contain}
+#ruby-dock .ruby-log p{margin:.35rem 0;padding:.55rem .75rem;border-radius:10px;background:var(--head);max-width:88%;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}
+#ruby-dock .ruby-log .user{margin-left:auto;background:var(--primary-soft)}
+#ruby-dock .ruby-status{padding-inline:.8rem;color:var(--ink-soft)}
+#ruby-dock form{border-top:1px solid var(--line)}
+#ruby-dock textarea{flex:1;min-width:0;resize:none;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.5rem}

@@ -7,11 +7,13 @@
   <title>Ruby-bot · Hỏi chatbot</title>
 
   <link rel="stylesheet" href="/css/chatbot.css?v=4">
-  <script src="/js/pages/chatbot.js?v=5" defer></script>
+  <link rel="stylesheet" href="/css/chat-gate.css">
+  <script type="module" src="/js/pages/chatbot.js?v=auth2"></script>
 </head>
 
 <body>
-  <main class="chat-workspace">
+  <p id="chat-gate" role="status">Đang kiểm tra phiên đăng nhập…</p>
+  <main class="chat-workspace" hidden>
     <aside id="chat-sidebar"
            class="chat-sidebar"
            aria-label="Lịch sử trò chuyện">
