@@ -287,6 +287,14 @@ function start() {
     function renderPlans(goal) {
       const plans = document.getElementById("goal-plans");
       const rows = document.getElementById("goal-rows");
+      const courseDetail = document.getElementById("goal-course-detail");
+      const courseSummary = document.getElementById("goal-course-summary");
+      const courseWrap = document.getElementById("goal-course-table-wrap");
+      const courseRows = document.getElementById("goal-course-rows");
+
+      courseDetail.hidden = true;
+      courseRows.replaceChildren();
+      courseSummary.textContent = "";
       rows.replaceChildren();
       plans.hidden = true;
       const known = goal.knownCredits;
@@ -298,7 +306,7 @@ function start() {
         verdict.textContent = `Nhập tổng tín chỉ nguyên dương từ ${Math.max(1,known)} trở lên và GPA từ 0 đến 4.`; return;
       }
       const remaining = credits - known;
-      const points = (goal.currentGpa ?? 0) * known;
+      const points = goal.knownWeightedPoints;
       if (!remaining) {
         verdict.textContent = goal.currentGpa >= target ? "Đã đủ tín chỉ và đạt mục tiêu." : "Đã đủ tín chỉ. Cần cải thiện điểm môn đã học để đạt mục tiêu.";
         return;
@@ -311,17 +319,108 @@ function start() {
         return;
       }
       verdict.textContent = `Còn ${remaining} tín chỉ. Điểm trung bình cần đạt khoảng ${gpa(Math.max(0, needed))}/4. Phân bổ dưới đây ước tính theo tín chỉ.`;
-      const add = (label, sum) => rows.append(el("tr", {}, el("td", {text:label}), el("td", {text:gpa((points + sum) / credits)})));
+      const courses = [...goal.pendingCourses].sort((a, b) =>
+          b.credits - a.credits || a.simulationCourseId - b.simulationCourseId
+      );
+
+      const listedCredits = courses.reduce((sum, course) => sum + course.credits, 0);
+      const hasAllCourses = courses.length > 0 && listedCredits === remaining;
+
+      function add(label, sum, items) {
+        const predicted = gpa((points + sum) / credits);
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "button button-secondary";
+        button.textContent = label;
+        button.setAttribute("aria-controls", "goal-course-detail");
+        button.setAttribute("aria-pressed", "false");
+
+        button.addEventListener("click", () => {
+          for (const other of rows.querySelectorAll("button")) {
+            other.setAttribute("aria-pressed", String(other === button));
+          }
+
+          courseDetail.hidden = false;
+          courseRows.replaceChildren();
+          courseWrap.hidden = items === null;
+
+          if (items === null) {
+            courseSummary.textContent =
+                `Phương án này tính cho ${remaining} tín chỉ. `
+                + `Bảng giả lập hiện có ${listedCredits} tín chỉ chưa có điểm. `
+                + "Hãy đối chiếu tổng tín chỉ toàn khóa và các môn dự kiến để xem chi tiết.";
+            return;
+          }
+
+          courseSummary.textContent = `${label} · GPA dự kiến ${predicted}`;
+
+          for (const { course, grade } of items) {
+            courseRows.append(el("tr", {},
+                el("td", { text: course.courseName }),
+                el("td", { class: "num", text: String(course.credits) }),
+                el("td", { text: grade.letterGrade }),
+                el("td", { class: "num", text: gpa(grade.gradePoint) })
+            ));
+          }
+        });
+
+        rows.append(el("tr", {},
+            el("td", {}, button),
+            el("td", { class: "num", text: predicted })
+        ));
+      }
       const highs = levels.filter(x => x.gradePoint >= needed - 1e-9).reverse();
       const base = highs[0];
-      add(`${remaining} TC đạt ${base.letterGrade}`, remaining * base.gradePoint);
+
+      add(
+          `${remaining} TC đạt ${base.letterGrade}`,
+          remaining * base.gradePoint,
+          hasAllCourses ? courses.map(course => ({ course, grade: base })) : null
+      );
+
       for (const low of levels.filter(x => x.gradePoint < needed - 1e-9)) {
         for (const high of highs) {
-          const n = Math.ceil((needed - low.gradePoint) * remaining / (high.gradePoint - low.gradePoint) - 1e-9);
-          if (n <= 0 || n >= remaining) continue;
-          add(`${n} TC đạt ${high.letterGrade} và ${remaining-n} TC đạt ${low.letterGrade}`, n * high.gradePoint + (remaining-n) * low.gradePoint);
+          const requiredHighCredits = Math.ceil(
+              (needed - low.gradePoint) * remaining
+              / (high.gradePoint - low.gradePoint) - 1e-9
+          );
+
+          if (requiredHighCredits <= 0 || requiredHighCredits >= remaining) continue;
+
+          let highCredits = requiredHighCredits;
+          let items = null;
+
+          if (hasAllCourses) {
+            highCredits = 0;
+            items = [];
+
+            for (const course of courses) {
+              const useHighGrade = highCredits < requiredHighCredits;
+              const grade = useHighGrade ? high : low;
+
+              if (useHighGrade) highCredits += course.credits;
+              items.push({ course, grade });
+            }
+
+            // Đây là phương án hai mức. Nếu mọi môn đều nhận mức cao,
+            // bỏ dòng này để tránh hiển thị “0 TC” ở mức thấp.
+            if (highCredits === remaining) continue;
+          }
+
+          const lowCredits = remaining - highCredits;
+          const sum = highCredits * high.gradePoint + lowCredits * low.gradePoint;
+
+          add(
+              `${highCredits} TC đạt ${high.letterGrade} và `
+              + `${lowCredits} TC đạt ${low.letterGrade}`,
+              sum,
+              items
+          );
+
           if (rows.children.length >= 5) break;
         }
+
         if (rows.children.length >= 5) break;
       }
       plans.hidden = false;

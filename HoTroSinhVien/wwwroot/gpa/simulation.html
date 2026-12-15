@@ -65,6 +65,24 @@
           <p id="goal-verdict" aria-live="polite"></p>
           <div class="table-wrap" id="goal-plans" hidden><table class="table"><caption>Phương án phân bổ tín chỉ</caption>
             <thead><tr><th>Điểm cần đạt</th><th>GPA dự kiến</th></tr></thead><tbody id="goal-rows"></tbody></table></div>
+          <section id="goal-course-detail" hidden aria-labelledby="goal-course-title">
+            <h3 id="goal-course-title">Kế hoạch điểm từng môn</h3>
+            <p id="goal-course-summary" role="status"></p>
+
+            <div class="table-wrap" id="goal-course-table-wrap">
+              <table class="table">
+                <thead>
+                <tr>
+                  <th scope="col">Môn học</th>
+                  <th scope="col" class="num">Tín chỉ</th>
+                  <th scope="col">Điểm cần đạt</th>
+                  <th scope="col" class="num">Hệ 4</th>
+                </tr>
+                </thead>
+                <tbody id="goal-course-rows"></tbody>
+              </table>
+            </div>
+          </section>
           <h3>Phân bố điểm chính thức hiện tại</h3>
           <div id="grade-chart" aria-live="polite"></div>
         </dialog>
