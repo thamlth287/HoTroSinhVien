@@ -110,14 +110,14 @@ export function homePath(user = session.user) {
 }
 
 // Gọi API.
-export async function api(path, { method = "GET", body, auth = true } = {}, canRetry = true) {
+export async function api(path, { method = "GET", body, auth = true, onText, signal } = {}, canRetry = true) {
   if (auth && !session.accessToken && session.refreshToken) {
     await refreshTokens(); // vừa mở lại trình duyệt: chỉ còn refresh token
   }
 
   // FormData (gửi file): để trình duyệt tự đặt Content-Type multipart kèm boundary
   const isForm = body instanceof FormData;
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: onText ? "text/plain, application/json" : "application/json" };
   if (body !== undefined && !isForm) {
     headers["Content-Type"] = "application/json";
   }
@@ -129,6 +129,7 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
   try {
     response = await fetch(path, {
       method,
+      signal,
       headers,
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
@@ -140,6 +141,18 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
     return null;
   }
 
+  if (response.ok && onText) {
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        onText(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
   const data = await response.json().catch(() => null);
   if (response.ok) {
     return data;
@@ -147,7 +160,7 @@ export async function api(path, { method = "GET", body, auth = true } = {}, canR
 
   if (auth && response.status === 401) {
     if (data?.code === "TOKEN_EXPIRED" && canRetry && (await refreshTokens())) {
-      return api(path, { method, body, auth }, false);
+      return api(path, { method, body, auth, onText, signal }, false);
     }
     session.clear();
     goToLogin();

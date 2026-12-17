@@ -1,3 +1,8 @@
+import { setupPlans } from "../optimization-plans.mjs";
+import { setupImprovement } from "../grade-improvement.mjs";
+import { setupWhatIf } from "../grade-what-if.mjs";
+import { setupScenarios } from "../grade-scenarios.mjs";
+import { collectCourses, allocate, simulationScope } from "../gpa-planner.mjs";
 // Điểm và GPA: tab Bảng điểm (điểm thật) và tab Giả lập GPA (bản sao để thử điểm, GPA mục tiêu).
 // Ghép giao diện bản GPA-Nhaphockma (grades.html) vào giao diện chung, dùng api.js (token tự gia hạn).
 import { api, ApiError, requireLogin, session } from "../api.js";
@@ -12,7 +17,7 @@ const STATUS = {
   UNMAPPED: ["Chưa quy đổi được", "badge-pending"],
 };
 
-if (location.pathname.endsWith("/index.html") && location.hash === "#gia-lap") {
+if (["/gpa/", "/gpa", "/gpa/index.html"].includes(location.pathname) && location.hash === "#gia-lap") {
   location.replace("/gpa/simulation.html" + location.search);
 } else if (requireLogin()) {
   if (session.user?.role !== "STUDENT") {
@@ -39,8 +44,8 @@ function el(tag, props = {}, ...children) {
 }
 
 const fmt = (n, digits = 2) => n === null || n === undefined || n === ""
-  ? "–"
-  : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: digits });
+    ? "–"
+    : Number(n).toLocaleString("vi-VN", { maximumFractionDigits: digits });
 // Điểm hệ 10: luôn 1 chữ số thập phân (4,0); GPA: luôn 2 chữ số (3,20)
 const score = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 }));
 const gpa = (n) => (n === null || n === undefined ? "–" : Number(n).toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -86,7 +91,7 @@ function start() {
     document.getElementById("s-debt").textContent = summary.debtCredits ?? 0;
     document.getElementById("s-courses").textContent = summary.totalCourses ?? 0;
     document.getElementById("s-missing").textContent = summary.missingCreditCourses
-      ? `${summary.missingCreditCourses} môn chưa rõ số tín chỉ` : "";
+        ? `${summary.missingCreditCourses} môn chưa rõ số tín chỉ` : "";
   }
 
   const reload = () => (isSimulation ? sim : official).load();
@@ -276,157 +281,275 @@ function start() {
       } catch (error) { chart.textContent = error.message; }
     }
 
-    function showGoal(goal) {
-      if (!dialog.open) return;
-      if (!goalInput.value) goalInput.value = goal.targetGpa;
-      if (!total.value && goal.knownCredits + goal.pendingCredits > 0)
-        total.placeholder = String(goal.knownCredits + goal.pendingCredits);
+    const byId = id => document.getElementById("goal-" + id);
+    const track = byId("track");
+    const selected = new Set();
+    const scoped = new Set();
+    let progress, model, progressRequest = 0;
+    track.addEventListener("change", () => {
+      selected.clear();
+      loadProgress(track.value);
+    });
+
+    async function loadProgress(value) {
+      resetOptimization();
+      const no = ++progressRequest;
+      const status = byId("progress");
+      progress = null;
+      model = null;
+      byId("plans").hidden = byId("course-detail").hidden = byId("options").hidden = true;
+      status.textContent = "Đang đối chiếu chương trình…";
+      try {
+        const result = await api("/api/gpa/progress" + (value ? "?track=" + value : ""));
+        if (no !== progressRequest) return;
+        progress = result;
+        byId("track-field").hidden = !result.hasTracks;
+        track.value = result.track ?? "";
+        if (result.programId) {
+          const t = result.totals;
+          status.textContent = result.programName + " · Đã đối chiếu " + t.earnedCredits + "/" +
+            t.requiredCredits + " TC đào tạo · " + result.outsideProgram.length + " môn ngoài chương trình hoặc chưa khớp.";
+        } else {
+          status.replaceChildren("Chưa chọn chương trình. ", el("a", {href:"/gpa/progress.html", text:"Chọn chương trình đào tạo"}));
+        }
+      } catch (error) {
+        if (no !== progressRequest) return;
+        status.textContent = "Không tải được tiến độ. " + error.message;
+      }
+      refreshCourses();
+    }
+
+    function refreshCourses() {
+      const goal = data.goal;
+      if (!goal.courses || progress?.semesters.some(s => s.required.some(c => c.countsTowardGpa == null))) {
+        verdict.textContent = "Máy chủ đang dùng phiên bản cũ. Hãy khởi động lại ứng dụng sau khi build.";
+        return;
+      }
+      model = collectCourses(goal, progress, selected);
+      const review = progress?.outsideProgram ?? [];
+      byId("review").hidden = !review.length;
+      byId("review-list").replaceChildren(...review.map(c => el("li", {
+        text: [c.code, c.name, "(" + c.credits + " TC)", c.suggestions?.length ?
+          " · Cần xác minh với " + c.suggestions.join(", ") : " · Chưa có đối chiếu"].join(" ")
+      })));
+      const range = byId("range-list");
+      range.replaceChildren();
+      for (const c of model.courses.filter(c => !c.replacement)) {
+        const id = c.courseId != null ? "course-" + c.courseId : "sim-" + c.simulationCourseId;
+        const box = el("input", {id:"goal-range-"+id,type:"checkbox", checked:scoped.has(id)});
+        box.addEventListener("change", () => {
+          if (box.checked) scoped.add(id);
+          else scoped.delete(id);
+          renderPlans(goal);
+        });
+        range.append(el("label", {}, box, c.name + " (" + c.credits + " TC)"));
+      }
+      const choices = byId("choices");
+      choices.replaceChildren();
+      function option(section, c, id) {
+        const box = el("input", { name:"goal-choice-"+id,type:"checkbox", checked:selected.has(id) });
+        box.addEventListener("change", () => {
+          if (box.checked) selected.add(id);
+          else selected.delete(id);
+          const scroll = choices.scrollTop;
+          refreshCourses();
+          choices.scrollTop = scroll;
+        });
+        section.append(el("label", {}, box, c.name + " (" + c.credits + " TC)"));
+      }
+      for (const group of model.groups) {
+        const section = el("section", {}, el("strong", {text:group.title + " · " +
+          (group.missing < 0 ? "vượt " : "thiếu ") + Math.abs(group.missing) + " TC"}));
+        for (const c of group.options) option(section, c, c.courseId);
+        choices.append(section);
+      }
+      if (model.improvements.length) {
+        const section = el("section", {}, el("strong", {text:"Cải thiện điểm đã có"}));
+        for (const c of model.improvements) option(section, c, "retry-" + c.simulationCourseId);
+        choices.append(section);
+      }
+      byId("options").hidden = !choices.children.length;
       renderPlans(goal);
     }
 
-    function renderPlans(goal) {
-      const plans = document.getElementById("goal-plans");
-      const rows = document.getElementById("goal-rows");
-      const courseDetail = document.getElementById("goal-course-detail");
-      const courseSummary = document.getElementById("goal-course-summary");
-      const courseWrap = document.getElementById("goal-course-table-wrap");
-      const courseRows = document.getElementById("goal-course-rows");
-
-      courseDetail.hidden = true;
-      courseRows.replaceChildren();
-      courseSummary.textContent = "";
-      rows.replaceChildren();
-      plans.hidden = true;
-      const known = goal.knownCredits;
-      detail.textContent = `Bảng giả lập toàn khóa: ${known} tín chỉ đã có điểm, GPA ${gpa(goal.currentGpa)}.`;
-      const target = goalInput.valueAsNumber;
-      const credits = total.valueAsNumber;
-      if (!goal.reliable) { verdict.textContent = "Cần bổ sung tín chỉ hoặc điểm chưa quy đổi trước khi lập kế hoạch."; return; }
-      if (!goalForm.checkValidity() || !Number.isSafeInteger(credits) || credits < known) {
-        verdict.textContent = `Nhập tổng tín chỉ nguyên dương từ ${Math.max(1,known)} trở lên và GPA từ 0 đến 4.`; return;
-      }
-      const remaining = credits - known;
-      const points = goal.knownWeightedPoints;
-      if (!remaining) {
-        verdict.textContent = goal.currentGpa >= target ? "Đã đủ tín chỉ và đạt mục tiêu." : "Đã đủ tín chỉ. Cần cải thiện điểm môn đã học để đạt mục tiêu.";
-        return;
-      }
-      const needed = (target * credits - points) / remaining;
-      const levels = goal.gradeScales.filter(x => x.gradePoint > 0).sort((a,b) => b.gradePoint - a.gradePoint);
-      if (!levels.length) { verdict.textContent = "Thiếu thang điểm để lập kế hoạch."; return; }
-      if (needed > levels[0].gradePoint + 1e-9) {
-        verdict.textContent = `Mục tiêu vượt khả năng hiện tại. Nếu đạt ${levels[0].letterGrade} cho cả ${remaining} tín chỉ, GPA tối đa khoảng ${gpa((points + remaining * levels[0].gradePoint) / credits)}.`;
-        return;
-      }
-      verdict.textContent = `Còn ${remaining} tín chỉ. Điểm trung bình cần đạt khoảng ${gpa(Math.max(0, needed))}/4. Phân bổ dưới đây ước tính theo tín chỉ.`;
-      const courses = [...goal.pendingCourses].sort((a, b) =>
-          b.credits - a.credits || a.simulationCourseId - b.simulationCourseId
-      );
-
-      const listedCredits = courses.reduce((sum, course) => sum + course.credits, 0);
-      const hasAllCourses = courses.length > 0 && listedCredits === remaining;
-
-      function add(label, sum, items) {
-        const predicted = gpa((points + sum) / credits);
-        const button = document.createElement("button");
-
-        button.type = "button";
-        button.className = "button button-secondary";
-        button.textContent = label;
-        button.setAttribute("aria-controls", "goal-course-detail");
-        button.setAttribute("aria-pressed", "false");
-
-        button.addEventListener("click", () => {
-          for (const other of rows.querySelectorAll("button")) {
-            other.setAttribute("aria-pressed", String(other === button));
-          }
-
-          courseDetail.hidden = false;
-          courseRows.replaceChildren();
-          courseWrap.hidden = items === null;
-
-          if (items === null) {
-            courseSummary.textContent =
-                `Phương án này tính cho ${remaining} tín chỉ. `
-                + `Bảng giả lập hiện có ${listedCredits} tín chỉ chưa có điểm. `
-                + "Hãy đối chiếu tổng tín chỉ toàn khóa và các môn dự kiến để xem chi tiết.";
-            return;
-          }
-
-          courseSummary.textContent = `${label} · GPA dự kiến ${predicted}`;
-
-          for (const { course, grade } of items) {
-            courseRows.append(el("tr", {},
-                el("td", { text: course.courseName }),
-                el("td", { class: "num", text: String(course.credits) }),
-                el("td", { text: grade.letterGrade }),
-                el("td", { class: "num", text: gpa(grade.gradePoint) })
-            ));
-          }
-        });
-
-        rows.append(el("tr", {},
-            el("td", {}, button),
-            el("td", { class: "num", text: predicted })
-        ));
-      }
-      const highs = levels.filter(x => x.gradePoint >= needed - 1e-9).reverse();
-      const base = highs[0];
-
-      add(
-          `${remaining} TC đạt ${base.letterGrade}`,
-          remaining * base.gradePoint,
-          hasAllCourses ? courses.map(course => ({ course, grade: base })) : null
-      );
-
-      for (const low of levels.filter(x => x.gradePoint < needed - 1e-9)) {
-        for (const high of highs) {
-          const requiredHighCredits = Math.ceil(
-              (needed - low.gradePoint) * remaining
-              / (high.gradePoint - low.gradePoint) - 1e-9
-          );
-
-          if (requiredHighCredits <= 0 || requiredHighCredits >= remaining) continue;
-
-          let highCredits = requiredHighCredits;
-          let items = null;
-
-          if (hasAllCourses) {
-            highCredits = 0;
-            items = [];
-
-            for (const course of courses) {
-              const useHighGrade = highCredits < requiredHighCredits;
-              const grade = useHighGrade ? high : low;
-
-              if (useHighGrade) highCredits += course.credits;
-              items.push({ course, grade });
-            }
-
-            // Đây là phương án hai mức. Nếu mọi môn đều nhận mức cao,
-            // bỏ dòng này để tránh hiển thị “0 TC” ở mức thấp.
-            if (highCredits === remaining) continue;
-          }
-
-          const lowCredits = remaining - highCredits;
-          const sum = highCredits * high.gradePoint + lowCredits * low.gradePoint;
-
-          add(
-              `${highCredits} TC đạt ${high.letterGrade} và `
-              + `${lowCredits} TC đạt ${low.letterGrade}`,
-              sum,
-              items
-          );
-
-          if (rows.children.length >= 5) break;
-        }
-
-        if (rows.children.length >= 5) break;
-      }
-      plans.hidden = false;
+    function showGoal(goal) {
+      if (!dialog.open) return;
+      if (!goalInput.value) goalInput.value = goal.targetGpa;
+      detail.textContent = "GPA hiện tại " + gpa(goal.currentGpa) + " trên " + goal.knownCredits + " TC tính GPA.";
+      loadProgress(progress?.track);
     }
 
-    // ----- Bảng -----
+    let optimizationVersion = 0;
+    let pendingOptimization = null;
+    const personal = byId("personal"), sourceMode = byId("mode");
+    function drawPlan(list,items,version,scenario=false) {
+      byId("course-rows").replaceChildren(...list.map(({course:c,grade:g,detail},i) => {
+        const row = el("tr", {}, ...[i+1,c.code,c.name,c.semester,c.credits,c.type,g?.letterGrade ?? "Ngoài ước tính",gpa(g?.gradePoint),score(g?.minScore)]
+          .map(value => el("td", {text:String(value ?? "–")})));
+        if (detail) {
+          row.cells[2].append(el("small",{text:scenario ? detail.strategyTag+" · "+detail.explanation : detail.strategyTag,title:detail.explanation}));
+          row.classList.toggle("changed-grade",scenario ? detail.improved : items[i].grade.letterGrade !== g.letterGrade);
+        }
+        return row;
+      }));
+      import("../affinity.js").then(m => {
+        if (version === optimizationVersion) return m.extendPlan(list,progress?.track,scenario);
+      }).catch(() => {
+        byId("analysis-status").textContent = "Không tải được phân tích năng lực.";
+      });
+    }
+    const plans = setupPlans(api,byId,async p=>{
+      goalInput.value=p.targetGpa;
+      total.value=p.totalGpaCredits;
+      selected.clear();
+      scoped.clear();
+      for(const c of p.details.filter(c=>!c.isImprovement)){
+        if(c.courseId!=null) selected.add(c.courseId);
+        if(c.replacedGrade!=null) selected.add("retry-"+c.simulationCourseId);
+        else scoped.add(c.courseId!=null?"course-"+c.courseId:"sim-"+c.simulationCourseId);
+      }
+      byId("source").value=sourceMode.value=p.weightSource;
+      await loadProgress(p.track);
+      byId("range").open=true;
+      byId("range").scrollIntoView({block:"nearest"});
+    });
+    const retakes = setupImprovement(api,byId,plans);
+    const whatIf = setupWhatIf(api,byId,retakes,plans);
+    byId("generate").addEventListener("click",()=>whatIf.clear());
+    const strategies = setupScenarios(api,byId,()=>renderPlans(data.goal),
+      (list,options)=>{
+        drawPlan(list,[],++optimizationVersion,true);
+        whatIf.attach(list,options,data.goal.gradeScales);
+      });
+    function resetOptimization() {
+      whatIf.clear();
+      strategies.clear();
+      optimizationVersion++;
+      pendingOptimization = null;
+      byId("opt-cards").replaceChildren();
+      byId("opt-message").textContent = "";
+      byId("compare").hidden = true;
+    }
+    function rerun() {
+      sourceMode.hidden = !personal.checked && !byId("analysis").checked;
+      byId("rows").querySelector('[aria-pressed="true"]')?.click();
+    }
+    for (const input of [personal,byId("basic"),sourceMode]) input.addEventListener("change",rerun);
+    dialog.addEventListener("close",resetOptimization);
+
+    function renderPlans(goal) {
+      resetOptimization();
+      if (!model) return;
+      const {courses, listed, known, missing, issues} = model;
+      const manual = total.value !== "";
+      const credits = manual ? total.valueAsNumber : known + listed + model.missingGpa;
+      total.placeholder = String(known + listed + model.missingGpa);
+      const remaining = credits - known;
+      const picked = new Set(model.courses.filter(c => scoped.has(c.courseId != null ?
+        "course-" + c.courseId : "sim-" + c.simulationCourseId)));
+      const active = manual ? simulationScope(model, credits, picked) : model;
+      byId("range").hidden = !active.outside;
+      const delta = remaining - active.listed;
+      const incomplete = manual || !progress?.programId || progress.outsideProgram.length || issues.length ||
+        missing || model.groups.some(g => g.missing < 0) || delta || !goal.reliable;
+      const scope = [courses.length + " môn đã xác định · " + listed + " TC · Còn thiếu " + missing + " TC tự chọn.",
+        (manual || incomplete ? "Ước tính " : "Tổng ") + credits + " TC tính GPA · Cần phân bổ " + remaining + " TC (kể cả học lại)."];
+      if (!manual && progress?.outsideProgram.length) {
+        scope.push("Tổng trên giả định các môn chưa khớp đều nằm ngoài chương trình. Chưa xác định được tổng GPA chính thức.");
+      }
+      if (active.outside) scope.push("Mô phỏng riêng · Danh sách toàn bộ vượt " + (listed - remaining) +
+        " TC. Đã chọn " + active.listed + "/" + remaining + " TC. Mở Chọn phạm vi mô phỏng để điều chỉnh.");
+      if (delta) scope.push("Danh sách đã chọn " + (delta > 0 ? "thiếu " : "vượt ") + Math.abs(delta) +
+        " TC. Chọn môn ở trên hoặc đóng hộp thoại để thêm môn dự kiến.");
+      if (!goal.reliable) scope.push("Bảng giả lập còn môn thiếu tín chỉ hoặc chưa quy đổi được điểm.");
+      if (!manual && !incomplete) scope.push("Đã đối chiếu đủ danh sách môn.");
+      if (incomplete) scope.push("Kế hoạch tạm tính. Hãy đối chiếu các môn và số tín chỉ trước khi sử dụng.");
+      byId("scope").textContent = [...scope, ...issues].join("\n");
+      const rows = byId("rows"), section = byId("course-detail");
+      rows.replaceChildren();
+      byId("plans").hidden = section.hidden = true;
+      if (!goalForm.checkValidity() || !Number.isSafeInteger(credits) || remaining < 0) {
+        verdict.textContent = "Kiểm tra GPA và tổng tín chỉ (ít nhất " + known + " TC).";
+        return;
+      }
+      const target = goalInput.valueAsNumber;
+      const maxGrade=Math.max(...goal.gradeScales.filter(g=>g.isPassed).map(g=>g.gradePoint));
+      const offer = (relief=false) => retakes.offer({targetGpa:target,totalCredits:credits,mode:byId("ai").hidden?sourceMode.value:byId("source").value,
+        track:progress?.track,rowVersion:data.rowVersion,draft:dirty()?{rowVersion:data.rowVersion,changes:changes(true)}:null,
+        courses:active.courses,scenarioType:"MIN_EFFORT"},null,relief);
+      if(!delta && remaining>0) offer(active.points+active.listed*maxGrade>=target*credits);
+      if (!remaining) {
+        verdict.textContent = "Chưa có tín chỉ cần phân bổ. Chọn môn cải thiện hoặc bổ sung môn dự kiến.";
+        return;
+      }
+      if (active.listed > remaining) {
+        verdict.textContent = "Số tín chỉ đã chọn vượt phạm vi. Hãy bỏ bớt môn hoặc tăng tổng tín chỉ.";
+        return;
+      }
+      if (!byId("ai").hidden) {
+        verdict.textContent = delta ? "Chọn đủ tín chỉ trong phạm vi mô phỏng trước khi tạo kế hoạch." : "";
+        if (!delta) strategies.prepare(active,goal.gradeScales,{targetGpa:target,totalCredits:credits,
+          track:progress?.track,rowVersion:data.rowVersion,
+          draft:dirty() ? {rowVersion:data.rowVersion,changes:changes(true)} : null});
+        return;
+      }
+      const {plans, needed} = allocate(active, goal.gradeScales, target, credits);
+      verdict.textContent = plans.length ? "Trung bình cần đạt " + gpa(Math.ceil(Math.max(0, needed)*100-1e-9)/100) + "/4."
+        : "Mục tiêu vượt mức điểm có thể đạt với số tín chỉ này.";
+      byId("plans").hidden = !plans.length;
+      for (const plan of plans) {
+        const button = el("button", {type:"button", class:"button button-secondary", text:plan.label,
+          "aria-controls":"goal-course-detail", "aria-pressed":"false"});
+        button.addEventListener("click", () => {
+          for (const b of rows.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === button));
+          section.hidden = false;
+          byId("course-summary").textContent = (incomplete ? "Phân bổ tham khảo · " : "") + plan.label +
+            " · " + plan.covered + "/" + remaining + " TC được phân bổ" +
+            (delta ? ". GPA ước tính theo tổng đã chọn. Môn vượt phạm vi được đánh dấu riêng." : "");
+          const items = [...plan.items, ...(active.outside ?? []).map(course => ({course}))];
+          if (pendingOptimization === button && personal.checked && button.dataset.mode === sourceMode.value) return;
+          resetOptimization();
+          const version = optimizationVersion;
+          const originalOptions = {targetGpa:target,totalCredits:credits,mode:sourceMode.value,track:progress?.track,
+            rowVersion:data.rowVersion,draft:dirty()?{rowVersion:data.rowVersion,changes:changes(true)}:null,
+            scenarioType:"FIXED_DISTRIBUTION"};
+          const draw = list => drawPlan(list,items,version);
+          const enableLocks = (list,savePreview) => {
+            if(plan.covered===remaining && !delta) whatIf.attach(list,{...originalOptions,savePreview},goal.gradeScales);
+          };
+          draw(items);
+          if(!personal.checked) enableLocks(items);
+          if (personal.checked) {
+            const status = byId("opt-message");
+            if (plan.covered !== remaining) {
+              status.textContent = "Cần chọn đủ " + remaining + " TC trước khi tối ưu. Giữ bảng cơ bản.";
+            } else {
+              pendingOptimization = button;
+              button.dataset.mode = sourceMode.value;
+              status.textContent = "Đang tối ưu phân bổ…";
+              const options = {targetGpa:target,totalCredits:credits,mode:sourceMode.value,track:progress?.track,
+                rowVersion:data.rowVersion,draft:dirty() ? {rowVersion:data.rowVersion,changes:changes(true)} : null};
+              import("../grade-optimization.mjs").then(async m => {
+                if (version !== optimizationVersion) return;
+                const result = await api("/api/grade-optimization/optimize",{method:"POST",body:m.buildRequest(items,options)});
+                if (version !== optimizationVersion) return;
+                const list = result.isPersonalized ? m.applyResult(items,result) : items;
+                m.summarize(result,items,list);
+                if (result.isPersonalized) draw(list);
+                enableLocks(list,result.isPersonalized?result.savePreview:null);
+              }).catch(error => {
+                if (version !== optimizationVersion) return;
+                pendingOptimization = null;
+                enableLocks(items);
+                status.textContent = "Giữ phân bổ cơ bản. " + error.message;
+              });
+            }
+          }
+          section.scrollIntoView({block:"nearest"});
+        });
+        rows.append(el("tr", {}, el("td", {}, button), el("td", {text:gpa(plan.predicted)})));
+      }
+    }
 
     const value = (c, field) => (drafts.get(c.simulationCourseId) ?? requestOf(c))[field];
 
@@ -653,7 +776,7 @@ function start() {
     goalForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       message.textContent = "";
-      if (total.valueAsNumber < data.goal.knownCredits) { renderPlans(data.goal); return; }
+      if (model && total.valueAsNumber < model.known) { renderPlans(data.goal); return; }
       const target = numberOrNull(goalInput.value);
       if (target === null || Number.isNaN(target) || target < 0 || target > 4) {
         showAlert(alertBox, "error", "GPA mục tiêu phải từ 0 đến 4.");

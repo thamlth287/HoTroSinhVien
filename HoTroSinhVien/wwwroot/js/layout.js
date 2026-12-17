@@ -128,6 +128,7 @@ const linksForStudents = [
   ["/gpa/index.html", "Điểm số"],
   ["/gpa/simulation.html", "GPA"],
   ["/gpa/progress.html", "Tiến độ"],
+  ["/gpa/skills.html", "Phân tích năng lực"],
   ["/plans/index.html", "Lập lịch học"],
   ["/review/index.html", "Ôn tập"],
   ["/chatbot/index.html", "Hỏi chatbot"],

@@ -1,0 +1,9 @@
+.affinity-dialog {width:min(940px,94vw);max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:1.4rem;background:var(--surface);color:var(--ink)}
+.affinity-dialog::backdrop {background:#10244288}
+.affinity-dialog>button {float:right}
+.affinity-dialog .table-wrap,#goal-course-detail .table-wrap {overflow:auto}
+.affinity-tools {display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;margin:1rem 0}
+.affinity-tools select {width:auto;max-width:100%}
+.affinity-warning {border-left:3px solid #dc9621;padding:.55rem .8rem;background:#e7a32418}
+#goal-course-detail th,.affinity-dialog th {white-space:nowrap}
+#fit-body td:nth-child(3),#goal-course-rows td:nth-child(3) {min-width:12rem}

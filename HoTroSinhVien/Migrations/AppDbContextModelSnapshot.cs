@@ -513,6 +513,49 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.CourseSkillWeight", b =>
+                {
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<int>("SkillId")
+                        .HasColumnType("int")
+                        .HasColumnName("skill_id");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_verified");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)")
+                        .HasColumnName("source");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CONVERT(DATETIME2(0), SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time')");
+
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(7, 6)
+                        .HasColumnType("decimal(7,6)")
+                        .HasColumnName("weight");
+
+                    b.HasKey("CourseId", "SkillId")
+                        .HasName("pk_course_skill_weights");
+
+                    b.HasIndex("SkillId")
+                        .HasDatabaseName("ix_course_skill_weights_skill_id");
+
+                    b.ToTable("course_skill_weights", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_course_skill_weights_weight", "weight > 0 AND weight <= 1");
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.ElectiveGroup", b =>
                 {
                     b.Property<int>("GroupId")
@@ -1246,6 +1289,297 @@ namespace HoTroSinhVien.Migrations
 
                             t.HasCheckConstraint("chk_notifications_web_only", "channel <> 'WEB' OR delivery_status = 'NOT_REQUIRED'");
                         });
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.OptimizationPlan", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("CompletedCredits")
+                        .HasColumnType("int")
+                        .HasColumnName("completed_credits");
+
+                    b.Property<string>("CostHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("cost_hash");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal?>("CurrentGpa")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("current_gpa");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("EffectiveTargetGpa")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("effective_target_gpa");
+
+                    b.Property<decimal?>("EstimatedEffort")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("estimated_effort");
+
+                    b.Property<int>("ImprovementCredits")
+                        .HasColumnType("int")
+                        .HasColumnName("improvement_credits");
+
+                    b.Property<decimal>("ImprovementGain")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("improvement_gain");
+
+                    b.Property<string>("ImprovementStrategy")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("improvement_strategy");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_archived");
+
+                    b.Property<decimal>("KnownWeightedPoints")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("known_weighted_points");
+
+                    b.Property<decimal>("MinimumGrade")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("minimum_grade");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("OptimizationMode")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("optimization_mode");
+
+                    b.Property<decimal>("PredictedGpa")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("predicted_gpa");
+
+                    b.Property<int>("RemainingCredits")
+                        .HasColumnType("int")
+                        .HasColumnName("remaining_credits");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("request_id");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("ScenarioType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("scenario_type");
+
+                    b.Property<string>("SolverStatus")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("solver_status");
+
+                    b.Property<string>("SourceHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("source_hash");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(50)")
+                        .HasColumnName("student_id");
+
+                    b.Property<decimal>("TargetGpa")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("target_gpa");
+
+                    b.Property<int>("TotalGpaCredits")
+                        .HasColumnType("int")
+                        .HasColumnName("total_gpa_credits");
+
+                    b.Property<string>("Track")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("track");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("WarningsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("warnings_json");
+
+                    b.Property<string>("WeightSource")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("weight_source");
+
+                    b.HasKey("Id")
+                        .HasName("pk_optimization_plans");
+
+                    b.HasIndex("StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_optimization_plans_student_id")
+                        .HasFilter("[is_active] = 1");
+
+                    b.HasIndex("StudentId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_optimization_plans_student_id_request_id");
+
+                    b.ToTable("optimization_plans", (string)null);
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.OptimizationPlanDetail", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("AffinityScore")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("affinity_score");
+
+                    b.Property<string>("CourseCodeSnapshot")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("course_code_snapshot");
+
+                    b.Property<int?>("CourseId")
+                        .HasColumnType("int")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("CourseNameSnapshot")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("course_name_snapshot");
+
+                    b.Property<int>("Credits")
+                        .HasColumnType("int")
+                        .HasColumnName("credits");
+
+                    b.Property<decimal?>("EffortCost")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("effort_cost");
+
+                    b.Property<string>("EligibilityStatus")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("eligibility_status");
+
+                    b.Property<decimal?>("EstimatedEffort")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("estimated_effort");
+
+                    b.Property<decimal?>("ExpectedGrade")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("expected_grade");
+
+                    b.Property<decimal>("ImprovementGain")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("improvement_gain");
+
+                    b.Property<bool>("IsImprovement")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_improvement");
+
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_locked");
+
+                    b.Property<decimal>("MinimumGrade")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("minimum_grade");
+
+                    b.Property<long>("OptimizationPlanId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("optimization_plan_id");
+
+                    b.Property<decimal?>("OriginalGrade4")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("original_grade_4");
+
+                    b.Property<string>("OriginalGradeLetter")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("original_grade_letter");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int")
+                        .HasColumnName("position");
+
+                    b.Property<decimal?>("ReplacedGrade")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("replaced_grade");
+
+                    b.Property<long?>("SimulationCourseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("simulation_course_id");
+
+                    b.Property<string>("StrategyTag")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("strategy_tag");
+
+                    b.Property<long?>("StudentCourseId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("student_course_id");
+
+                    b.Property<decimal>("SuggestedGrade4")
+                        .HasPrecision(38, 26)
+                        .HasColumnType("decimal(38,26)")
+                        .HasColumnName("suggested_grade_4");
+
+                    b.Property<string>("SuggestedGradeLetter")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("suggested_grade_letter");
+
+                    b.HasKey("Id")
+                        .HasName("pk_optimization_plan_details");
+
+                    b.HasIndex("OptimizationPlanId", "Position")
+                        .IsUnique()
+                        .HasDatabaseName("uq_optimization_plan_details_optimization_plan_id_position");
+
+                    b.ToTable("optimization_plan_details", (string)null);
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.PersonalEvent", b =>
@@ -2084,6 +2418,149 @@ namespace HoTroSinhVien.Migrations
                         });
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.Skill", b =>
+                {
+                    b.Property<int>("SkillId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("skill_id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SkillId"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("SkillCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("skill_code");
+
+                    b.Property<string>("SkillName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("skill_name");
+
+                    b.HasKey("SkillId")
+                        .HasName("pk_skills");
+
+                    b.HasIndex("SkillCode")
+                        .IsUnique()
+                        .HasDatabaseName("uq_skills_skill_code");
+
+                    b.ToTable("skills", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            SkillId = 1,
+                            DisplayOrder = 1,
+                            IsActive = true,
+                            SkillCode = "PROGRAMMING",
+                            SkillName = "Lập trình"
+                        },
+                        new
+                        {
+                            SkillId = 2,
+                            DisplayOrder = 2,
+                            IsActive = true,
+                            SkillCode = "ALGORITHM",
+                            SkillName = "Thuật toán và cấu trúc dữ liệu"
+                        },
+                        new
+                        {
+                            SkillId = 3,
+                            DisplayOrder = 3,
+                            IsActive = true,
+                            SkillCode = "MATHEMATICS",
+                            SkillName = "Toán học và tư duy logic"
+                        },
+                        new
+                        {
+                            SkillId = 4,
+                            DisplayOrder = 4,
+                            IsActive = true,
+                            SkillCode = "DATABASE",
+                            SkillName = "Cơ sở dữ liệu"
+                        },
+                        new
+                        {
+                            SkillId = 5,
+                            DisplayOrder = 5,
+                            IsActive = true,
+                            SkillCode = "NETWORK",
+                            SkillName = "Mạng máy tính"
+                        },
+                        new
+                        {
+                            SkillId = 6,
+                            DisplayOrder = 6,
+                            IsActive = true,
+                            SkillCode = "SYSTEM",
+                            SkillName = "Hệ điều hành và hệ thống"
+                        },
+                        new
+                        {
+                            SkillId = 7,
+                            DisplayOrder = 7,
+                            IsActive = true,
+                            SkillCode = "SECURITY",
+                            SkillName = "An toàn thông tin"
+                        },
+                        new
+                        {
+                            SkillId = 8,
+                            DisplayOrder = 8,
+                            IsActive = true,
+                            SkillCode = "CRYPTOGRAPHY",
+                            SkillName = "Mật mã học"
+                        },
+                        new
+                        {
+                            SkillId = 9,
+                            DisplayOrder = 9,
+                            IsActive = true,
+                            SkillCode = "EMBEDDED",
+                            SkillName = "Hệ thống nhúng"
+                        },
+                        new
+                        {
+                            SkillId = 10,
+                            DisplayOrder = 10,
+                            IsActive = true,
+                            SkillCode = "SOFTWARE_ENGINEERING",
+                            SkillName = "Công nghệ phần mềm"
+                        },
+                        new
+                        {
+                            SkillId = 11,
+                            DisplayOrder = 11,
+                            IsActive = true,
+                            SkillCode = "ELECTRONICS",
+                            SkillName = "Điện tử và phần cứng"
+                        },
+                        new
+                        {
+                            SkillId = 12,
+                            DisplayOrder = 12,
+                            IsActive = true,
+                            SkillCode = "LANGUAGE",
+                            SkillName = "Ngoại ngữ"
+                        });
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.StudentCourse", b =>
                 {
                     b.Property<long>("StudentCourseId")
@@ -2776,6 +3253,23 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Semester");
                 });
 
+            modelBuilder.Entity("HoTroSinhVien.Entities.CourseSkillWeight", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_course_skill_weights_course_id");
+
+                    b.HasOne("HoTroSinhVien.Entities.Skill", null)
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_course_skill_weights_skill_id");
+                });
+
             modelBuilder.Entity("HoTroSinhVien.Entities.ElectiveGroup", b =>
                 {
                     b.HasOne("HoTroSinhVien.Entities.TrainingProgram", "Program")
@@ -2905,6 +3399,26 @@ namespace HoTroSinhVien.Migrations
                     b.Navigation("Announcement");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.OptimizationPlan", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_optimization_plans_student_id");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.OptimizationPlanDetail", b =>
+                {
+                    b.HasOne("HoTroSinhVien.Entities.OptimizationPlan", null)
+                        .WithMany("Details")
+                        .HasForeignKey("OptimizationPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_optimization_plan_details_optimization_plan_id");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.PersonalEvent", b =>
@@ -3337,6 +3851,11 @@ namespace HoTroSinhVien.Migrations
             modelBuilder.Entity("HoTroSinhVien.Entities.GradeImportBatch", b =>
                 {
                     b.Navigation("Rows");
+                });
+
+            modelBuilder.Entity("HoTroSinhVien.Entities.OptimizationPlan", b =>
+                {
+                    b.Navigation("Details");
                 });
 
             modelBuilder.Entity("HoTroSinhVien.Entities.PersonalEvent", b =>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/images/LOGO.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/skills.css">
+  <title>Phân tích năng lực - Hỗ trợ sinh viên KMA</title>
+<link rel="stylesheet" href="/css/affinity.css">
+</head>
+<body>
+<div data-app-shell></div>
+<main class="app-main app-main-wide">
+  <h1>Phân tích năng lực</h1>
+  <nav class="plan-tabs" aria-label="Điểm và GPA">
+    <a class="button button-secondary" href="/gpa/index.html">Bảng điểm</a>
+    <a class="button button-secondary" href="/gpa/simulation.html">Giả lập GPA</a>
+    <a class="button button-secondary" href="/gpa/progress.html">Tiến độ học tập</a>
+    <a class="button button-secondary" href="/gpa/skills.html">Phân tích năng lực</a>
+  </nav>
+  <div id="alert" class="alert" role="status">Đang đọc bảng điểm…</div>
+  <div id="analysis" hidden>
+    <div class="skill-heading">
+      <h2 id="mode-title"></h2>
+      <label id="mode-label">Nguồn trọng số
+        <select id="mode"><option value="verified">Chỉ đã xác minh</option><option value="reference">Gồm cả đề xuất</option></select>
+      </label>
+    </div>
+    <p id="warnings" role="status"></p>
+    <div class="stat-cards" id="summary"></div>
+    <div class="skill-grid">
+      <section class="panel">
+        <h2>Điểm theo nhóm kỹ năng</h2>
+        <div id="radar"></div>
+        <p class="hint">Thang 100. Trục nét đứt chưa có điểm. Số thứ tự tương ứng với bảng bên dưới.</p>
+      </section>
+      <div>
+        <section class="panel"><h2>Thế mạnh</h2><div id="strengths"></div></section>
+        <section class="panel"><h2>Kỹ năng cần cải thiện</h2><div id="improve"></div></section>
+        <p class="hint">Xếp hạng từ hai môn dẫn chứng. Xu hướng so sánh hai học kỳ gần nhất có điểm của từng kỹ năng.</p>
+      </div>
+    </div>
+    <section class="panel">
+      <h2>Chi tiết năng lực</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>STT</th><th>Kỹ năng</th><th>Điểm /100</th><th>Số môn</th><th>TC</th><th>Xu hướng</th><th>Độ tin cậy</th><th>Dẫn chứng</th></tr></thead>
+        <tbody id="skills"></tbody>
+      </table></div>
+    </section>
+    <section class="panel"><h2>Môn chưa được ánh xạ</h2><ul id="unmapped"></ul></section>
+    <section class="panel">
+      <h2>Độ phù hợp của các môn chưa học</h2>
+      <p>Đánh giá từng lựa chọn riêng. Chương trình chưa đối chiếu đầy đủ có thể chứa môn đã học. Điểm dự kiến chỉ là ước lượng theo kỹ năng.</p>
+      <div class="affinity-tools">
+        <label>Trọng số môn <select id="fit-mode"><option value="VERIFIED_ONLY">Chỉ đã xác minh</option><option value="INCLUDE_PROPOSED">Gồm cả đề xuất</option></select></label>
+        <label>Hướng <select id="fit-track"><option value="">Theo tiến độ</option><option value="DO_AN">Đồ án</option><option value="THI_TN">Thi tốt nghiệp</option></select></label>
+        <label>Lọc <select id="fit-filter"><option value="">Tất cả</option><option value="SUFFICIENT">Đủ dữ liệu</option><option value="MISSING">Thiếu dữ liệu</option><option value="NO_MAPPING">Chưa ánh xạ</option><option value="REQUIRED">Bắt buộc</option><option value="ELECTIVE">Tự chọn</option></select></label>
+        <label>Sắp xếp <select id="fit-sort"><option value="semesterOrder">Học kỳ</option><option value="skillFitScore">Mức phù hợp</option><option value="expectedGrade">Điểm dự kiến</option><option value="effortCost">Chi phí nỗ lực</option><option value="credits">Tín chỉ</option></select></label>
+      </div>
+      <p id="fit-status" role="status"></p>
+      <div class="table-wrap"><table class="table"><thead><tr><th>STT</th><th>Mã môn</th><th>Tên môn</th><th>Học kỳ</th><th>TC</th><th>Tương thích</th><th>Phù hợp</th><th>Dự kiến /4</th><th>Điểm chữ</th><th>Hệ số nỗ lực</th><th>Độ tin cậy</th><th>Lý do</th></tr></thead><tbody id="fit-body"></tbody></table></div>
+    </section>
+  </div>
+  <dialog id="evidence" aria-labelledby="evidence-title">
+    <div class="skill-heading"><h2 id="evidence-title"></h2><form method="dialog"><button class="button button-secondary">Đóng</button></form></div>
+    <p id="terms"></p>
+    <p id="volume"></p>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Mã môn</th><th>Tên môn</th><th>Học kỳ</th><th>TC</th><th>Hệ 4</th><th>Trọng số</th><th>Đóng góp /100</th><th>Nguồn</th></tr></thead>
+      <tbody id="courses"></tbody>
+    </table></div>
+  </dialog>
+</main>
+<script type="module" src="/js/pages/skills.js"></script>
+</body>
+</html>

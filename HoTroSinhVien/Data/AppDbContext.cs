@@ -18,6 +18,8 @@ public class AppDbContext : DbContext
     public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
     // Nhóm D: thời khoá biểu
     public DbSet<Semester> Semesters => Set<Semester>();
+    public DbSet<Skill> Skills => Set<Skill>();
+    public DbSet<CourseSkillWeight> CourseSkillWeights => Set<CourseSkillWeight>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<TrainingProgram> TrainingPrograms => Set<TrainingProgram>();
     public DbSet<ElectiveGroup> ElectiveGroups => Set<ElectiveGroup>();
@@ -27,6 +29,8 @@ public class AppDbContext : DbContext
     public DbSet<GradeImportBatch> GradeImportBatches => Set<GradeImportBatch>();
     public DbSet<GradeImportRow> GradeImportRows => Set<GradeImportRow>();
     public DbSet<GradeChangeLog> GradeChangeLogs => Set<GradeChangeLog>();
+    public DbSet<OptimizationPlan> OptimizationPlans => Set<OptimizationPlan>();
+    public DbSet<OptimizationPlanDetail> OptimizationPlanDetails => Set<OptimizationPlanDetail>();
     public DbSet<SimulationPlan> SimulationPlans => Set<SimulationPlan>();
     public DbSet<SimulationCourse> SimulationCourses => Set<SimulationCourse>();
     public DbSet<ClassPeriod> ClassPeriods => Set<ClassPeriod>();

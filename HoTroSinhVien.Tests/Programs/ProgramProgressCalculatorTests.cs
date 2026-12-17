@@ -83,4 +83,55 @@ public class ProgramProgressCalculatorTests
         Assert.Equal(8, exam.Totals!.RequiredCredits);
         Assert.Equal(["Thi tốt nghiệp chuyên ngành", "Thực tập"], exam.Semesters[0].Required.Select(c => c.Name).Order());
     }
+
+    [Fact]
+    public void MatchByCodeBeforeNameAndRejectAmbiguousNames()
+    {
+        var plan = new[] { P(1, "One", 3, 1), P(2, "Two", 3, 1), P(3, "Same", 2, 1), P(4, "Same", 2, 1) };
+        var grade = G(1, null, "Two", 3, "PASSED");
+        grade.CourseCode = " m1 ";
+        var result = Compute(1, "Test", plan, [], [grade, G(2, null, "Same", 2, "PASSED")], null);
+        Assert.Equal(["PASSED", "NOT_TAKEN", "NOT_TAKEN", "NOT_TAKEN"],
+            result.Semesters.Single().Required.Select(c => c.Status));
+        Assert.Single(result.OutsideProgram);
+    }
+
+    [Fact]
+    public void DifferentCreditsRequireApprovalForThisProgram()
+    {
+        var plan = new[] { P(1, "Linux", 3, 1) };
+        var grades = new[] { G(11, 20, "Linux", 4, "PASSED") };
+        var result = Compute(2, "Test", plan, [], grades, null, [new(1, 20, 1, 3)]);
+        Assert.Equal(0, result.Totals!.EarnedCredits);
+        Assert.Equal("NEEDS_REVIEW", result.OutsideProgram.Single().MatchStatus);
+        Assert.Equal("NEEDS_REVIEW", result.Semesters.Single().Required.Single().MatchStatus);
+        var approved = Compute(2, "Test", plan, [], grades, null, [new(2, 20, 1, 3)]);
+        Assert.Equal(3, approved.Totals!.EarnedCredits);
+        Assert.Equal(4, approved.Semesters.Single().Required.Single().TranscriptCredits);
+        Assert.Equal("VERIFIED_EQUIVALENT", approved.Semesters.Single().Required.Single().MatchStatus);
+    }
+
+    [Theory]
+    [InlineData("  TRIẾT  học – A", "EXACT_NAME")]
+    [InlineData("Triết học, A", "EXACT_NAME")]
+    [InlineData("Triet hoc A", "NEEDS_REVIEW")]
+    [InlineData("Linux", "UNMATCHED")]
+    public void NamesAndSuggestions(string name, string expected)
+    {
+        var result = Compute(1, "Test", [P(1, "Triết học A", 3, 1)], [],
+            [G(11, null, name.Normalize(System.Text.NormalizationForm.FormD), 3, "PASSED")], null);
+        Assert.Equal(expected, result.OutsideProgram.SingleOrDefault()?.MatchStatus ??
+            result.Semesters.Single().Required.Single().MatchStatus);
+    }
+
+    [Fact]
+    public void OneGradeCanOnlyCompleteOneCourse()
+    {
+        var grade = G(7, 1, "Two", 3, "PASSED");
+        grade.CourseCode = "M2";
+        var result = Compute(1, "Test", [P(1,"One",3,1), P(2,"Two",3,1), P(1,"One",3,2)], [],
+            [grade], null, [new(1,1,2,3)]);
+        Assert.Equal(3, result.Totals!.EarnedCredits);
+        Assert.Equal("EXACT_ID", result.Semesters.First().Required.First().MatchStatus);
+    }
 }

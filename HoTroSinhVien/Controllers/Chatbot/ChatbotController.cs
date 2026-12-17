@@ -31,6 +31,7 @@ public sealed class ChatbotController(IRubyBotService bot) : ControllerBase
     {
         var result = await bot.SendAsync(
             User.GetUserId(),
+            User.IsInRole(UserRoles.Student) ? User.GetSessionId() : null,
             request,
             cancellationToken);
 

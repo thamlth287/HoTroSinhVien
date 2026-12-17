@@ -189,3 +189,44 @@ export function columnChart(container, { labels, values, color, title, valueName
     });
   });
 }
+
+// A missing observation leaves a gap. A measured zero sits at the centre.
+export function radarChart(container, skills) {
+  container.replaceChildren();
+  if (!skills.some(s => s.score100 != null)) {
+    container.textContent = "Chưa có điểm kỹ năng cho nguồn trọng số này.";
+    return;
+  }
+  const svg = svgEl("svg", { viewBox:"-180 -180 360 360", role:"img",
+    "aria-label":skills.map(s => s.skillName + " " + (s.score100?.toFixed(1) ?? "chưa có điểm")).join(", ") });
+  const point = (index, radius) => {
+    const angle = index * 2 * Math.PI / skills.length;
+    return [Math.sin(angle)*radius, -Math.cos(angle)*radius];
+  };
+  for (const radius of [30,60,90,120]) {
+    svg.append(svgEl("circle", {r:radius, fill:"none", stroke:"currentColor", opacity:.17}));
+  }
+  skills.forEach((skill,i) => {
+    const [x2,y2] = point(i,120);
+    const [x,y] = point(i,148);
+    const value = skill.score100;
+    svg.append(svgEl("line", {x2,y2, stroke:"currentColor", opacity:.3,
+      "stroke-dasharray":value == null ? "4 4" : "none"}));
+    const label = svgEl("text", {x,y:y+4,"text-anchor":"middle","font-size":11,fill:"currentColor"});
+    label.textContent = (i+1) + " · " + (value == null ? "–" : Math.round(value));
+    svg.append(label);
+    if (value == null) return;
+    const [cx,cy] = point(i,value*1.2);
+    const next = skills[(i+1)%skills.length].score100;
+    if (next != null) {
+      const [nx,ny] = point(i+1,next*1.2);
+      svg.append(svgEl("line",{x1:cx,y1:cy,x2:nx,y2:ny,stroke:"var(--primary)","stroke-width":2}));
+    }
+    const dot = svgEl("circle",{cx,cy,r:4,fill:"var(--primary)"});
+    const title = svgEl("title");
+    title.textContent = skill.skillName + " · " + value.toFixed(2);
+    dot.append(title);
+    svg.append(dot);
+  });
+  container.append(svg);
+}

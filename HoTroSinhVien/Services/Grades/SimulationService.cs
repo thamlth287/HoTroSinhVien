@@ -239,6 +239,10 @@ public class SimulationService : ISimulationService
                 KnownCredits = knownCredits,
                 PendingCredits = pendingCredits,
                 KnownWeightedPoints = weighted,
+                Courses = all.Select(x => new GoalCourse(x.Attempt.Row.SimulationCourseId,
+                    x.Attempt.Row.SourceStudentCourseId, x.Attempt.Row.CourseCode, x.Attempt.Row.CourseName,
+                    x.Attempt.Row.Credits, x.Outcome.Status, x.Outcome.Grade4, x.Attempt.Row.IncludeInGpa,
+                    x.Attempt.SemesterName)).ToList(),
                 PendingCourses = all
                     .Where(x =>
                         x.Attempt.Row.IncludeInGpa &&
@@ -255,7 +259,7 @@ public class SimulationService : ISimulationService
                 Achievable = required is { } need ? need <= 4m : null,
                 AlreadyMet = reliable && knownCredits > 0 && weighted / knownCredits >= plan.TargetGpa,
                 GradeScales = conversions.OrderByDescending(g => g.GradePoint)
-                    .Select(g => new GradeScaleItem(g.LetterGrade, g.GradePoint, g.IsPassed)).ToList()
+                    .Select(g => new GradeScaleItem(g.LetterGrade, g.GradePoint, g.IsPassed, g.MinScore)).ToList()
             }
         };
         response.Summary.AcademicYear = query.AcademicYear;

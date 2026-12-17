@@ -1,0 +1,16 @@
+.skill-heading, .skill-rank { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem }
+.skill-heading { margin:1rem 0 }
+.skill-heading h2 { margin:0 }
+.skill-heading select { width:auto }
+.skill-grid { display:grid; grid-template-columns:1.15fr 1fr; gap:1.25rem; margin:1rem 0 }
+.skill-grid > * { min-width:0 }
+.skill-rank { border-top:1px solid var(--line); padding:.85rem 0 }
+.skill-rank strong { color:var(--primary); font-size:1.2rem }
+.skill-rank small { display:block; margin-top:.3rem }
+#warnings:not(:empty) { padding:.8rem 1rem; border-left:4px solid #dc9621; background:#e7a32418 }
+#radar svg { display:block; margin:auto; width:100%; max-width:32rem }
+#evidence { width:min(960px,94vw); max-height:85dvh; padding:1.4rem; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:16px }
+#evidence::backdrop { background:#10244288 }
+#analysis .table-wrap, #evidence .table-wrap { overflow:auto }
+#analysis .table th { white-space:nowrap }
+@media(max-width:800px) { .skill-grid { grid-template-columns:1fr } .plan-tabs { flex-wrap:wrap } }

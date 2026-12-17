@@ -1,90 +1,94 @@
 <!doctype html>
 <html lang="vi">
 <head>
+  <link rel="icon" href="/images/LOGO.png">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/css/app.css">
-  <title>Điểm số - Hỗ trợ sinh viên KMA</title>
+  <title>Điểm và GPA - Hỗ trợ sinh viên KMA</title>
 </head>
 <body>
-  <div data-app-shell></div>
-  <main class="app-main app-main-wide">
-    <h1>Điểm số</h1>
-    <div class="alert" id="alert"></div>
+<div data-app-shell></div>
+<main class="app-main app-main-wide">
+  <h1>Điểm và GPA</h1>
+  <div class="alert" id="alert"></div>
 
-    <section class="panel" aria-labelledby="filter-title">
-      <h2 id="filter-title" class="visually-hidden">Lọc theo học kỳ</h2>
-      <form class="toolbar" id="filter-form">
-        <div class="field">
-          <label for="f-year">Năm học</label>
-          <select id="f-year" name="academicYear"><option value="">Tất cả năm học</option></select>
+  <nav class="plan-tabs" aria-label="Điểm và GPA">
+    <a class="button button-secondary" href="/gpa/index.html">Bảng điểm</a>
+    <a class="button button-secondary" href="/gpa/simulation.html">Giả lập GPA</a>
+    <a class="button button-secondary" href="/gpa/progress.html">Tiến độ học tập</a>
+    <a class="button button-secondary" href="/gpa/skills.html">Phân tích năng lực</a>
+  </nav>
+  <section class="panel" aria-labelledby="filter-title">
+    <h2 id="filter-title" class="visually-hidden">Lọc theo học kỳ</h2>
+    <form class="toolbar" id="filter-form">
+      <div class="field">
+        <label for="f-year">Năm học</label>
+        <select id="f-year" name="academicYear"><option value="">Tất cả năm học</option></select>
+      </div>
+      <div class="field">
+        <label for="f-term">Học kỳ</label>
+        <select id="f-term" name="termNo">
+          <option value="">Tất cả học kỳ</option>
+          <option value="1">Học kỳ 1</option>
+          <option value="2">Học kỳ 2</option>
+          <option value="3">Học kỳ hè</option>
+        </select>
+      </div>
+      <p class="hint toolbar-grow" id="filter-hint">Môn học lại chỉ tính lần học mới nhất.</p>
+    </form>
+    <div class="stat-cards gpa-stats" aria-live="polite">
+      <div class="stat-card"><p class="stat-label">GPA hệ 4</p><p class="stat-value" id="s-gpa">–</p><p class="stat-sub" id="s-gpa-sub"></p></div>
+      <div class="stat-card"><p class="stat-label">Tín chỉ tích luỹ</p><p class="stat-value" id="s-earned">–</p><p class="stat-sub" id="s-registered"></p></div>
+      <div class="stat-card"><p class="stat-label">Tín chỉ còn nợ</p><p class="stat-value" id="s-debt">–</p></div>
+      <div class="stat-card"><p class="stat-label">Số môn</p><p class="stat-value" id="s-courses">–</p><p class="stat-sub" id="s-missing"></p></div>
+    </div>
+  </section>
+  <!-- ===== BẢNG ĐIỂM ===== -->
+  <div id="official-view">
+    <section class="panel" aria-labelledby="grades-title">
+      <h2 id="grades-title">Bảng điểm</h2>
+      <form class="toolbar" id="grade-tools" role="search">
+        <div class="field toolbar-grow">
+          <label for="g-search">Tìm môn</label>
+          <input id="g-search" type="search" maxlength="100" placeholder="VD: mật mã">
         </div>
         <div class="field">
-          <label for="f-term">Học kỳ</label>
-          <select id="f-term" name="termNo">
-            <option value="">Tất cả học kỳ</option>
-            <option value="1">Học kỳ 1</option>
-            <option value="2">Học kỳ 2</option>
-            <option value="3">Học kỳ hè</option>
+          <label for="g-status">Kết quả</label>
+          <select id="g-status">
+            <option value="">Tất cả</option>
+            <option value="PASSED">Đạt</option>
+            <option value="FAILED">Trượt</option>
+            <option value="DEBT">Nợ môn</option>
+            <option value="PENDING">Chưa có điểm</option>
           </select>
         </div>
-        <p class="hint toolbar-grow" id="filter-hint">Môn học lại chỉ tính lần học mới nhất.</p>
       </form>
-      <div class="stat-cards gpa-stats" aria-live="polite">
-        <div class="stat-card"><p class="stat-label">GPA hệ 4</p><p class="stat-value" id="s-gpa">–</p><p class="stat-sub" id="s-gpa-sub"></p></div>
-        <div class="stat-card"><p class="stat-label">Tín chỉ tích luỹ</p><p class="stat-value" id="s-earned">–</p><p class="stat-sub" id="s-registered"></p></div>
-        <div class="stat-card"><p class="stat-label">Tín chỉ còn nợ</p><p class="stat-value" id="s-debt">–</p></div>
-        <div class="stat-card"><p class="stat-label">Số môn</p><p class="stat-value" id="s-courses">–</p><p class="stat-sub" id="s-missing"></p></div>
+      <p class="lead" id="grades-empty" hidden></p>
+      <div class="table-wrap">
+        <table class="table grade-table" id="grade-table" hidden>
+          <thead>
+          <tr>
+            <th scope="col">Học kỳ</th>
+            <th scope="col">Môn học</th>
+            <th scope="col" class="num">TC</th>
+            <th scope="col" class="num">TP1</th>
+            <th scope="col" class="num">TP2</th>
+            <th scope="col" class="num">Thi</th>
+            <th scope="col" class="num">Điểm HP</th>
+            <th scope="col">Chữ</th>
+            <th scope="col" class="num">Hệ 4</th>
+            <th scope="col">Kết quả</th>
+          </tr>
+          </thead>
+          <tbody id="grade-rows"></tbody>
+        </table>
       </div>
+      <p class="hint">Bảng điểm do quản trị viên nhập, bạn chỉ xem được. Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> lấy từ file của phòng Khảo thí. Thấy sai điểm, gửi góp ý cho quản trị viên; muốn thử điểm khác, dùng tab Giả lập GPA.</p>
     </section>
 
-    <!-- ===== BẢNG ĐIỂM ===== -->
-    <div id="official-view">
-      <section class="panel" aria-labelledby="grades-title">
-        <h2 id="grades-title">Bảng điểm</h2>
-        <form class="toolbar" id="grade-tools" role="search">
-          <div class="field toolbar-grow">
-            <label for="g-search">Tìm môn</label>
-            <input id="g-search" type="search" maxlength="100" placeholder="VD: mật mã">
-          </div>
-          <div class="field">
-            <label for="g-status">Kết quả</label>
-            <select id="g-status">
-              <option value="">Tất cả</option>
-              <option value="PASSED">Đạt</option>
-              <option value="FAILED">Trượt</option>
-              <option value="DEBT">Nợ môn</option>
-              <option value="PENDING">Chưa có điểm</option>
-            </select>
-          </div>
-        </form>
-        <p class="lead" id="grades-empty" hidden></p>
-        <div class="table-wrap">
-          <table class="table grade-table" id="grade-table" hidden>
-            <thead>
-              <tr>
-                <th scope="col">Học kỳ</th>
-                <th scope="col">Môn học</th>
-                <th scope="col" class="num">TC</th>
-                <th scope="col" class="num">TP1</th>
-                <th scope="col" class="num">TP2</th>
-                <th scope="col" class="num">Thi</th>
-                <th scope="col" class="num">Điểm HP</th>
-                <th scope="col">Chữ</th>
-                <th scope="col" class="num">Hệ 4</th>
-                <th scope="col">Kết quả</th>
-              </tr>
-            </thead>
-            <tbody id="grade-rows"></tbody>
-          </table>
-        </div>
-        <p class="hint">Bảng điểm do quản trị viên nhập, bạn chỉ xem được. Môn có nhãn <span class="badge badge-qldt">Khảo thí</span> lấy từ file của phòng Khảo thí. Thấy sai điểm, gửi góp ý cho quản trị viên; muốn thử điểm khác, mở <a href="/gpa/simulation.html">GPA</a>.</p>
-      </section>
-
-    </div>
-
-  </main>
-  <script type="module" src="/js/pages/gpa.js"></script>
+  </div>
+</main>
+<script type="module" src="/js/pages/gpa.js"></script>
 </body>
 </html>
-

@@ -11,16 +11,19 @@ public interface IRubyBotService
 {
     Task<ChatMessageResponse> SendAsync(
         string userId,
+        long? studentSession,
         ChatMessageRequest request,
         CancellationToken cancellationToken = default);
 }
 
 public sealed class RubyBotService(
     HttpClient http,
+    AcademicChatService academic,
     ILogger<RubyBotService> logger) : IRubyBotService
 {
     public async Task<ChatMessageResponse> SendAsync(
         string userId,
+        long? studentSession,
         ChatMessageRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -78,6 +81,14 @@ public sealed class RubyBotService(
 
             foreach (var item in json.RootElement.EnumerateArray())
             {
+                if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("custom",out var custom)
+                    && custom.ValueKind == JsonValueKind.Object && custom.TryGetProperty("academic",out var query))
+                {
+                    var answer = studentSession is long session
+                        ? await academic.Answer(new(userId,session,request.ConversationId),query,cancellationToken)
+                        : "Chỉ sinh viên mới có thể xem thông tin học tập cá nhân.";
+                    return new ChatMessageResponse(request.ConversationId,[new ChatReply(answer)]);
+                }
                 if (item.ValueKind == JsonValueKind.Object
                     && item.TryGetProperty("text", out var text)
                     && text.ValueKind == JsonValueKind.String
@@ -94,6 +105,7 @@ public sealed class RubyBotService(
                     "Hãy thử diễn đạt câu hỏi cụ thể hơn.");
             }
 
+            if (studentSession is long sid) academic.Forget(new(userId,sid,request.ConversationId));
             return new ChatMessageResponse(
                 request.ConversationId,
                 replies);

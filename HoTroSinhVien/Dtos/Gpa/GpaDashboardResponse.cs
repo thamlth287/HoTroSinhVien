@@ -71,6 +71,8 @@ public class GpaCourseResult
     public bool IsOfficial { get; set; }
 
     /// <summary>Kết quả của đợt thi lại.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool WaitingForExam { get; set; }
     public bool IsRetakeResult { get; set; }
 
     /// <summary>Số lần học môn này; lớn hơn 1 = học lại, chỉ lần mới nhất được tính.</summary>
