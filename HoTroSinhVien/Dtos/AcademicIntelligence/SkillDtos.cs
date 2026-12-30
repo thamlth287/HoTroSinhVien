@@ -11,12 +11,20 @@ public record SkillResult(int SkillId, string SkillCode, string SkillName, decim
 public record UnmappedCourse(int? CourseId, string? Code, string Name, int Credits);
 public record SkillRanking(int SkillId, string SkillName, decimal Score100, int CourseCount, string Direction);
 public record SurveyReadiness(bool Recommended, int CreditsNeeded);
+public record StudyCoverage(int GradedCourses, int TotalCourses, int GradedCredits, int TotalCredits,
+    bool EstimatedCourseCount, string Overview)
+{
+    public bool HasProgram => TotalCourses > 0 || TotalCredits > 0;
+    public bool Ready => (TotalCourses > 0 && 10L * GradedCourses >= 3L * TotalCourses) ||
+        (TotalCredits > 0 && 10L * GradedCredits >= 3L * TotalCredits);
+}
 public record SkillProfile(decimal? CurrentGpa, int AnalyzedCourseCount, int AnalyzedCredits,
     int SpecializedCredits, int MappedCourseCount, int UnmappedCourseCount, decimal? CoverageRate,
     bool IsColdStart, List<SkillResult> Skills, List<SkillRanking> TopStrengths,
     List<SkillRanking> ImprovementAreas, List<UnmappedCourse> UnmappedCourses,
     List<string> Warnings, SurveyReadiness Survey, SkillProfile? Reference = null)
 {
+    public StudyCoverage? Coverage { get; init; }
     public IEnumerable<SkillTrend> Trends => Skills.Select(s => s.Trend);
     public IEnumerable<object> Evidence => Skills.Select(s => new { s.SkillId, s.Evidence });
 }

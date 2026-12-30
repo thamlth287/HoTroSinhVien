@@ -44,11 +44,16 @@ public sealed class AcademicChatService(AppDbContext db, IGpaService grades, ISk
         if (topic == "skills")
         {
             var profile = await skills.ProfileAsync(student,ct);
-            if (profile.IsColdStart) return "Bạn chưa đủ 15 tín chỉ chuyên ngành để kết luận về thế mạnh.";
+            var overview = profile.Coverage is { HasProgram: true } p
+                ? (p.Ready ? "Đánh giá tổng quan" : "Nhận xét sơ bộ") +
+                    $" · {p.GradedCourses}/{p.TotalCourses} môn{(p.EstimatedCourseCount ? " (ước tính)" : "")} · {p.GradedCredits}/{p.TotalCredits} tín chỉ. " +
+                    p.Overview + (p.Ready ? "" : " Mốc đánh giá là 30% số môn hoặc 30% tín chỉ.")
+                : "Hãy chọn chương trình đào tạo trong mục Tiến độ để tính tỷ lệ toàn ngành.";
+            if (profile.IsColdStart) return overview;
             var lines = profile.TopStrengths.Take(3).Select(s=>$"Thế mạnh · {s.SkillName} {s.Score100:0.#}/100 từ {s.CourseCount} môn.")
                 .Concat(profile.ImprovementAreas.Take(2).Select(s=>$"Cần cải thiện · {s.SkillName} {s.Score100:0.#}/100 từ {s.CourseCount} môn."));
             var answer = string.Join("\n",lines);
-            return answer.Length > 0 ? answer : "Chưa đủ dữ liệu kỹ năng đã xác minh. Bạn có thể xem thêm bản tham khảo trong mục Năng lực.";
+            return overview + (answer.Length > 0 ? "\n" + answer : " Chưa đủ căn cứ để xếp hạng từng kỹ năng.");
         }
         if (topic is not ("plan" or "elective" or "what_if" or "follow_up" or "course_info")) return Example;
 

@@ -51,11 +51,18 @@ function ranking(id, list, message) {
 function render(profile, reference) {
   byId("mode-title").textContent = reference ? "Kết quả tham khảo" : "Kết quả từ trọng số đã xác minh";
   byId("warnings").textContent = profile.warnings.join(" ");
+  const c=profile.coverage;
+  const ratio=(n,total)=>total ? number(Math.floor(n*1000/total)/10)+"%" : "–";
   byId("summary").replaceChildren(...[
     ["GPA hiện tại",number(profile.currentGpa)],
-    ["Môn đã phân tích",profile.analyzedCourseCount],
-    ["Tín chỉ đã phân tích",profile.analyzedCredits,profile.specializedCredits + " TC chuyên ngành"],
-    ["Độ bao phủ",profile.coverageRate == null ? "–" : number(profile.coverageRate)+"%",
+    ...(c?.hasProgram ? [
+      ["Môn có kết quả",ratio(c.gradedCourses,c.totalCourses),
+        c.gradedCourses+"/"+c.totalCourses+" môn"+(c.estimatedCourseCount?" (ước tính)":"")],
+      ["Tín chỉ có kết quả",ratio(c.gradedCredits,c.totalCredits),
+        c.gradedCredits+"/"+c.totalCredits+" TC toàn ngành"]
+    ] : []),
+    ["Tín chỉ có dữ liệu kỹ năng",profile.analyzedCredits,profile.specializedCredits + " TC chuyên ngành"],
+    ["Tỷ lệ môn đã phân nhóm",profile.coverageRate == null ? "–" : number(profile.coverageRate)+"%",
       profile.mappedCourseCount + "/" + (profile.mappedCourseCount+profile.unmappedCourseCount) + " môn đủ điều kiện"]
   ].map(([label,value,sub]) => {
     const card = element("div",null,"stat-card");
@@ -64,14 +71,31 @@ function render(profile, reference) {
     return card;
   }));
   const best=profile.topStrengths[0], low=profile.improvementAreas[0];
-  byId("coach-insight").textContent = profile.isColdStart || !best ?
-    "Chưa đủ bằng chứng để kết luận thế mạnh. Bạn vẫn có thể lập kế hoạch theo số tín chỉ." :
-    (reference ? "Nhận xét tham khảo. " : "") + "Nhóm nổi bật: "+best.skillName+" ("+number(best.score100)+"/100 từ "+best.courseCount+" môn). "+
-    (low ? "Nên củng cố "+low.skillName+". " : "")+"Chọn Chi tiết để xem điểm từng môn làm căn cứ.";
+  const insight=byId("coach-insight");
+  const status=c?.ready ? "Đánh giá tổng quan · Đã đạt mốc 30%" : "Nhận xét sơ bộ";
+  insight.replaceChildren(element("strong",status));
+  if(c?.hasProgram) {
+    insight.append(element("span",c.overview));
+    if(!c.ready) {
+      const remaining=[];
+      if(c.totalCourses) remaining.push((Math.ceil(c.totalCourses*3/10)-c.gradedCourses)+" môn");
+      if(c.totalCredits) remaining.push((Math.ceil(c.totalCredits*3/10)-c.gradedCredits)+" tín chỉ");
+      insight.append(element("span"," Cần thêm kết quả của "+remaining.join(" hoặc ")+" để đạt mốc 30%."));
+    }
+  } else {
+    const link=element("a","Chọn chương trình đào tạo để tính tiến độ toàn ngành.");
+    link.href="/gpa/progress.html";
+    insight.append(link);
+  }
+  if(best && !profile.isColdStart) insight.append(element("span",
+    (reference ? " Nhận xét tham khảo. " : " ")+"Nhóm nổi bật: "+best.skillName+" ("+number(best.score100)+
+    "/100 từ "+best.courseCount+" môn). "+(low ? "Nên củng cố "+low.skillName+". " : "")+
+    "Chọn Chi tiết để xem điểm từng môn làm căn cứ."));
+  else if(c?.ready) insight.append(element("span"," Chưa đủ căn cứ xếp hạng từng kỹ năng. Bạn có thể lập kế hoạch GPA ngay."));
   radarChart(byId("radar"),profile.skills);
   ranking("strengths",profile.topStrengths,"Chưa đủ dẫn chứng để xếp hạng.");
   ranking("improve",profile.improvementAreas,profile.isColdStart ?
-    "Cần thêm dữ liệu chuyên ngành để nhận xét." : "Chưa có thêm nhóm đủ dẫn chứng ngoài các thế mạnh.");
+    "Cần thêm kết quả học tập để so sánh các nhóm." : "Chưa có thêm nhóm đủ dẫn chứng ngoài các thế mạnh.");
   byId("skills").replaceChildren(...profile.skills.map((s,i) => {
     const button = element("button","Chi tiết","button button-secondary");
     button.disabled = !s.courseCount;

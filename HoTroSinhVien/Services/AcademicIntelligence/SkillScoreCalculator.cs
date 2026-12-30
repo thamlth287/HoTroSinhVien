@@ -21,7 +21,8 @@ public static class SkillScoreCalculator
 
     public static SkillProfile Calculate(decimal? gpa, IEnumerable<GpaCourseResult> transcript,
         IReadOnlyList<Skill> skills, IReadOnlyDictionary<int, List<SkillWeight>> matrix,
-        IReadOnlyDictionary<int, Semester> semesters, decimal threshold, bool includeProposals = false)
+        IReadOnlyDictionary<int, Semester> semesters, decimal threshold, bool includeProposals = false,
+        StudyCoverage? coverage = null)
     {
         // GpaService has already selected the latest attempt using CourseAttemptRules.
         var rows = transcript.Where(Eligible).DistinctBy(c => c.StudentCourseId).ToList();
@@ -69,19 +70,26 @@ public static class SkillScoreCalculator
                 items.Count, items.Sum(x => x.Credits), volume, status,
                 items.Count == 0 ? null : items.All(x => x.IsVerified), Trend(skill.SkillId, terms, threshold), items));
         }
-        var cold = specialized < 15;
+        // The historical fallback also supports offline affinity backtests without a curriculum.
+        var hasPlan = coverage?.HasProgram == true;
+        var cold = coverage == null ? specialized < 15 : !coverage.Ready;
         var ranked = results.Where(s => s.Status == "SUFFICIENT")
             .OrderByDescending(s => s.Score100).ThenByDescending(s => s.WeightedCredits)
             .Select(s => new SkillRanking(s.SkillId, s.SkillName, s.Score100!.Value, s.CourseCount, s.Trend.Direction)).ToList();
         var warnings = new List<string>();
-        if (cold) warnings.Add("Độ tin cậy thấp. Chưa đủ 15 tín chỉ chuyên ngành có trọng số để đánh giá.");
+        if (coverage != null && !hasPlan)
+            warnings.Add("Chọn chương trình trong mục Tiến độ để tính mốc 30% toàn ngành.");
+        if (cold && hasPlan) warnings.Add("Nhận xét sơ bộ. Đánh giá tổng quan khi có điểm 30% số môn hoặc 30% tín chỉ toàn ngành.");
+        if (hasPlan && coverage!.EstimatedCourseCount)
+            warnings.Add("Số môn tự chọn ước tính theo số môn ít nhất đủ tín chỉ của từng nhóm.");
         if (includeProposals) warnings.Add("Kết quả tham khảo có sử dụng trọng số chưa được xác minh.");
         if (unmapped.Count > 0) warnings.Add($"Còn {unmapped.Count} môn chưa có ma trận phù hợp.");
         var mapped = rows.Count - unmapped.Count;
         return new(gpa, mapped, credits, specialized, mapped, unmapped.Count,
             rows.Count == 0 ? null : 100m * mapped / rows.Count, cold, results, ranked.Take(3).ToList(),
             cold ? [] : ranked.Skip(3).OrderBy(s => s.Score100).Take(2).ToList(),
-            unmapped, warnings, new(cold, Math.Max(0, 15-specialized)));
+            unmapped, warnings, new(cold, !cold ? 0 : hasPlan ? Math.Max(0, (int)Math.Ceiling(coverage!.TotalCredits * .30m) - coverage.GradedCredits)
+                : coverage == null ? Math.Max(0, 15-specialized) : 0)) { Coverage = coverage };
     }
 
     public static SkillTrend Trend(int skillId, List<TermScore> terms, decimal threshold)
