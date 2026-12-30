@@ -48,7 +48,51 @@ function ranking(id, list, message) {
   }
 }
 
+function survey(profile) {
+  const box = byId("interest-survey");
+  box.hidden = !profile.survey?.recommended || !profile.skills.length;
+  const output = byId("interest-result");
+  output.replaceChildren();
+  byId("interest-questions").replaceChildren();
+  if (box.hidden) return;
+  const form = byId("interest-form");
+  const questions = [
+    "Bạn thích tự tìm hiểu lĩnh vực nào nhất?",
+    "Bạn muốn luyện kỹ năng nào trong học kỳ tới?",
+    "Khi làm việc nhóm, bạn muốn phụ trách lĩnh vực nào?",
+    "Bạn muốn chọn chủ đề nào cho đồ án cá nhân?",
+    "Bạn muốn dùng kỹ năng nào trong công việc sau này?"
+  ];
+  const answers = questions.map((question,i) => {
+    const select = element("select");
+    select.required = true;
+    select.append(new Option("Chọn nhóm kỹ năng",""));
+    for (const s of profile.skills) select.append(new Option(s.skillName,s.skillId));
+    const label = element("label", (i+1)+". "+question, "field");
+    label.append(select);
+    byId("interest-questions").append(label);
+    return select;
+  });
+  form.onreset = form.onchange = () => output.replaceChildren();
+  form.onsubmit = event => {
+    event.preventDefault();
+    const interests = profile.skills.map(s => ({
+      ...s, weight: answers.filter(a => Number(a.value) === s.skillId).length / answers.length
+    })).filter(s => s.weight).sort((a,b) => b.weight - a.weight);
+    output.replaceChildren(element("h3","Nhóm kỹ năng bạn quan tâm"));
+    for (const s of interests) {
+      const line = element("div",null,"skill-rank");
+      const name = element("div",s.skillName);
+      name.append(element("small",s.courseCount ? "Đã có dẫn chứng từ "+s.courseCount+" môn" :
+        "Chưa có điểm học tập để đối chiếu","hint"));
+      line.append(name,element("strong",number(s.weight*100)+"%"));
+      output.append(line);
+    }
+  };
+}
+
 function render(profile, reference) {
+  survey(profile);
   byId("mode-title").textContent = reference ? "Kết quả tham khảo" : "Kết quả từ trọng số đã xác minh";
   byId("warnings").textContent = profile.warnings.join(" ");
   byId("summary").replaceChildren(...[

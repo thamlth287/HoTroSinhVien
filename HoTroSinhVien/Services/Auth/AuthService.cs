@@ -20,8 +20,7 @@ public class AuthService : IAuthService
 {
     // Vẫn thực hiện phép băm mật khẩu khi mã đăng nhập không khớp tài khoản nào.
     private static readonly User DummyUser = new();
-    private static readonly string DummyPasswordHash = new PasswordHasher<User>().HashPassword(
-        DummyUser, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
+    private static string? dummyPasswordHash;
 
     private readonly AppDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
@@ -201,8 +200,10 @@ public class AuthService : IAuthService
         // Collation CI: "ct080101" tìm được "CT080101"
         var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == loginName, cancellationToken);
 
+        var dummy = LazyInitializer.EnsureInitialized(ref dummyPasswordHash, () =>
+            _passwordHasher.HashPassword(DummyUser, Convert.ToHexString(RandomNumberGenerator.GetBytes(32))));
         var result = _passwordHasher.VerifyHashedPassword(
-            user ?? DummyUser, user?.PasswordHash ?? DummyPasswordHash, request.Password);
+            user ?? DummyUser, user?.PasswordHash ?? dummy, request.Password);
 
         if (user is null)
         {

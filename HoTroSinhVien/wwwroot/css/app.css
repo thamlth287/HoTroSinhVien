@@ -366,9 +366,9 @@ a:hover {
 }
 
 .brand-text small {
-  color: #bcbcbc;
-  font-size: 0.75rem;
+  font-size: 12px;
   font-weight: 400;
+  opacity: 0.9;
 }
 
 .auth-panel {
@@ -2147,10 +2147,11 @@ body:is(.student-shell, .home-page):not(.admin-workspace):has(> .app-header) {
   z-index: 20;
 }
 :is(.student-shell, .home-page):not(.admin-workspace) .app-header .brand {
-  grid-area: 1 / 1;
   gap: 10px;
-  padding: 0 16px;
-  overflow: hidden;
+  padding: 0 17px;
+  overflow: visible !important;
+  z-index: 30 !important;        /* Cao hơn .user-chip (20) để luôn nổi lên trên */
+            /* Đảm bảo z-index có hiệu lực */
 }
 :is(.student-shell, .home-page):not(.admin-workspace) .brand-mark {
   width: 36px;
@@ -2161,19 +2162,30 @@ body:is(.student-shell, .home-page):not(.admin-workspace):has(> .app-header) {
   border-radius: 7px;
   font-size: 11px;
 }
+/* Ép cả khối xếp dọc, chữ trắng, không tự xuống dòng */
 :is(.student-shell, .home-page):not(.admin-workspace) .brand-text {
-  display: block;
-  font-size: 15px;
-  line-height: 1.3;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.25;
+  color: #ffffff;
+  white-space: nowrap; /* Ép mỗi thẻ con nằm gọn trên 1 dòng */
+  overflow: visible;
+  text-overflow: unset;
 }
+
+:is(.student-shell, .home-page):not(.admin-workspace) .brand-text strong {
+  color: #ffffff;
+  font-size: 12px; /* Thử 11.5px hoặc 12px cho vừa khít khung */
+  font-weight: 700;
+  letter-spacing: -0.2px; /* Thu hẹp khoảng cách chữ nhẹ để gọn hơn */
+}
+
 :is(.student-shell, .home-page):not(.admin-workspace) .brand-text small {
-  display: block;
-  color: var(--ink-soft);
+  color: #ffffff;
   font-size: 11px;
-  margin-top: 2px;
+  font-weight: 400;
+  opacity: 0.9;
 }
 :is(.student-shell, .home-page):not(.admin-workspace) .app-header .user-chip {
   grid-area: 1 / 2;

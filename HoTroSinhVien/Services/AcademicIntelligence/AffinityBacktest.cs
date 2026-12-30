@@ -18,6 +18,7 @@ public static class AffinityBacktest
     {
         public GpaCourseResult Row => Observation.Course;
         public string CourseName => Row.CourseName;
+        public string? CourseCode => Row.CourseCode;
         public DateOnly SemesterStart => Semester.StartDate;
         public string SemesterName => Semester.Name;
         public DateTime UpdatedAt => Observation.UpdatedAt;
@@ -28,7 +29,7 @@ public static class AffinityBacktest
     public static List<Prediction> Run(IEnumerable<Observation> transcript,
         IReadOnlyDictionary<int, Semester> terms, IReadOnlyList<Skill> skills,
         IReadOnlyDictionary<int, List<SkillWeight>> matrix, IReadOnlyList<GradeConversion> scale,
-        bool preview, AffinityPolicy policy)
+        bool preview, AffinityPolicy policy, CourseAttemptRules.Policy attemptsPolicy = CourseAttemptRules.Policy.LegacyLatest)
     {
         var attempts = transcript.Where(o => o.Course.IsOfficial)
             .Select(o => new Attempt(o, terms[o.Course.SemesterId])).OrderBy(a => a.SemesterStart).ToList();
@@ -39,7 +40,7 @@ public static class AffinityBacktest
             var previous = attempts.Where(a => a.SemesterStart < target.SemesterStart &&
                 (c.CourseId == null || a.Row.CourseId != c.CourseId) &&
                 CourseAttemptRules.NameKey(a.CourseName) != CourseAttemptRules.NameKey(c.CourseName));
-            var past = CourseAttemptRules.SelectLatest(previous).Select(x => x.Attempt.Row).ToArray();
+            var past = CourseAttemptRules.Select(previous, attemptsPolicy, a => a.Row.Grade4).Select(x => x.Attempt.Row).ToArray();
             var baseline = GpaCalculator.Average(past.Where(r => r.IncludeInGpa && r.Credits > 0 && r.Grade4.HasValue)
                 .Select(r => (r.Grade4!.Value, r.Credits!.Value)));
             var profile = SkillScoreCalculator.Calculate(baseline, past, skills, matrix, terms, 3m, preview);

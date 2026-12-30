@@ -10,6 +10,7 @@ using Microsoft.VisualBasic.FileIO;
 namespace HoTroSinhVien.Services.AcademicIntelligence;
 
 public record SkillWeight(int SkillId, decimal Weight, string Source, bool IsVerified);
+public record SkillMatrixUpdate(SkillWeight[] Previous, SkillWeight[] Weights);
 
 public class CourseSkillMappingService(AppDbContext db, TimeProvider clock)
 {
@@ -44,16 +45,31 @@ public class CourseSkillMappingService(AppDbContext db, TimeProvider clock)
     }
 
     public static bool Valid(IReadOnlyList<SkillWeight> rows) =>
-        rows.Count > 0 && rows.Select(r => r.IsVerified).Distinct().Count() == 1 && rows.Select(r => r.SkillId).Distinct().Count() == rows.Count &&
+        rows.Count > 0 && rows.All(r => r != null) && rows.Select(r => r.IsVerified).Distinct().Count() == 1 && rows.Select(r => r.SkillId).Distinct().Count() == rows.Count &&
         rows.All(r => r.Weight is > 0 and <= 1 && decimal.Round(r.Weight, 6) == r.Weight &&
             !string.IsNullOrWhiteSpace(r.Source) && r.Source.Length <= 250) &&
         rows.Sum(r => r.Weight) == 1m;
 
-    public async Task ReplaceAsync(int courseId, IReadOnlyList<SkillWeight> weights, CancellationToken token)
+    public async Task<object> GetAsync(int courseId, CancellationToken token)
     {
-        var rows = weights.ToArray();
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        if (!await db.Courses.AnyAsync(c => c.CourseId == courseId, token))
+            throw new NotFoundException("Không tìm thấy môn học.");
+        var (skills, matrix) = await LoadAsync(db, [courseId], token);
+        return new {
+            Skills = skills.OrderBy(s => s.DisplayOrder).Select(s => new { s.SkillId, s.SkillName, s.IsActive }),
+            Weights = matrix.GetValueOrDefault(courseId, [])
+        };
+    }
+
+    public async Task ReplaceAsync(int courseId, SkillMatrixUpdate update, CancellationToken token)
+    {
+        var rows = update.Weights;
         if (!Valid(rows)) throw new BusinessRuleException("Trọng số phải dương, không trùng kỹ năng và có tổng bằng 1.");
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        var (_, matrix) = await LoadAsync(db, [courseId], token);
+        if (!matrix.GetValueOrDefault(courseId, []).OrderBy(w => w.SkillId)
+                .SequenceEqual(update.Previous.OrderBy(w => w?.SkillId)))
+            throw new ConflictException("Trọng số đã thay đổi. Hãy mở lại môn trước khi lưu.");
         var ids = rows.Select(w => w.SkillId).ToArray();
         if (!await db.Courses.AnyAsync(c => c.CourseId == courseId, token) ||
             await db.Skills.CountAsync(s => ids.Contains(s.SkillId) && s.IsActive, token) != ids.Length)

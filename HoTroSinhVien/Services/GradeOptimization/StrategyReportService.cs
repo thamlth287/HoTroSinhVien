@@ -10,7 +10,14 @@ namespace HoTroSinhVien.Services.GradeOptimization;
 public sealed class StrategyReportService(HttpClient http, IConfiguration config, ISkillAnalysisService analysis,
     IProgramProgressService progress, CourseAffinityService affinity)
 {
-    public record Report(string Text, string ModelInput, string? Elective = null);
+    public record Example(string alias, string role, int Credits);
+    public record Report(string Text, Example[] Examples, string? Elective = null)
+    {
+        public string ModelInput => JsonSerializer.Serialize(new { courses = Examples }, ModelJson);
+    }
+    private static readonly JsonSerializerOptions ModelJson = new() {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All)
+    };
     private record Chunk(string? Response, bool Done, string? Error,
         [property: System.Text.Json.Serialization.JsonPropertyName("done_reason")] string? Reason);
 
@@ -52,9 +59,7 @@ public sealed class StrategyReportService(HttpClient http, IConfiguration config
                 text.Append($" · cần cao hơn mức ước tính {c.SuggestedGrade4-expected:0.###} điểm hệ 4");
             if (c.IsImprovement) text.Append($" · tăng {c.ImprovementGain:0.##} điểm trọng số");
             text.AppendLine();
-            // Only numeric values, flags and server-defined labels may leave the application.
-            return new { alias, role, c.Credits, c.SuggestedGrade4, c.ExpectedGrade, c.AffinityScore,
-                c.EstimatedEffort, c.IsLocked, c.ImprovementGain };
+            return new Example(alias, role, c.Credits);
         }).ToArray();
         text.AppendLine();
         if (plan.Details.Any(c => c.IsImprovement))
@@ -77,17 +82,36 @@ public sealed class StrategyReportService(HttpClient http, IConfiguration config
         var elective = best == null ? "Chưa đủ dữ liệu để đề xuất môn tự chọn." :
             $"Bạn có thể cân nhắc {best.CourseName} (kỳ {best.SemesterOrder}, {best.Credits} TC), độ tương thích {best.AffinityScore:P1}. Kiểm tra lịch mở lớp và môn tiên quyết trước khi đăng ký.";
         text.AppendLine(elective);
-        var input = JsonSerializer.Serialize(new {
-            plan.TargetGpa, plan.EffectiveTargetGpa, plan.PredictedGpa, plan.TotalGpaCredits, proposed,
-            profile.IsColdStart, strengths = profile.TopStrengths.Take(profile.IsColdStart ? 0 : 3).Select(s => new {s.Score100, s.CourseCount}),
-            courses, elective = best == null ? null : new {best.SemesterOrder, best.Credits, best.AffinityScore}
-        });
-        return new(text.ToString(), input, elective);
+        // Giữ toàn bộ số liệu trong báo cáo. Chỉ gửi một ví dụ mỗi vai trò để tránh lẫn điểm giữa các môn.
+        var examples = courses.GroupBy(c => c.role).Select(g => g.MaxBy(c => c.Credits)!).ToArray();
+        return new(text.ToString(), examples, elective);
+    }
+
+    // AI chọn phương pháp. Mã môn, vai trò và câu hiển thị luôn do máy chủ kiểm soát.
+    private static string Advice(Example course, string method)
+    {
+        var focus = course.role switch
+        {
+            "Gánh điểm" => "các dạng bài nâng cao",
+            "Phòng thủ" => "kiến thức nền tảng",
+            "Cải thiện" => "những phần từng làm sai",
+            "Nâng mục tiêu" => "các phần cần nâng điểm",
+            _ => "các nội dung trọng tâm trong đề cương"
+        };
+        var action = method == "practice"
+            ? $"Luyện tập {focus}, sau đó tự chấm và ghi lại lỗi cần sửa."
+            : $"Tự trình bày lại {focus} rồi đối chiếu với tài liệu học.";
+        return $"{course.alias} · {course.role} · {course.Credits} TC. {action}\n";
     }
 
     public async Task<bool> Write(Report report, Func<string,Task> send, CancellationToken ct)
     {
         await send(report.Text);
+        if (report.Examples.Length == 0)
+        {
+            await send("\nChưa có môn để tư vấn cách ôn tập.");
+            return false;
+        }
         var model = config["Ollama:Model"];
         if (string.IsNullOrWhiteSpace(model))
         {
@@ -99,8 +123,14 @@ public sealed class StrategyReportService(HttpClient http, IConfiguration config
         var token = timeout.Token;
         using var request = new HttpRequestMessage(HttpMethod.Post, "api/generate") {
             Content = JsonContent.Create(new {
-                model, stream = true, think = false, options = new { temperature = 0.1, num_predict = 500 },
-                system = "Viết tối đa 150 từ tiếng Việt tư vấn cách phân bổ thời gian học. Dùng mã M1, M2… theo dữ liệu. Giải thích môn gánh điểm và phòng thủ nếu có, dựa vào tín chỉ và chênh lệch điểm. Không tự gán nhãn, đổi điểm, bịa tên môn, điều kiện hay cam kết kết quả. Nếu thiếu dữ liệu hãy nói rõ.",
+                model, stream = true, think = false, options = new { temperature = 0, num_predict = 160 },
+                format = new {
+                    type = "object",
+                    properties = report.Examples.ToDictionary(c => c.alias,
+                        _ => new { type = "string", @enum = new[] { "practice", "recall" } }),
+                    required = report.Examples.Select(c => c.alias), additionalProperties = false
+                },
+                system = "Chọn phương pháp ôn tập cho từng mã môn theo vai trò và tín chỉ. practice là làm bài và sửa lỗi, recall là tự nhớ lại và đối chiếu tài liệu. Ưu tiên practice cho môn gánh điểm hoặc cải thiện, recall cho môn phòng thủ. Chỉ trả JSON ánh xạ alias sang phương pháp.",
                 prompt = report.ModelInput
             })
         };
@@ -109,27 +139,25 @@ public sealed class StrategyReportService(HttpClient http, IConfiguration config
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
             response.EnsureSuccessStatusCode();
             using var reader = new StreamReader(await response.Content.ReadAsStreamAsync(token));
-            var length = 0;
-            var hasText = false;
+            var buffer = new StringBuilder();
             while (await reader.ReadLineAsync(token) is { } line)
             {
                 var chunk = JsonSerializer.Deserialize<Chunk>(line, JsonSerializerOptions.Web);
                 if (chunk == null || chunk.Error != null) break;
-                if (chunk.Response is { Length: > 0 } part)
-                {
-                    length += part.Length;
-                    if (length > 8000) break;
-                    if (!hasText && !string.IsNullOrWhiteSpace(part))
-                    {
-                        await send("\nGợi ý từ AI · Hãy đối chiếu với số liệu phía trên.\n");
-                        hasText = true;
-                    }
-                    if (hasText) await send(part);
-                }
+                buffer.Append(chunk.Response);
+                if (buffer.Length > 2048) break;
                 if (chunk.Done)
                 {
-                    if (hasText && chunk.Reason is null or "stop") return true;
-                    break;
+                    if (chunk.Reason is not (null or "stop")) break;
+                    var choices = JsonSerializer.Deserialize<Dictionary<string,string>>(buffer.ToString(),
+                        new JsonSerializerOptions { AllowDuplicateProperties = false });
+                    if (choices == null || choices.Count != report.Examples.Length ||
+                        report.Examples.Any(c => !choices.TryGetValue(c.alias, out var method) ||
+                            method is not ("practice" or "recall"))) break;
+                    await send("\nGợi ý từ AI · Hãy đối chiếu với số liệu phía trên.\n");
+                    foreach (var course in report.Examples)
+                        await send(Advice(course, choices[course.alias]));
+                    return true;
                 }
             }
         }

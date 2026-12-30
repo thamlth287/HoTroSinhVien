@@ -28,6 +28,16 @@
       </label>
     </div>
     <p id="warnings" role="status"></p>
+    <details class="panel" id="interest-survey" hidden>
+      <summary>Khảo sát định hướng · 5 câu</summary>
+      <p class="hint">Chọn một nhóm kỹ năng cho mỗi câu. Mỗi lựa chọn đóng góp 20% vào hồ sơ sở thích tạm thời. Kết quả chỉ hiện trên trang này và không thay đổi GPA, điểm năng lực hay kế hoạch.</p>
+      <form id="interest-form">
+        <div class="skill-grid" id="interest-questions"></div>
+        <button class="button button-primary" type="submit">Xem định hướng</button>
+        <button class="button button-secondary" type="reset">Xóa câu trả lời</button>
+      </form>
+      <div id="interest-result" role="status"></div>
+    </details>
     <div class="stat-cards" id="summary"></div>
     <div class="skill-grid">
       <section class="panel">

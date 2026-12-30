@@ -83,7 +83,10 @@ function start() {
     return params;
   };
 
+  let attemptLabel = "lần mới nhất";
   function showSummary(summary) {
+    attemptLabel = summary.attemptPolicy === "Highest" ? "lần có điểm hệ 4 cao nhất" : "lần mới nhất";
+    document.getElementById("filter-hint").textContent = `Môn học lại chỉ tính ${attemptLabel}.`;
     document.getElementById("s-gpa").textContent = gpa(summary.gpa4);
     document.getElementById("s-gpa-sub").textContent = summary.gpaCredits ? `Tính trên ${summary.gpaCredits} tín chỉ` : "Chưa có môn tính được GPA";
     document.getElementById("s-earned").textContent = summary.earnedCredits ?? 0;
@@ -144,7 +147,7 @@ function start() {
       const tags = [];
       if (c.isOfficial) tags.push(el("span", { class: "badge badge-qldt", text: "Khảo thí" }));
       if (c.isRetakeResult) tags.push(el("span", { class: "badge badge-role", text: "Thi lại" }));
-      if (c.attempts > 1) tags.push(el("span", { class: "badge badge-pending", text: `Học ${c.attempts} lần, tính lần mới nhất` }));
+      if (c.attempts > 1) tags.push(el("span", { class: "badge badge-pending", text: `Học ${c.attempts} lần, tính ${attemptLabel}` }));
       if (tags.length) name.append(el("span", { class: "cell-sub grade-tags" }, ...tags));
 
       const failed = c.status === "FAILED" || c.status === "DEBT";
@@ -601,7 +604,7 @@ function start() {
         if (lockedAll) nameCell.append(el("span", { class: "cell-sub", text: "Điểm thật, không sửa được" }));
         else if (real) nameCell.append(el("span", { class: "cell-sub", text: "Đang học: thử được điểm còn trống" }));
         else nameCell.append(el("span", { class: "cell-sub", text: "Môn dự kiến" }));
-        if (c.attempts > 1) nameCell.append(el("span", { class: "cell-sub", text: `Học ${c.attempts} lần, tính lần mới nhất` }));
+        if (c.attempts > 1) nameCell.append(el("span", { class: "cell-sub", text: `Học ${c.attempts} lần, tính ${attemptLabel}` }));
       }
 
       const fixed = (text) => el("span", { class: "cell-fixed", text });

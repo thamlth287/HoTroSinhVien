@@ -2,6 +2,7 @@ using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos;
 using HoTroSinhVien.Dtos.Courses;
 using HoTroSinhVien.Services.Academic;
+using HoTroSinhVien.Services.AcademicIntelligence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,6 +24,18 @@ public class AdminCoursesController : ControllerBase
     {
         _courseService = courseService;
         _importService = importService;
+    }
+
+    [HttpGet("{id:int}/skills")]
+    public Task<object> Skills(int id, [FromServices] CourseSkillMappingService mappings, CancellationToken token)
+        => mappings.GetAsync(id, token);
+
+    [HttpPut("{id:int}/skills")]
+    public async Task<IActionResult> UpdateSkills(int id, [FromBody] SkillMatrixUpdate update,
+        [FromServices] CourseSkillMappingService mappings, CancellationToken token)
+    {
+        await mappings.ReplaceAsync(id, update, token);
+        return NoContent();
     }
 
     /// <summary>Thêm môn học.</summary>

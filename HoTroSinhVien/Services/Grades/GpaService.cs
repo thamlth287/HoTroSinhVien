@@ -10,9 +10,12 @@ public class GpaService : IGpaService
 {
     private readonly AppDbContext _db;
 
-    public GpaService(AppDbContext db)
+    private readonly CourseAttemptRules.Policy _policy;
+
+    public GpaService(AppDbContext db, IConfiguration? config = null)
     {
         _db = db;
+        _policy = CourseAttemptRules.Read(config);
     }
 
     public async Task<List<GpaSemesterItem>> GetSemestersAsync(CancellationToken cancellationToken = default)
@@ -72,12 +75,13 @@ public class GpaService : IGpaService
             all.RemoveAll(row => !new GpaCalculator.GradeInput(null, null, null,
                 row.OfficialCourseScore, row.OfficialLetterGrade, row.OfficialResultCode, row.FromImport).IsOfficial);
 
-        var latest = CourseAttemptRules.SelectLatest(all);
-        var waiting = all.GroupBy(r=>CourseAttemptRules.NameKey(r.CourseName))
+        var latest = CourseAttemptRules.Select(all, _policy, r => GpaCalculator.Evaluate(r.Input, conversions).Grade4);
+        var waiting = all.GroupBy(r=>CourseAttemptRules.Key(r, _policy))
             .Where(g=>CourseAttemptRules.NewestFirst(g).First().Code==GpaCalculator.WaitingCode)
             .Select(g=>g.Key).ToHashSet();
 
         var result = new GpaDashboardResponse();
+        result.Summary.AttemptPolicy = _policy.ToString();
         result.Summary.AcademicYear = query.AcademicYear;
         result.Summary.TermNo = query.TermNo;
 
@@ -100,8 +104,7 @@ public class GpaService : IGpaService
             }
 
             var credits = item.Credits ?? 0;
-            var input = new GpaCalculator.GradeInput(item.CourseScore, item.FinalExamScore, item.SpecialGradeCode,
-                item.OfficialCourseScore, item.OfficialLetterGrade, item.OfficialResultCode, item.FromImport);
+            var input = item.Input;
             var outcome = GpaCalculator.Evaluate(input, conversions);
 
             var row = new GpaCourseResult
@@ -126,7 +129,7 @@ public class GpaService : IGpaService
                 CourseScore = outcome.CourseScore,
                 IsOfficial = input.IsOfficial,
                 IsRetakeResult = item.IsRetakeResult,
-                WaitingForExam = waiting.Contains(CourseAttemptRules.NameKey(item.CourseName)),
+                WaitingForExam = waiting.Contains(CourseAttemptRules.Key(item, _policy)),
                 Attempts = attempts
             };
 
@@ -190,6 +193,8 @@ public class GpaService : IGpaService
         public bool FromImport { get; init; }
         public bool IsRetakeResult { get; init; }
 
+        public GpaCalculator.GradeInput Input => new(CourseScore, FinalExamScore, SpecialGradeCode,
+            OfficialCourseScore, OfficialLetterGrade, OfficialResultCode, FromImport);
         public string Code => GpaCalculator.NormalizeCode(OfficialResultCode ?? SpecialGradeCode);
     }
 }

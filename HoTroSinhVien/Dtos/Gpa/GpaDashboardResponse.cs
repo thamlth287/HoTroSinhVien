@@ -5,6 +5,7 @@ namespace HoTroSinhVien.Dtos.Gpa;
 /// <summary>Thống kê GPA của sinh viên (theo bộ lọc năm học/kỳ nếu có).</summary>
 public class GpaSummary
 {
+    public string AttemptPolicy { get; set; } = "LegacyLatest";
     /// <summary>GPA hệ 4, làm tròn 2 chữ số; null khi chưa có môn nào tính được.</summary>
     public decimal? Gpa4 { get; set; }
 

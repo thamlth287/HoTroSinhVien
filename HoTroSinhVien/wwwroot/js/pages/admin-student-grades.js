@@ -79,7 +79,10 @@ function start() {
     return params;
   };
 
+  let attemptLabel = "lần mới nhất";
   function showSummary(summary) {
+    attemptLabel = summary.attemptPolicy === "Highest" ? "lần có điểm hệ 4 cao nhất" : "lần mới nhất";
+    document.getElementById("filter-hint").textContent = `Môn học lại chỉ tính ${attemptLabel}.`;
     document.getElementById("s-gpa").textContent = gpa(summary.gpa4);
     document.getElementById("s-gpa-sub").textContent = summary.gpaCredits ? `Tính trên ${summary.gpaCredits} tín chỉ` : "Chưa có môn tính được GPA";
     document.getElementById("s-earned").textContent = summary.earnedCredits ?? 0;
@@ -184,7 +187,7 @@ function start() {
     if (c.courseCode) tags.push(el("span", { text: c.courseCode }));
     if (c.isOfficial) tags.push(el("span", { class: "badge badge-qldt", text: "Khảo thí" }));
     if (c.isRetakeResult) tags.push(el("span", { class: "badge badge-role", text: "Thi lại" }));
-    if (c.attempts > 1) tags.push(el("span", { class: "badge badge-pending", text: `Học ${c.attempts} lần, tính lần mới nhất` }));
+    if (c.attempts > 1) tags.push(el("span", { class: "badge badge-pending", text: `Học ${c.attempts} lần, tính ${attemptLabel}` }));
     if (tags.length) name.append(el("span", { class: "cell-sub grade-tags" }, ...tags));
 
     const actions = el("td", { class: "row-actions" },

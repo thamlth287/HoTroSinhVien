@@ -151,11 +151,25 @@ public static partial class GpaCalculator
 }
 
 /// <summary>
-/// Học lại: một môn học nhiều lần chỉ tính LẦN HỌC MỚI NHẤT (theo bản GPA-Nhaphockma).
+/// Mặc định giữ cách chọn theo tên của bản GPA-Nhaphockma. Khi cấu hình BR-02, ưu tiên mã môn.
 /// Lần học đang vắng thi chờ thi bù (V) không thay lần học trước; nếu chỉ có lần V thì vẫn giữ để hiện "chờ thi bù".
 /// </summary>
 public static class CourseAttemptRules
 {
+    public enum Policy { LegacyLatest, Latest, Highest }
+
+    public static Policy Read(IConfiguration? config) => config?["Gpa:AttemptPolicy"]?.Trim().ToUpperInvariant() switch
+    {
+        null or "" or "LEGACYLATEST" => Policy.LegacyLatest,
+        "LATEST" => Policy.Latest,
+        "HIGHEST" => Policy.Highest,
+        _ => throw new InvalidOperationException("Gpa:AttemptPolicy phải là LegacyLatest, Latest hoặc Highest.")
+    };
+
+    public static string Key(IAttempt row, Policy policy) =>
+        policy != Policy.LegacyLatest && !string.IsNullOrWhiteSpace(row.CourseCode)
+            ? "code:" + NameKey(row.CourseCode) : "name:" + NameKey(row.CourseName);
+
     /// <summary>Khoá so môn: tên môn chuẩn hoá (bỏ khoảng trắng thừa, in hoa) — bảng điểm Khảo thí chỉ chắc chắn có tên môn.</summary>
     public static string NameKey(string? name) =>
         string.Join(' ', (name ?? string.Empty).Normalize(NormalizationForm.FormC)
@@ -164,6 +178,7 @@ public static class CourseAttemptRules
     /// <summary>Một lần học của một môn.</summary>
     public interface IAttempt
     {
+        string? CourseCode => null;
         string CourseName { get; }
         /// <summary>Thứ tự thời gian của học kỳ (ngày bắt đầu).</summary>
         DateOnly SemesterStart { get; }
@@ -181,11 +196,18 @@ public static class CourseAttemptRules
             .ThenByDescending(r => r.UpdatedAt).ThenByDescending(r => r.Id);
 
     public static List<(T Attempt, int Attempts)> SelectLatest<T>(IEnumerable<T> rows) where T : IAttempt =>
-        rows.GroupBy(r => NameKey(r.CourseName))
+        Select(rows, Policy.LegacyLatest, _ => null);
+
+    public static List<(T Attempt, int Attempts)> Select<T>(IEnumerable<T> rows, Policy policy,
+        Func<T,decimal?> grade4) where T : IAttempt =>
+        rows.GroupBy(r => Key(r, policy))
             .Select(g =>
             {
                 var ordered = NewestFirst(g).ToList();
-                var chosen = ordered.FirstOrDefault(r => r.Code != GpaCalculator.WaitingCode) ?? ordered[0];
+                var eligible = ordered.Where(r => r.Code != GpaCalculator.WaitingCode);
+                // Sắp xếp ổn định, ưu tiên lần gần nhất khi bằng điểm.
+                if (policy == Policy.Highest) eligible = eligible.OrderByDescending(grade4);
+                var chosen = eligible.DefaultIfEmpty(ordered[0]).First();
                 return (chosen, ordered.Count);
             })
             .ToList();

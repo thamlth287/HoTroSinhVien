@@ -2,7 +2,7 @@ import { api, requireLogin } from "../api.js";
 import { requireAdmin } from "../app-shell.js";
 import { initAdminShell, scrollToAdminPanel } from "../admin-shell.js";
 import { clearErrors, handleFormError, hideAlert, setBusy, showAlert, showFieldErrors } from "../ui.js";
-import { cell, actionButton, confirmAdmin } from "../admin-ui.js";
+import { cell, actionButton, confirmAdmin, element } from "../admin-ui.js";
 
 const PAGE_SIZE = 20;
 
@@ -82,6 +82,7 @@ if (requireLogin() && requireAdmin()) {
         box.className = "row-actions";
         box.append(
           actionButton("Sửa", () => startEdit(c)),
+          actionButton("Kỹ năng", () => editSkills(c)),
           actionButton("Xoá", () => remove(c), "danger"),
         );
         actions.append(box);
@@ -95,6 +96,75 @@ if (requireLogin() && requireAdmin()) {
     pageInfo.textContent = `Trang ${page}/${totalPages}`;
     prev.disabled = page <= 1;
     next.disabled = page >= totalPages;
+  }
+
+  const dialog = document.getElementById("skill-dialog");
+  const skillForm = document.getElementById("skill-form");
+  const saveSkills = document.getElementById("skill-save");
+  const closeSkills = document.getElementById("skill-close");
+  closeSkills.onclick = () => dialog.close();
+  dialog.oncancel = event => { if (closeSkills.disabled) event.preventDefault(); };
+
+  async function editSkills(course) {
+    const path = `/api/admin/courses/${course.id}/skills`;
+    const errorBox = document.getElementById("skill-error");
+    try {
+      const { skills, weights } = await api(path);
+      if (dialog.open) return;
+      skillForm.reset();
+      errorBox.textContent = "";
+      document.getElementById("skill-title").textContent = "Kỹ năng · " + course.name;
+      document.getElementById("skill-current").textContent = weights.length
+        ? (weights[0].isVerified ? "Đã xác minh" : "Đề xuất") + " · " + [...new Set(weights.map(w => w.source))].join(", ")
+        : "Chưa có trọng số";
+      const inputs = [];
+      const fields = document.getElementById("skill-fields");
+      fields.replaceChildren();
+      for (const skill of skills) {
+        const old = weights.find(w => w.skillId === skill.skillId);
+        if (!skill.isActive && !old) continue;
+        const input = element("input", { type:"number", min:0, max:100, step:0.0001,
+          value:old ? +(old.weight * 100).toFixed(4) : "", disabled:!skill.isActive });
+        fields.append(element("label", {class:"field"}, skill.skillName +
+          (skill.isActive ? " (%)" : " (ngừng dùng, sẽ bỏ khi lưu)"), input));
+        if (skill.isActive) inputs.push({input, skillId:skill.skillId});
+      }
+      const units = input => Math.round((input.valueAsNumber || 0) * 10000);
+      function refresh() {
+        const sum = inputs.reduce((s, x) => s + units(x.input), 0);
+        document.getElementById("skill-total").textContent = `Tổng ${sum/10000}% / 100%`;
+        saveSkills.disabled = sum !== 1000000;
+      }
+      fields.oninput = refresh;
+      refresh();
+      skillForm.onsubmit = async event => {
+        event.preventDefault();
+        if (saveSkills.disabled || closeSkills.disabled) return;
+        const source = document.getElementById("skill-source").value.trim();
+        const isVerified = document.getElementById("skill-verified").checked;
+        if (!source) { errorBox.textContent = "Hãy nhập nguồn đối chiếu."; return; }
+        if (weights[0]?.isVerified && !isVerified &&
+            !window.confirm("Lưu dưới dạng đề xuất sẽ bỏ trạng thái đã xác minh của môn. Tiếp tục?")) return;
+        const next = inputs.map(({input,skillId}) => ({skillId,weight:units(input)/1000000,source,isVerified}))
+          .filter(w => w.weight > 0);
+        closeSkills.disabled = true;
+        setBusy(saveSkills,true,"Đang lưu…");
+        try {
+          await api(path,{method:"PUT", body:{previous:weights, weights:next}});
+          dialog.close();
+          showAlert(alertBox,"success","Đã lưu trọng số cho " + course.name);
+        } catch (error) {
+          errorBox.textContent = error.message;
+        } finally {
+          closeSkills.disabled = false;
+          setBusy(saveSkills,false);
+          refresh();
+        }
+      };
+      dialog.showModal();
+    } catch (error) {
+      showAlert(alertBox,"error",error.message);
+    }
   }
 
   async function load() {

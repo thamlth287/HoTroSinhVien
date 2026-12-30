@@ -39,11 +39,15 @@ public class SimulationService : ISimulationService
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<SimulationService> _logger;
 
-    public SimulationService(AppDbContext db, TimeProvider timeProvider, ILogger<SimulationService> logger)
+    private readonly CourseAttemptRules.Policy _policy;
+
+    public SimulationService(AppDbContext db, TimeProvider timeProvider, ILogger<SimulationService> logger,
+        IConfiguration? config = null)
     {
         _db = db;
         _timeProvider = timeProvider;
         _logger = logger;
+        _policy = CourseAttemptRules.Read(config);
     }
 
     // ===== Tạo, khôi phục =====
@@ -198,11 +202,11 @@ public class SimulationService : ISimulationService
             .ToDictionaryAsync(s => s.SemesterId, s => new { s.Name, s.StartDate }, cancellationToken);
         var locks = await LocksAsync(rows, cancellationToken);
 
-        var all = CourseAttemptRules.SelectLatest(rows.Select(r =>
+        var all = CourseAttemptRules.Select(rows.Select(r =>
             {
                 var semester = semesters[r.SemesterId];
                 return new Attempt(r, semester.Name, semester.StartDate);
-            }))
+            }), _policy, r => GpaCalculator.Evaluate(Input(r.Row), conversions).Grade4)
             .Select(x =>
             {
                 SemesterRules.TryParseName(x.Attempt.SemesterName, out var year, out var term);
@@ -262,6 +266,7 @@ public class SimulationService : ISimulationService
                     .Select(g => new GradeScaleItem(g.LetterGrade, g.GradePoint, g.IsPassed, g.MinScore)).ToList()
             }
         };
+        response.Summary.AttemptPolicy = _policy.ToString();
         response.Summary.AcademicYear = query.AcademicYear;
         response.Summary.TermNo = query.TermNo;
 
@@ -776,6 +781,7 @@ public class SimulationService : ISimulationService
     private sealed record Attempt(SimulationCourse Row, string SemesterName, DateOnly SemesterStart) : CourseAttemptRules.IAttempt
     {
         public string CourseName => Row.CourseName;
+        public string? CourseCode => Row.CourseCode;
         public DateTime UpdatedAt => Row.UpdatedAt;
         public long Id => Row.SimulationCourseId;
         public string Code => GpaCalculator.NormalizeCode(Row.ResultCode);

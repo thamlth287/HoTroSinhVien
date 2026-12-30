@@ -128,6 +128,24 @@
         <button class="button button-secondary" type="button" id="next">Trang sau</button>
       </nav>
     </section>
+    <dialog id="skill-dialog" aria-labelledby="skill-title">
+      <form id="skill-form">
+        <h2 id="skill-title">Trọng số kỹ năng</h2>
+        <p id="skill-current"></p>
+        <p>Nhập tỷ lệ phần trăm. Để trống hoặc nhập 0 để bỏ một kỹ năng.</p>
+        <div id="skill-fields"></div>
+        <p id="skill-total" aria-live="polite"></p>
+        <label class="field">Nguồn của lần cập nhật
+          <input id="skill-source" required maxlength="250" placeholder="Tên tài liệu hoặc biên bản đối chiếu">
+        </label>
+        <label><input type="checkbox" id="skill-verified"> Tôi đã đối chiếu các trọng số với tài liệu chính thức</label>
+        <p id="skill-error" role="alert"></p>
+        <div class="row-actions">
+          <button class="button" id="skill-save" type="submit">Lưu trọng số</button>
+          <button class="button button-secondary" id="skill-close" type="button">Hủy</button>
+        </div>
+      </form>
+    </dialog>
   </main>
   <script type="module" src="/js/pages/admin-courses.js"></script>
 </body>

@@ -65,8 +65,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         }
     }));
 
-// Băm mật khẩu: PasswordHasher có sẵn của ASP.NET Core (PBKDF2-HMAC-SHA512, 100.000 vòng, salt ngẫu nhiên)
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddSingleton<IPasswordHasher<User>>(
+    new StudentPasswordHasher(builder.Configuration.GetValue<bool>("Passwords:UseArgon2id")));
 
 // Cấu hình gửi email: đọc mục "Email", kiểm tra hợp lệ NGAY KHI KHỞI ĐỘNG (thiếu App Password -> dừng app)
 builder.Services.AddOptions<EmailOptions>()

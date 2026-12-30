@@ -1,8 +1,7 @@
 const headerMarkup = `<header class="app-header">
     <a class="brand" href="/home.html">
       <img src="/images/LOGO.png" alt="Logo HỌC VIỆN KỸ THUẬT MẬT MÃ" width="64" height="64">
-      <span class="brand-text"><medium>HỌC VIỆN KỸ THUẬT MẬT MÃ</medium>Hệ thống hỗ trợ sinh viên</span>
-    </a>
+<span class="brand-text"><strong>HỌC VIỆN KỸ THUẬT MẬT MÃ</strong><small>Hệ thống hỗ trợ sinh viên</small> </span>
     <nav class="app-nav" aria-label="Điều hướng chính">
       <a href="/home.html">Trang chính</a>
       <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>

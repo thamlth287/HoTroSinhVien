@@ -34,9 +34,11 @@ public sealed class OptimizationPlanService(AppDbContext db, IMemoryCache cache,
             .OrderBy(x=>x.CourseId).Select(x=>new{x.CourseId,x.Name,x.Code,x.Credits,x.CountsTowardGpa}).ToArrayAsync(ct);
         var scale=await db.GradeConversions.AsNoTracking().OrderBy(x=>x.LetterGrade).ToArrayAsync(ct);
         var (skills,matrix)=await CourseSkillMappingService.LoadAsync(db,catalog.Select(c=>c.CourseId).ToArray(),ct);
-        return Hash(new {program,programData,transcript,sim,draft,curriculum,groups,catalog,scale,
+        var source = Hash(new {program,programData,transcript,sim,draft,curriculum,groups,catalog,scale,
             skills=skills.OrderBy(s=>s.SkillId),
             weights=matrix.OrderBy(m=>m.Key).Select(m=>new {CourseId=m.Key,Rows=m.Value.OrderBy(w=>w.SkillId)})});
+        var policy = CourseAttemptRules.Read(config);
+        return policy == CourseAttemptRules.Policy.LegacyLatest ? source : Hash(new { source, policy });
     }
 
     internal OptimizationPlan? Original(string student,Guid? ticket,string source)

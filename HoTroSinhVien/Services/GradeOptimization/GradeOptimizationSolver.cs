@@ -199,6 +199,9 @@ public sealed class GradeOptimizationSolver : IGradeOptimizationSolver
                 for (int i=0; i<n; i++)
                     for (int g=0; g<m; g++) model.AddHint(x[i,g],assignment[i]==g);
             }
+            // FR-10 đã có nghiệm tối ưu. Giới hạn thời gian chọn giữa các nghiệm đồng chi phí.
+            if (p.Mode == DistributionMode.FREE_DISTRIBUTION && p.OriginalPlan == null)
+                milliseconds = Math.Min(milliseconds, (int)watch.ElapsedMilliseconds + 100);
             var tie = WithinBudget();
             if (tie.Assignment != null && Price(tie.Assignment) <= Price(assignment)) assignment = tie.Assignment;
         }
