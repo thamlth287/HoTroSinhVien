@@ -92,6 +92,13 @@ public sealed class GradeImprovementService(OptimizationInputBuilder builder,IGp
         }
         var maxCourses=request.MaxCourses??options.Length;
         var maxCredits=request.MaxCredits??options.Sum(o=>o.Subject.Credits);
+        if(request.TargetGpa>=3.2m)
+        {
+            var full=await gpa.GetDashboardAsync(student,new(),token);
+            var remaining=Math.Max(0,await builder.RemainingRepeatCredits(student,request.Track,full.Courses,token));
+            maxCredits=Math.Min(maxCredits,remaining);
+            warnings.Add($"Quy tắc demo 5% toàn ngành: còn tối đa {remaining} tín chỉ cải thiện.");
+        }
         if(chosen!=null && (chosen.Count(x=>x>=0)>maxCourses ||
             candidates.Where((_,i)=>chosen[i]>=0).Sum(c=>c.Credits)>maxCredits))
             throw new BusinessRuleException("Lựa chọn vượt giới hạn số môn hoặc tín chỉ.");

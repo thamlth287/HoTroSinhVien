@@ -73,6 +73,8 @@ public class GpaCourseResult
     /// <summary>Kết quả của đợt thi lại.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool WaitingForExam { get; set; }
+    // Distinct subject, even when multiple attempts exist.
+    public bool HasRepeatHistory { get; set; }
     public bool IsRetakeResult { get; set; }
 
     /// <summary>Số lần học môn này; lớn hơn 1 = học lại, chỉ lần mới nhất được tính.</summary>

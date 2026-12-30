@@ -42,6 +42,8 @@ public static class ImprovementCandidateBuilder
                 return ("INELIGIBLE","Chờ thi bù hoặc chưa có điểm hợp lệ.");
             if (row.Status is "FAILED" or "DEBT")
                 return ("REQUIRED_RETAKE","Môn trượt hoặc nợ. Xử lý riêng theo quy định học lại.");
+            if (!string.Equals(row.LetterGrade?.Trim(),"D",StringComparison.OrdinalIgnoreCase))
+                return ("INELIGIBLE","Chỉ môn có điểm D được xét cải thiện.");
             if (row.Status!="PASSED" || cap==null || row.Grade4>=cap ||
                 id.HasValue && policy.ExcludedCourseIds?.Contains(id.Value)==true)
                 return ("INELIGIBLE","Không còn mức điểm cao hơn được phép trong mô phỏng.");

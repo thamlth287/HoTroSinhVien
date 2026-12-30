@@ -10,16 +10,22 @@ public class GradeImprovementTests
     static Problem Input() => new([Course(1,2), Course(2,2)],
         [new(new("C",2,true,5),0),new(new("B",3,true,7),0),new(new("A+",4,true,9),0)],[],6,12,10,2.8m)
         {Mode=DistributionMode.FREE_DISTRIBUTION,WhatIfLocks=[0,-1],
-         GoalRows=[new(10,12,"CS","Course 3",4,"PASSED",2,true,"1")]};
+         GoalRows=[new(10,12,"CS","Course 3",4,"PASSED",1,true,"1")]};
 
     [Fact]
     public void OnlyExactOfficialSourceCanBeSimulated()
     {
         var row=new GpaCourseResult {CourseId=3,StudentCourseId=12,CourseName="Course 3",Credits=4,
-            Grade4=2,IsOfficial=true,IncludeInGpa=true,Status="PASSED",Attempts=2};
+            Grade4=1,LetterGrade="D",IsOfficial=true,IncludeInGpa=true,Status="PASSED",Attempts=2};
         string State()=>ImprovementCandidateBuilder.Classify(row,Input(),new()).EligibilityStatus;
         Assert.Equal("NEEDS_VERIFICATION",State());
         Assert.Equal("INELIGIBLE",ImprovementCandidateBuilder.Classify(row,Input(),new(ExcludedCourseIds:[3])).EligibilityStatus);
+        foreach (var letter in new[]{"D+","C","B","A"})
+        {
+            row.LetterGrade=letter;
+            Assert.Equal("INELIGIBLE",State());
+        }
+        row.LetterGrade="D";
         row.Credits=3;
         Assert.Equal("INELIGIBLE",State());
         row.Credits=4;

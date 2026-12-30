@@ -1,3 +1,7 @@
+using HoTroSinhVien.Data;
+using HoTroSinhVien.Services.Grades;
+using HoTroSinhVien.Services.Programs;
+using Microsoft.EntityFrameworkCore;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos.AcademicIntelligence;
 using HoTroSinhVien.Services.AcademicIntelligence;
@@ -11,6 +15,28 @@ namespace HoTroSinhVien.Controllers;
 [Route("api/academic-intelligence")]
 public class AcademicIntelligenceController(ISkillAnalysisService service) : ControllerBase
 {
+    [HttpGet("graduation")]
+    public async Task<IActionResult> Graduation([FromServices] IProgramProgressService programs,
+        [FromServices] IGpaService grades, [FromServices] AppDbContext db,
+        [FromServices] IConfiguration config, CancellationToken token)
+    {
+        var student=User.GetUserId();
+        var program=await programs.GetProgressAsync(student,null,token);
+        var transcript=await grades.GetDashboardAsync(student,new(),token);
+        var scale=await db.GradeConversions.AsNoTracking().Where(g=>g.IsPassed)
+            .Select(g=>new {g.LetterGrade,g.GradePoint,g.MinScore}).ToListAsync(token);
+        var policy=config.GetSection("GradeImprovement").Get<HoTroSinhVien.Services.GradeOptimization.RetakePolicy>();
+        return Ok(new {
+            program, scale, cap=policy?.MaximumGrade??4m, excluded=policy?.ExcludedCourseIds??[],
+            current=transcript.Summary.Gpa4,
+            grades=transcript.Courses.Select(c=>new {c.StudentCourseId,c.CourseId,c.CourseName,c.Credits,
+                c.IncludeInGpa,c.Status,c.Grade4,c.LetterGrade,c.IsOfficial,c.HasRepeatHistory,c.WaitingForExam,
+                group=CurriculumAdvisor.Classify(c.CourseName)}),
+            groups=program.Semesters.SelectMany(s=>s.Required.Concat(s.Groups.SelectMany(g=>g.Options)))
+                .Select(c=>c.Name).Distinct().ToDictionary(name=>name,CurriculumAdvisor.Classify)
+        });
+    }
+
     [HttpGet("profile")]
     public Task<SkillProfile> Profile(CancellationToken token) => service.ProfileAsync(User.GetUserId(), token);
 

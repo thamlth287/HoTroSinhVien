@@ -73,6 +73,17 @@ public class GpaService : IGpaService
                 row.OfficialCourseScore, row.OfficialLetterGrade, row.OfficialResultCode, row.FromImport).IsOfficial);
 
         var latest = CourseAttemptRules.SelectLatest(all);
+        var repeatHistory = all.GroupBy(x=>CourseAttemptRules.NameKey(x.CourseName))
+            .Where(group=>{
+                var ordered=CourseAttemptRules.NewestFirst(group)
+                    .Where(x=>x.Code!=GpaCalculator.WaitingCode).ToList();
+                return ordered.Select((x,index)=>{
+                    var grade=GpaCalculator.Evaluate(new GpaCalculator.GradeInput(x.CourseScore,
+                        x.FinalExamScore,x.SpecialGradeCode,x.OfficialCourseScore,x.OfficialLetterGrade,
+                        x.OfficialResultCode,x.FromImport),conversions);
+                    return grade.IsDebt || x.IsRetakeResult || index>0 && grade.IsPassed;
+                }).Any(flag=>flag);
+            }).Select(g=>g.Key).ToHashSet();
         var waiting = all.GroupBy(r=>CourseAttemptRules.NameKey(r.CourseName))
             .Where(g=>CourseAttemptRules.NewestFirst(g).First().Code==GpaCalculator.WaitingCode)
             .Select(g=>g.Key).ToHashSet();
@@ -127,6 +138,7 @@ public class GpaService : IGpaService
                 IsOfficial = input.IsOfficial,
                 IsRetakeResult = item.IsRetakeResult,
                 WaitingForExam = waiting.Contains(CourseAttemptRules.NameKey(item.CourseName)),
+                HasRepeatHistory = repeatHistory.Contains(CourseAttemptRules.NameKey(item.CourseName)),
                 Attempts = attempts
             };
 

@@ -232,20 +232,13 @@ function start() {
     }
 
     // render = true: vẽ lại cả bảng; false: chỉ cập nhật các ô tính toán (không làm mất con trỏ đang gõ)
-    let openAdvisor=location.hash==="#advisor";
+    if(location.hash==="#advisor") location.replace("/gpa/skills.html");
     function show(result, render) {
       data = result;
       emptyPanel.hidden = true;
       main.hidden = false;
       showSummary(result.summary);
       showGoal(result.goal);
-      if(openAdvisor && result.goal) {
-        openAdvisor=false;
-        document.getElementById("goal-open").click();
-        byId("source").value="INCLUDE_PROPOSED";
-        byId("auto").click();
-        goalInput.focus();
-      }
       document.getElementById("sim-copied").textContent = result.copiedAt
         ? `Chép từ bảng điểm lúc ${new Date(result.copiedAt).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" })}` : "";
       if (render) {
@@ -260,11 +253,7 @@ function start() {
     const total = document.getElementById("goal-credits");
     const message = document.getElementById("goal-message");
     document.getElementById("goal-close").addEventListener("click", () => dialog.close());
-    document.getElementById("goal-open").addEventListener("click", () => {
-      dialog.showModal();
-      showGoal(data.goal);
-      loadChart();
-    });
+    document.getElementById("goal-open").addEventListener("click", () => location.assign("/gpa/skills.html"));
     goalForm.addEventListener("input", () => {
       message.textContent = "";
       renderPlans(data.goal);

@@ -12,6 +12,14 @@ namespace HoTroSinhVien.Services.GradeOptimization;
 public class OptimizationInputBuilder(ISimulationService simulation, IProgramProgressService progress,
     CourseAffinityService affinity, IConfiguration config, ISkillAnalysisService analysis)
 {
+    public async Task<int> RemainingRepeatCredits(string student,string? track,
+        IEnumerable<HoTroSinhVien.Dtos.Gpa.GpaCourseResult> rows,CancellationToken token)
+    {
+        var plan=await progress.GetProgressAsync(student,track,token);
+        var history=rows.Where(c=>c.HasRepeatHistory).ToList();
+        if(history.Any(c=>c.Credits is not >0)) return 0;
+        return (plan.Totals?.RequiredCredits??0)/20-history.Sum(c=>c.Credits??0);
+    }
     internal (Problem Problem, OptimizationRequest Request, decimal Floor)? Prepared { get; private set; }
 
     public async Task<Problem> BuildAsync(string student, OptimizationRequest request, List<string> warnings,
