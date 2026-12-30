@@ -28,6 +28,8 @@ export function minutes(weights, hours) {
 
 function method(name) {
   const topics = [
+    [/triết học|chính trị|chủ nghĩa xã hội|đảng cộng sản|tư tưởng hồ chí minh/i,"So sánh các luận điểm, lập trục thời gian rồi tự trình bày bằng ví dụ."],
+    [/mạch|vi xử lý|nhúng|hệ điều hành|điện tử/i,"Vẽ sơ đồ khối, dự đoán đầu ra rồi đối chiếu với bài thực hành."],
     [/cơ sở dữ liệu|sql/i,"Vẽ quan hệ giữa các bảng, viết truy vấn rồi kiểm tra với dữ liệu mẫu."],
     [/mạng máy tính|truyền dữ liệu/i,"Vẽ đường đi của gói tin và kiểm tra lại từng bước bằng bài thực hành."],
     [/tiếng anh|ngoại ngữ/i,"Ôn từ theo cụm, đọc một đoạn ngắn rồi tự tóm tắt mà không nhìn tài liệu."],

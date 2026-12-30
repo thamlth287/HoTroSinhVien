@@ -68,8 +68,32 @@ public class CourseAffinityService(AppDbContext db, ISkillAnalysisService analys
         var (_, matrix) = await CourseSkillMappingService.LoadAsync(db, targets.Select(t => t.CourseId).ToArray(), token);
         var scale = await db.GradeConversions.AsNoTracking().ToListAsync(token);
         var policy = Policy();
-        var results = targets.Select(target => CourseAffinityCalculator.Evaluate(target, profile,
-            matrix.GetValueOrDefault(target.CourseId), scale, preview, policy)).ToList();
+        // Rebuild for the graduation track actually selected in the simulator.
+        var curriculum = preview ? CurriculumAdvisor.Build(plan,scale) : null;
+        var results = targets.Select(target =>
+        {
+            var score = CourseAffinityCalculator.Evaluate(target, profile,
+                matrix.GetValueOrDefault(target.CourseId), scale, preview, policy);
+            if (curriculum == null || score.IsVerified == true && score.ExpectedGrade.HasValue) return score;
+            var course = curriculum.Remaining.FirstOrDefault(c=>c.Id==target.CourseId);
+            if (course?.Estimate is not decimal expected) return score;
+            var evidence=curriculum.Groups.Single(g=>g.Name==course.Group).Evidence
+                .Where(e=>e.CourseId!=target.CourseId).ToList();
+            var cost=1m/(policy.Offset+expected/4m);
+            var options=score.GradeEffortOptions.Select(g=>{
+                var delta=Math.Max(0m,g.GradePoint-expected);
+                return g with { RequiredImprovement=delta, EstimatedEffort=cost*delta };
+            }).ToList();
+            return score with {
+                AffinityScore=null, SkillFitScore=expected/4m, SkillCoverage=null,
+                ExpectedGrade=expected, ExpectedLetterGrade=scale.OrderBy(g=>Math.Abs(g.GradePoint-expected)).FirstOrDefault()?.LetterGrade,
+                EffortCost=cost, IsVerified=false, SkillContributions=[], EvidenceCourses=evidence,
+                GradeEffortOptions=options,
+                ConfidenceLevel=!profile.IsColdStart && evidence.Count>=policy.MinimumCourses &&
+                    evidence.Sum(e=>e.Credits)>=policy.MinimumCredits ? "SUFFICIENT":"LIMITED",
+                Warnings=[$"Tham khảo theo nhóm {course.Group}. {course.Reason}"]
+            };
+        }).ToList();
         if (plan.OutsideProgram.Count > 0)
             foreach (var item in results) item.Warnings.Add("Bảng điểm chưa khớp hoàn toàn với chương trình. Hãy kiểm tra lại môn cần học.");
         return results;

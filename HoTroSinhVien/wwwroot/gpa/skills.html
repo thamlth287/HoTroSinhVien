@@ -22,12 +22,31 @@
   </nav>
   <div id="alert" class="alert" role="status">Đang đọc bảng điểm…</div>
   <section class="coach">
-    <h2>1 · Năng lực và tiến độ toàn ngành</h2>
-    <p>Chỉ cần có kết quả của <b>30% số môn hoặc 30% tín chỉ</b>. Tính cả môn đại cương và môn trượt, không tính môn chờ điểm. Tiến độ dùng bảng điểm hiện tại, phân nhóm kỹ năng dùng điểm chính thức.</p>
+    <h2>1 · Năng lực và các môn còn lại</h2>
+    <p>Điểm đã có cho biết bạn đang học tốt nhóm nào. Môn còn lại cho biết nên tập trung ở đâu. Từ 30% số môn hoặc tín chỉ, bạn sẽ nhận đánh giá tổng quan.</p>
     <p id="coach-insight">Xem kết quả từng nhóm môn, sau đó chọn GPA mong muốn để lập kế hoạch.</p>
     <a class="button button-primary" href="/gpa/simulation.html#advisor">2 · Đặt mục tiêu GPA →</a>
   </section>
   <div id="analysis" hidden>
+    <div class="stat-cards" id="summary"></div>
+    <section class="panel" id="curriculum">
+      <h2>Năng lực theo nhóm môn</h2>
+      <p id="group-summary"></p>
+      <p class="hint">Phân nhóm tham khảo theo tên môn. Điểm nhóm là trung bình hệ 4 có trọng số tín chỉ, gồm cả điểm trượt. Mỗi môn chỉ thuộc một nhóm chính. Chọn nhóm để xem môn cần học.</p>
+      <div id="group-cards" class="subject-grid"></div>
+      <h2 id="remaining-title">Môn cần học</h2>
+      <div class="affinity-tools">
+        <label>Nhóm môn <select id="subject-filter"></select></label>
+        <label>Học kỳ <select id="term-filter"></select></label>
+        <label>Tìm môn <input id="subject-query" type="search" placeholder="Tên môn học"></label>
+        <button class="button button-secondary" type="button" id="clear-filter">Xem tất cả</button>
+      </div>
+      <p id="remaining-count" role="status"></p>
+      <p class="hint">Mục tiêu gợi ý là mức điểm đạt từ 2/4 gần nhất bằng hoặc cao hơn trung bình nhóm. Môn tự chọn là các phương án thay thế trong cùng nhóm. Chưa tính ràng buộc GPA toàn khóa.</p>
+      <div id="subject-list"></div>
+      <a class="button button-primary" href="/gpa/simulation.html#advisor">Phân bổ lại theo GPA mong muốn →</a>
+    </section>
+    <details class="panel" id="technical"><summary>Xem ma trận kỹ năng và trọng số chi tiết</summary>
     <div class="skill-heading">
       <h2 id="mode-title"></h2>
       <label id="mode-label">Nguồn trọng số
@@ -35,7 +54,7 @@
       </label>
     </div>
     <p id="warnings" role="status"></p>
-    <div class="stat-cards" id="summary"></div>
+
     <div class="skill-grid">
       <section class="panel">
         <h2>Điểm theo nhóm kỹ năng</h2>
@@ -60,7 +79,7 @@
       <h2>Độ phù hợp của các môn chưa học</h2>
       <p>Đánh giá từng lựa chọn riêng. Chương trình chưa đối chiếu đầy đủ có thể chứa môn đã học. Điểm dự kiến chỉ là ước lượng theo kỹ năng.</p>
       <div class="affinity-tools">
-        <label>Trọng số môn <select id="fit-mode"><option value="VERIFIED_ONLY">Chỉ đã xác minh</option><option value="INCLUDE_PROPOSED">Gồm cả đề xuất</option></select></label>
+        <label>Trọng số môn <select id="fit-mode"><option value="VERIFIED_ONLY">Chỉ đã xác minh</option><option value="INCLUDE_PROPOSED" selected>Gồm cả đề xuất</option></select></label>
         <label>Hướng <select id="fit-track"><option value="">Theo tiến độ</option><option value="DO_AN">Đồ án</option><option value="THI_TN">Thi tốt nghiệp</option></select></label>
         <label>Lọc <select id="fit-filter"><option value="">Tất cả</option><option value="SUFFICIENT">Đủ dữ liệu</option><option value="MISSING">Thiếu dữ liệu</option><option value="NO_MAPPING">Chưa ánh xạ</option><option value="REQUIRED">Bắt buộc</option><option value="ELECTIVE">Tự chọn</option></select></label>
         <label>Sắp xếp <select id="fit-sort"><option value="semesterOrder">Học kỳ</option><option value="skillFitScore">Mức phù hợp</option><option value="expectedGrade">Điểm dự kiến</option><option value="effortCost">Chi phí nỗ lực</option><option value="credits">Tín chỉ</option></select></label>
@@ -68,6 +87,7 @@
       <p id="fit-status" role="status"></p>
       <div class="table-wrap"><table class="table"><thead><tr><th>STT</th><th>Mã môn</th><th>Tên môn</th><th>Học kỳ</th><th>TC</th><th>Tương thích</th><th>Phù hợp</th><th>Dự kiến /4</th><th>Điểm chữ</th><th>Hệ số nỗ lực</th><th>Độ tin cậy</th><th>Lý do</th></tr></thead><tbody id="fit-body"></tbody></table></div>
     </section>
+    </details>
   </div>
   <dialog id="evidence" aria-labelledby="evidence-title">
     <div class="skill-heading"><h2 id="evidence-title"></h2><form method="dialog"><button class="button button-secondary">Đóng</button></form></div>

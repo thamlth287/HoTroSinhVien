@@ -49,7 +49,7 @@ function reason(c) {
     dialog.append(close,node("h2",[c.courseCode,c.courseName].filter(Boolean).join(" · ")),
       node("p",confidence(c) + " · Bao phủ " + percent(c.skillCoverage) + " · " + c.evidenceCount + " môn · " + c.evidenceCredits + " TC"),
       ...c.warnings.map(w => node("p",w,"affinity-warning")),
-      node("p","Độ tương thích " + percent(c.affinityScore) + " đo hướng của hai vector kỹ năng, không phải xác suất đạt điểm cao. Điểm dự kiến bằng 4 lần trung bình năng lực theo trọng số đã có dữ liệu. Đây là ước lượng theo công thức, chưa qua huấn luyện."),
+      node("p",c.affinityScore==null && c.expectedGrade!=null ? "Ước lượng tham khảo từ điểm các môn cùng nhóm, tính theo tín chỉ." : "Độ tương thích " + percent(c.affinityScore) + " đo hướng của hai vector kỹ năng, không phải xác suất đạt điểm cao. Điểm dự kiến bằng 4 lần trung bình năng lực theo trọng số đã có dữ liệu. Đây là ước lượng theo công thức, chưa qua huấn luyện."),
       table(["Kỹ năng","Trọng số","Năng lực","Đóng góp hệ 4","Nguồn"],c.skillContributions.map(x =>
         [x.skill.skillName,percent(x.weight),percent(x.skill.score),number(x.gradeContribution),x.isVerified?"Đã xác minh":"Đề xuất"])),
       node("h3","Môn dẫn chứng"),table(["Mã","Môn","Học kỳ","TC","Hệ 4"],c.evidenceCourses.map(e =>

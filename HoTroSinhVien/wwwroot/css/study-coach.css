@@ -16,3 +16,18 @@
 #goal-course-rows small{display:block;max-width:34rem;white-space:normal}
 #goal-dialog h3{margin-top:1rem}
 @media(max-width:640px){#goal-dialog{padding:12px} .coach label{display:flex}}
+.subject-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px;margin:18px 0 30px}
+.subject-grid article,.subject-line{background:white;border:1px solid #d6e2e6;border-radius:14px;padding:16px;overflow-wrap:anywhere}
+.subject-grid article{display:flex;flex-direction:column;gap:9px}
+.subject-grid h3,.subject-line h3{font-size:1rem;margin:0;color:#133d44}
+.subject-grid strong{font-size:1.35rem;color:#11685f}
+.subject-grid progress{width:100%;accent-color:#16766a}
+.subject-grid button{margin-top:auto}
+#curriculum summary,#technical>summary{cursor:pointer;color:#145d69;font-weight:600}
+.subject-line{display:grid;grid-template-columns:1fr 1.65fr;gap:15px;margin-bottom:12px;border-left:4px solid #268377}
+.subject-line[data-urgent=true]{border-left-color:#be692b}
+.subject-line p,.subject-grid p{margin:5px 0;line-height:1.5}
+.subject-line strong{color:#115c58}
+#curriculum select,#curriculum input{max-width:100%;border:1px solid #9ebbbf;color:#16394a;background:white;padding:8px;border-radius:8px}
+#curriculum label{max-width:100%}
+@media(max-width:650px){.subject-line{grid-template-columns:1fr;gap:4px}}

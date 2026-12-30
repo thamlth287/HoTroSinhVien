@@ -24,6 +24,7 @@ public record SkillProfile(decimal? CurrentGpa, int AnalyzedCourseCount, int Ana
     List<SkillRanking> ImprovementAreas, List<UnmappedCourse> UnmappedCourses,
     List<string> Warnings, SurveyReadiness Survey, SkillProfile? Reference = null)
 {
+    public HoTroSinhVien.Services.AcademicIntelligence.CurriculumAdvice? Curriculum { get; init; }
     public StudyCoverage? Coverage { get; init; }
     public IEnumerable<SkillTrend> Trends => Skills.Select(s => s.Trend);
     public IEnumerable<object> Evidence => Skills.Select(s => new { s.SkillId, s.Evidence });

@@ -49,6 +49,11 @@ public sealed class AcademicChatService(AppDbContext db, IGpaService grades, ISk
                     $" · {p.GradedCourses}/{p.TotalCourses} môn{(p.EstimatedCourseCount ? " (ước tính)" : "")} · {p.GradedCredits}/{p.TotalCredits} tín chỉ. " +
                     p.Overview + (p.Ready ? "" : " Mốc đánh giá là 30% số môn hoặc 30% tín chỉ.")
                 : "Hãy chọn chương trình đào tạo trong mục Tiến độ để tính tỷ lệ toàn ngành.";
+            if (profile.Curriculum is { Groups.Count: > 0 } guide)
+            {
+                var next=guide.Remaining.Take(3).Select(c=>$"{c.Name} · {c.Group} · {c.Action}. {c.Reason} {c.Method}");
+                return string.Join("\n", new[]{overview,guide.Summary}.Concat(next));
+            }
             if (profile.IsColdStart) return overview;
             var lines = profile.TopStrengths.Take(3).Select(s=>$"Thế mạnh · {s.SkillName} {s.Score100:0.#}/100 từ {s.CourseCount} môn.")
                 .Concat(profile.ImprovementAreas.Take(2).Select(s=>$"Cần cải thiện · {s.SkillName} {s.Score100:0.#}/100 từ {s.CourseCount} môn."));

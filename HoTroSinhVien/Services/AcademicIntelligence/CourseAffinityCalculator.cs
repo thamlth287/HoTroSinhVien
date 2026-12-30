@@ -60,7 +60,7 @@ public static class CourseAffinityCalculator
         else if (coverage < policy.MinimumCoverage) warnings.Add($"Độ bao phủ dưới {policy.MinimumCoverage:P0}. Chưa thể ước lượng điểm.");
         else if (coverage < 1) warnings.Add("Chỉ tính trên các kỹ năng có dữ liệu.");
         if (valid && coverage > 0 && affinity == null) warnings.Add("Vector năng lực bằng 0 nên không tính được độ tương thích.");
-        if (profile.IsColdStart) warnings.Add("Chưa đủ 15 tín chỉ chuyên ngành.");
+        if (profile.IsColdStart) warnings.Add("Chưa đủ dữ liệu tiến độ để nhận xét chắc chắn.");
         if (confidence == "LIMITED") warnings.Add("Dẫn chứng còn hạn chế. Chỉ dùng để tham khảo.");
         if (verified == false) warnings.Add("Có sử dụng trọng số đề xuất chưa được xác minh.");
         var contributions = vector.Where(s => weights.ContainsKey(s.SkillId)).Select(s =>

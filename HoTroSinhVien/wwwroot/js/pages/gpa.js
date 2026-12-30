@@ -242,6 +242,7 @@ function start() {
       if(openAdvisor && result.goal) {
         openAdvisor=false;
         document.getElementById("goal-open").click();
+        byId("source").value="INCLUDE_PROPOSED";
         byId("auto").click();
         goalInput.focus();
       }
