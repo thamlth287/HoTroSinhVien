@@ -1,158 +1,134 @@
-using System.Globalization;
-using System.Text;
-using System.Text.Json;
-using HoTroSinhVien.Common;
 using HoTroSinhVien.Data;
-using HoTroSinhVien.Dtos.GradeOptimization;
-using HoTroSinhVien.Entities;
-using HoTroSinhVien.Exceptions;
-using HoTroSinhVien.Services.AcademicIntelligence;
-using HoTroSinhVien.Services.GradeOptimization;
+using HoTroSinhVien.Dtos.Gpa;
+using HoTroSinhVien.Dtos.Progress;
+using HoTroSinhVien.Dtos.Schedule;
 using HoTroSinhVien.Services.Grades;
+using HoTroSinhVien.Services.Profile;
+using HoTroSinhVien.Services.Programs;
+using HoTroSinhVien.Services.Schedule;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace HoTroSinhVien.Services.Chatbot;
 
-public sealed class AcademicChatService(AppDbContext db, IGpaService grades, ISkillAnalysisService skills,
-    OptimizationPlanService plans, StrategyReportService reports, ISimulationService simulation,
-    GradeWhatIfService whatIf, GradeImprovementService improvements, IMemoryCache cache)
+public sealed class AcademicChatService(AppDbContext db, IGpaService grades, IProfileService profiles,
+    IProgramProgressService programs, IScheduleService schedule, TimeProvider clock)
 {
-    public readonly record struct Conversation(string Student, long Session, Guid Id);
-    private record Reference(long PlanId, byte[] Version, int Position);
-    public void Forget(Conversation chat) => cache.Remove(chat);
+    public const string Denied = "Ruby chỉ tra cứu dữ liệu của tài khoản sinh viên đang đăng nhập.";
 
-    private const string Example = "Hãy nhập tên hoặc mã môn trong kế hoạch, ví dụ “Nếu môn Mạng máy tính được C thì GPA của mình thế nào?”";
-
-    public async Task<string> Answer(Conversation chat, JsonElement query, CancellationToken ct)
+    public async Task<string> Answer(string student, StudentQuery query, CancellationToken ct)
     {
-        var student = chat.Student;
-        string? Field(string key) => query.ValueKind == JsonValueKind.Object && query.TryGetProperty(key,out var v)
-            && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-        var topic = Field("topic");
-        var previous = topic is "follow_up" or "course_info" ? cache.Get<Reference>(chat) : null;
-        if (previous == null) Forget(chat);
-        if (topic == "forget") return "Đã quên môn vừa hỏi. Kế hoạch và lịch sử tin nhắn vẫn được giữ nguyên.";
-        if (topic is "follow_up" or "course_info" && previous == null)
-            return "Mình chưa xác định được môn bạn đang nói tới. "+Example;
-        if (topic == "gpa")
+        switch(query.Topic)
         {
-            var summary = (await grades.GetDashboardAsync(student,new(){OfficialOnly=true},ct)).Summary;
-            return summary.Gpa4 is decimal gpa ? $"GPA tích lũy theo bảng điểm chính thức là {gpa:0.00}/4 trên {summary.GpaCredits} tín chỉ."
-                : "Bạn chưa có điểm chính thức đủ điều kiện tính GPA.";
+            case PersonalTopic.Profile:
+                var profile=await profiles.GetAsync(student,ct);
+                var extra=await db.StudentProfiles.AsNoTracking().Where(x=>x.UserId==student)
+                    .Select(x=>new {x.Faculty,x.EnrollmentYear}).FirstOrDefaultAsync(ct);
+                var info=profile.Student;
+                var lines=new List<string>{profile.FullName+" · "+profile.UserId};
+                void Add(string label,string? value)
+                {
+                    if(!string.IsNullOrWhiteSpace(value)) lines.Add(label+" · "+value);
+                }
+                Add("Lớp",info?.ClassName??info?.DefaultClassName);
+                Add("Ngành",info?.Major);
+                Add("Khoa",extra?.Faculty);
+                Add("Khóa",info?.Cohort);
+                Add("Năm nhập học",extra?.EnrollmentYear?.ToString());
+                var at=profile.Email?.IndexOf('@')??-1;
+                if(query.Text.Contains("email") && !string.IsNullOrWhiteSpace(profile.Email) && at>0)
+                    Add("Email",profile.Email[..1]+"***"+profile.Email[at..]);
+                return string.Join("\n",lines);
+            case PersonalTopic.Gpa:
+                var summary=(await grades.GetDashboardAsync(student,new(){OfficialOnly=true},ct)).Summary;
+                return summary.Gpa4 is decimal gpa
+                    ? $"GPA tích lũy theo bảng điểm chính thức là {gpa:0.00}/4 trên {summary.GpaCredits} tín chỉ."
+                    : "Bạn chưa có điểm chính thức đủ điều kiện tính GPA.";
+            case PersonalTopic.Failed:
+                return Failed((await grades.GetDashboardAsync(student,new(),ct)).Courses);
+            case PersonalTopic.Remaining:
+                return Remaining(await programs.GetProgressAsync(student,null,ct),query.Text.Contains("bat buoc"));
+            case PersonalTopic.Schedule:
+                var today=DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TimeSpan.FromHours(7)).DateTime);
+                var window=ChatDateParser.Parse(query.Text,today);
+                if(window==null) return "Ngày chưa hợp lệ. Bạn nhập theo dạng 15/01/2027 nhé.";
+                var week=await schedule.GetWeekAsync(student,window.Date,ct);
+                if(window.WholeWeek && week.Semester==null)
+                    week=await schedule.GetWeekAsync(student,window.Date.AddDays(6),ct);
+                return Classes(week,window);
+            default: return Denied;
         }
-        if (topic == "skills")
-        {
-            var profile = await skills.ProfileAsync(student,ct);
-            var overview = profile.Coverage is { HasProgram: true } p
-                ? (p.Ready ? "Đánh giá tổng quan" : "Nhận xét sơ bộ") +
-                    $" · {p.GradedCourses}/{p.TotalCourses} môn{(p.EstimatedCourseCount ? " (ước tính)" : "")} · {p.GradedCredits}/{p.TotalCredits} tín chỉ. " +
-                    p.Overview + (p.Ready ? "" : " Mốc đánh giá là 30% số môn hoặc 30% tín chỉ.")
-                : "Hãy chọn chương trình đào tạo trong mục Tiến độ để tính tỷ lệ toàn ngành.";
-            if (profile.Curriculum is { Groups.Count: > 0 } guide)
-            {
-                var next=guide.Remaining.Take(3).Select(c=>$"{c.Name} · {c.Group} · {c.Action}. {c.Reason} {c.Method}");
-                return string.Join("\n", new[]{overview,guide.Summary}.Concat(next));
-            }
-            if (profile.IsColdStart) return overview;
-            var lines = profile.TopStrengths.Take(3).Select(s=>$"Thế mạnh · {s.SkillName} {s.Score100:0.#}/100 từ {s.CourseCount} môn.")
-                .Concat(profile.ImprovementAreas.Take(2).Select(s=>$"Cần cải thiện · {s.SkillName} {s.Score100:0.#}/100 từ {s.CourseCount} môn."));
-            var answer = string.Join("\n",lines);
-            return overview + (answer.Length > 0 ? "\n" + answer : " Chưa đủ căn cứ để xếp hạng từng kỹ năng.");
-        }
-        if (topic is not ("plan" or "elective" or "what_if" or "follow_up" or "course_info")) return Example;
-
-        var id = await db.OptimizationPlans.Where(p=>p.StudentId==student && p.IsActive && !p.IsArchived)
-            .Select(p=>(long?)p.Id).SingleOrDefaultAsync(ct);
-        if (id == null)
-        {
-            Forget(chat);
-            return "Bạn chưa có kế hoạch đang thực hiện. Mở GPA mục tiêu → Kế hoạch đã lưu và chọn “Đặt làm kế hoạch đang thực hiện”.";
-        }
-        try
-        {
-            var plan = await plans.ForReport(student,new(PlanId:id),ct);
-            if (previous != null && (previous.PlanId!=plan.Id || !previous.Version.SequenceEqual(plan.RowVersion)))
-            {
-                Forget(chat);
-                return "Kế hoạch đang thực hiện đã thay đổi. "+Example;
-            }
-            var note = plan.WeightSource=="INCLUDE_PROPOSED" ? "\nKế hoạch dùng trọng số đề xuất, chỉ để tham khảo." : "";
-            if (topic=="elective") return (await reports.Prepare(student,plan,ct)).Elective + note;
-            if (topic is "what_if" or "follow_up" or "course_info")
-            {
-                var key = Key(Field("course"));
-                var matches = plan.Details.Where(c=>!c.IsImprovement && (previous!=null
-                    ? c.Position==previous.Position
-                    : key.Length>0 && (Key(c.CourseNameSnapshot)==key || Key(c.CourseCodeSnapshot)==key))).ToArray();
-                if (matches.Length!=1) return "Không xác định được duy nhất một môn còn lại trong kế hoạch. "+Example;
-                var selected = matches[0];
-                cache.Set(chat,new Reference(plan.Id,plan.RowVersion,selected.Position),TimeSpan.FromMinutes(15));
-                if (topic=="course_info")
-                    return $"{selected.CourseNameSnapshot} có {selected.Credits} tín chỉ. Kế hoạch đang thực hiện đặt mục tiêu {selected.SuggestedGradeLetter} ({selected.SuggestedGrade4:0.##}/4), {(selected.IsLocked?"đã khóa":"chưa khóa")}."+note;
-                return await Simulate(student,plan,selected,Field("grade"),Field("target"),ct) + note;
-            }
-            var lines = new List<string> { $"Kế hoạch {plan.Name} · GPA dự kiến {plan.PredictedGpa:0.######}, mục tiêu {plan.TargetGpa:0.######} trên {plan.TotalGpaCredits} tín chỉ." };
-            foreach (var role in new[]{"Gánh điểm","Phòng thủ"})
-            {
-                var rows = plan.Details.Where(c=>c.StrategyTag==role)
-                    .Select(c=>$"{c.CourseNameSnapshot} ({c.Credits} TC, {c.SuggestedGradeLetter})");
-                lines.Add($"{role} · "+string.Join(", ",rows.DefaultIfEmpty("chưa có môn được phân loại")));
-            }
-            return string.Join("\n",lines)+note;
-        }
-        catch (ConflictException) { Forget(chat); return "Dữ liệu học tập đã thay đổi. Hãy tính lại và kích hoạt bản mới trong Kế hoạch đã lưu."; }
-        catch (BusinessRuleException e) { return e.Message; }
     }
 
-    private static string Key(string? name) => string.Concat(CourseRules.NameKey(name).Replace('đ','d')
-        .Normalize(NormalizationForm.FormD).Where(c=>CharUnicodeInfo.GetUnicodeCategory(c)!=UnicodeCategory.NonSpacingMark));
-
-    private async Task<string> Simulate(string student, OptimizationPlan plan, OptimizationPlanDetail selected, string? grade,
-        string? target, CancellationToken ct)
+    public static string Failed(IReadOnlyList<GpaCourseResult> courses)
     {
-        if (grade is not { Length: 1 or 2 }) return Example;
-        if (target!=null && (!decimal.TryParse(target,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var value)
-            || value!=plan.TargetGpa)) return $"Kế hoạch đang thực hiện có mục tiêu {plan.TargetGpa:0.######}. Hãy tạo kế hoạch mới nếu muốn đổi mục tiêu.";
-        var rows = plan.Details.Where(c=>!c.IsImprovement).ToArray();
-        if (rows.Any(c=>c.SimulationCourseId<0)) return "Kế hoạch có môn tạm. Hãy lưu môn vào bảng giả lập rồi tính lại.";
-        var dashboard = await simulation.GetDashboardAsync(student,new(),ct);
-        if (!dashboard.Goal.GradeScales.Any(g=>g.IsPassed && g.LetterGrade==grade && g.GradePoint>=selected.MinimumGrade))
-            return "Điểm này không thuộc thang điểm đạt hoặc thấp hơn điểm sàn của môn.";
-        var locks = rows.Where(c=>c==selected || c.IsLocked).Select(c=>
-            new WhatIfLock(c.CourseId,c.SimulationCourseId,c==selected ? grade : c.SuggestedGradeLetter)).ToArray();
-        var retakes = plan.Details.Where(c=>c.IsImprovement).ToArray();
-        var margin = plan.EffectiveTargetGpa-plan.TargetGpa;
-        decimal? prediction;
-        string status;
-        if (retakes.Length>0)
+        if(!courses.Any(c=>c.Status is "PASSED" or "FAILED" or "DEBT"))
+            return "Chưa có kết quả để kiểm tra môn trượt. Hãy cập nhật bảng điểm.";
+        var rows=courses.Where(c=>c.Status is "FAILED" or "DEBT").ToList();
+        if(rows.Count==0) return "Bảng điểm hiện tại không ghi nhận môn trượt hoặc nợ.";
+        var total=rows.Sum(c=>c.Credits??0);
+        var count=rows.Any(c=>c.Credits is not >0)?$"ít nhất {total} TC":$"{total} TC";
+        var lines=rows.Select(c=>$"• {c.CourseName} · {c.Credits?.ToString()??"?"} TC · "+
+            (c.Status=="FAILED"?"Trượt":"Nợ")+(c.WaitingForExam?" · Chờ thi bù":"")+
+            (c.IsOfficial?"":" · Tự nhập"));
+        return $"Theo lần học đang được tính, bạn còn {rows.Count} môn chưa đạt ({count}).\n"+string.Join("\n",lines);
+    }
+
+    public static string Remaining(ProgressResponse plan,bool requiredOnly)
+    {
+        if(plan.ProgramId==null) return "Bạn hãy chọn chương trình đào tạo ở mục Tiến độ trước.";
+        var required=plan.Semesters.SelectMany(s=>s.Required.Select(c=>(s.SemesterNo,Course:c)))
+            .Where(x=>x.Course.Status=="NOT_TAKEN").ToList();
+        var pending=required.Count(x=>x.Course.MatchStatus=="NEEDS_REVIEW");
+        var rows=required.Where(x=>x.Course.MatchStatus!="NEEDS_REVIEW").ToList();
+        var lines=new List<string>{$"{plan.ProgramName} · {rows.Count} môn bắt buộc chưa học đã xác định."};
+        foreach(var term in rows.GroupBy(x=>x.SemesterNo).OrderBy(g=>g.Key))
+            lines.Add($"Kỳ {term.Key} · "+string.Join(", ",term.Select(x=>x.Course.Name)));
+        if(pending>0) lines.Add($"Có {pending} môn bắt buộc cần đối chiếu trong mục Tiến độ.");
+        if(!requiredOnly)
         {
-            var result = await improvements.CalculateAsync(student,new(plan.TargetGpa,plan.TotalGpaCredits,
-                rows.Select(c=>new ScenarioSelection(c.CourseId,c.SimulationCourseId,c.ReplacedGrade!=null,c.MinimumGrade)).ToArray(),
-                dashboard.RowVersion,plan.WeightSource,plan.Track,plan.MinimumGrade,ScenarioType:plan.ScenarioType,
-                SafetyMargin:margin,LockedGrades:locks,Selected:retakes.Select(c=>
-                    new RetakeSelection(c.StudentCourseId!.Value,c.SuggestedGradeLetter)).ToArray()),true,ct);
-            var solution = result.Recommendations.Single();
-            prediction = solution.IsFeasible ? solution.PredictedFinalGpa : null;
-            status = solution.SolverStatus;
+            foreach(var group in plan.Semesters.SelectMany(s=>s.Groups).DistinctBy(g=>g.GroupId))
+            {
+                int need=group.CreditsRequired-group.CreditsEarned-
+                    group.Options.Where(c=>c.Status=="IN_PROGRESS").Sum(c=>c.Credits??0);
+                if(need<=0) continue;
+                var options=group.Options.Where(c=>c.Status=="NOT_TAKEN" && c.MatchStatus!="NEEDS_REVIEW")
+                    .Select(c=>c.Name).ToArray();
+                lines.Add($"Tự chọn · {group.Title} · cần chọn thêm {need} TC nếu đạt các môn đang học. "+
+                    (options.Length>0?"Có thể chọn: "+string.Join(", ",options):"Kiểm tra lại nhóm ở mục Tiến độ."));
+            }
         }
-        else
+        return string.Join("\n",lines);
+    }
+
+    public static string Classes(ScheduleWeekResponse week, ScheduleWindow window)
+    {
+        if(week.Semester==null) return "Ngày hoặc tuần này nằm ngoài học kỳ đã cập nhật.";
+        if(week.Timetable==null || week.Timetable.SectionCount==0)
+            return "Chưa có thời khóa biểu của học kỳ này. Hãy đồng bộ ở mục Lịch học.";
+        var title=window.WholeWeek?$"Tuần {week.WeekStart:dd/MM/yyyy} – {week.WeekEnd:dd/MM/yyyy}":
+            $"Ngày {window.Date:dd/MM/yyyy}";
+        if(window.Period!="") title+=" · Buổi "+window.Period;
+        var lines=new List<string>();
+        bool unknown=false;
+        foreach(var day in week.Days.Where(d=>window.WholeWeek || d.Date==window.Date).OrderBy(d=>d.Date))
         {
-            var courses = rows.Select(c=>new Selection(c.CourseId,c.SimulationCourseId,c.SuggestedGradeLetter,
-                c.ReplacedGrade!=null,c.MinimumGrade)).ToArray();
-            var distribution = rows.GroupBy(c=>c.SuggestedGradeLetter).Select(g=>new GradeDistribution(g.Key,g.Sum(c=>c.Credits))).ToArray();
-            var result = await whatIf.CalculateAsync(student,new(plan.TargetGpa,plan.TotalGpaCredits,courses,locks,
-                dashboard.RowVersion,plan.ScenarioType,"REBALANCE",distribution,margin,plan.WeightSource,plan.Track,plan.MinimumGrade),ct);
-            prediction = result.IsFeasible ? result.NewGpa : null;
-            status = result.BusinessStatus;
+            foreach(var lesson in day.Items.Where(x=>x.Kind==ScheduleItemKinds.Section).OrderBy(x=>x.StartPeriod))
+            {
+                if(window.Period!="")
+                {
+                    if(lesson.StartTime is not TimeOnly start){unknown=true;continue;}
+                    var period=start.Hour<12?"sáng":start.Hour<18?"chiều":"tối";
+                    if(period!=window.Period) continue;
+                }
+                var date=window.WholeWeek?$"{day.Date:dd/MM} · ":"";
+                var hour=lesson.StartTime.HasValue && lesson.EndTime.HasValue
+                    ? $" ({lesson.StartTime:HH:mm}–{lesson.EndTime:HH:mm})" : "";
+                var room=string.IsNullOrWhiteSpace(lesson.Room)?"Chưa có phòng":"Phòng "+lesson.Room;
+                lines.Add($"• {date}{lesson.Title} · Tiết {lesson.StartPeriod}–{lesson.EndPeriod}{hour} · {room}");
+            }
         }
-        var outcome = prediction.HasValue ? $"GPA dự kiến {prediction:0.######}, đạt mục tiêu {plan.TargetGpa:0.######}."
-            : status switch {
-                "INFEASIBLE" or "GPA_UNREACHABLE" => "Không có phương án đạt mục tiêu với các khóa này.",
-                "SAFETY_MARGIN_UNREACHABLE" => "Không đạt được biên an toàn của kế hoạch.",
-                _ => "Chưa xác nhận được phương án. Hãy kiểm tra trong mục What-if."
-            };
-        return $"Nếu {selected.CourseNameSnapshot} đạt {grade}, giữ các khóa khác và cân đối tự do: {outcome} "+
-            (retakes.Length>0 ? $"Giả định giữ {retakes.Length} môn cải thiện. " : "")+"Kế hoạch đã lưu không thay đổi.";
+        if(unknown) lines.Add("Một số lớp chưa có giờ bắt đầu. Hãy hỏi lịch cả ngày để xem đủ.");
+        if(lines.Count==0) lines.Add("Không có lớp trong thời khóa biểu đã đồng bộ.");
+        return title+"\n"+string.Join("\n",lines);
     }
 }

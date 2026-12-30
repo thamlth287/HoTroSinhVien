@@ -2,7 +2,7 @@ using System.Text.Json;
 using HoTroSinhVien.Dtos.Chatbot;
 using HoTroSinhVien.Services.Chatbot;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Caching.Memory;
+
 
 namespace HoTroSinhVien.Tests.GradeOptimization;
 
@@ -30,12 +30,24 @@ public class AcademicChatTests
     public async Task ChannelContract(bool student,string response,string expected)
     {
         using var http=new HttpClient(new Channel(response)){BaseAddress=new Uri("http://127.0.0.1:5005/")};
-        using var cache=new MemoryCache(new MemoryCacheOptions());
-        var academic=new AcademicChatService(null!,null!,null!,null!,null!,null!,null!,null!,cache);
+        var academic=new AcademicChatService(null!,null!,null!,null!,null!,TimeProvider.System);
         var bot=new RubyBotService(http,academic,NullLogger<RubyBotService>.Instance);
         var request=new ChatMessageRequest {ConversationId=Guid.NewGuid(),Message="Xin chào"};
         var reply=await bot.SendAsync("student-private",student ? 1 : null,request);
         Assert.Equal(request.ConversationId,reply.ConversationId);
         Assert.StartsWith(expected,Assert.Single(reply.Messages).Text);
+    }
+
+    [Theory]
+    [InlineData("GPA của CT080102",true,"Ruby chỉ")]
+    [InlineData("Lịch học ngày mai",false,"Chỉ sinh viên")]
+    public async Task UnauthorizedLookupsDoNotReachRasa(string message,bool student,string expected)
+    {
+        using var http=new HttpClient();
+        var academic=new AcademicChatService(null!,null!,null!,null!,null!,TimeProvider.System);
+        var bot=new RubyBotService(http,academic,NullLogger<RubyBotService>.Instance);
+        var request=new ChatMessageRequest {ConversationId=Guid.NewGuid(),Message=message};
+        var result=await bot.SendAsync("student-private",student ? 1 : null,request);
+        Assert.StartsWith(expected,Assert.Single(result.Messages).Text);
     }
 }

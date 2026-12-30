@@ -50,8 +50,8 @@ public sealed class RubyBotService(
         // Rasa v4 handles public questions. Resolve personal requests inside the signed-in session.
         if (PersonalQuestion.Parse(message) is { } localQuery)
         {
-            var reply = studentSession is long sidLocal
-                ? await academic.Answer(new(userId, sidLocal, request.ConversationId), localQuery, cancellationToken)
+            var reply = studentSession.HasValue
+                ? await academic.Answer(userId, localQuery, cancellationToken)
                 : "Chỉ sinh viên mới có thể xem thông tin học tập cá nhân.";
             return new ChatMessageResponse(request.ConversationId, [new ChatReply(reply)]);
         }
@@ -91,10 +91,11 @@ public sealed class RubyBotService(
             foreach (var item in json.RootElement.EnumerateArray())
             {
                 if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("custom",out var custom)
-                    && custom.ValueKind == JsonValueKind.Object && custom.TryGetProperty("academic",out var query))
+                    && custom.ValueKind == JsonValueKind.Object && custom.TryGetProperty("academic",out _))
                 {
-                    var answer = studentSession is long session
-                        ? await academic.Answer(new(userId,session,request.ConversationId),query,cancellationToken)
+                    // A remote payload cannot authorize a lookup of account data.
+                    var answer = studentSession.HasValue
+                        ? "Hãy nhập câu hỏi về tài khoản, GPA hiện tại, lịch học, môn chưa học hoặc môn trượt."
                         : "Chỉ sinh viên mới có thể xem thông tin học tập cá nhân.";
                     return new ChatMessageResponse(request.ConversationId,[new ChatReply(answer)]);
                 }
@@ -114,7 +115,6 @@ public sealed class RubyBotService(
                     "Hãy thử diễn đạt câu hỏi cụ thể hơn.");
             }
 
-            if (studentSession is long sid) academic.Forget(new(userId,sid,request.ConversationId));
             return new ChatMessageResponse(
                 request.ConversationId,
                 replies);
