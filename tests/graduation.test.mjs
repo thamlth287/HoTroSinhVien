@@ -1,4 +1,4 @@
-import {plan} from "../HoTroSinhVien/wwwroot/js/graduation.mjs";
+import {plan,compareCourses} from "../HoTroSinhVien/wwwroot/js/graduation.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -67,4 +67,34 @@ test("infeasible target still returns a maximum plan",()=>{
   assert.equal(p.feasible,false);
   assert.equal(p.max,p.projected);
   assert.equal(p.rows.length,2);
+});
+
+test("recent programming evidence outweighs an older grade and ignores the target itself",()=>{
+  const peers=["Lập trình Web","Kiểm thử","Thực tập tốt nghiệp","Triết học"].map((courseName,i)=>({
+    courseName,studentCourseId:i+1,courseId:i+1,group:i===3?"P":"Code",grade4:i===0?4:2,
+    academicYear:"2025-2026",termNo:i===0?2:1,credits:3
+  }));
+  const s=compareCourses({name:"Thực tập tốt nghiệp",courseId:3},"Code",peers);
+  assert.equal(s.peers.length,2);
+  assert.equal(s.average,3);
+  assert.ok(Math.abs(s.expected-(4*1.8+2)/2.8)<1e-8);
+  assert.equal(compareCourses({name:"X"},"Chưa phân nhóm",peers).expected,null);
+});
+test("GPA breakdown, lower-grade simulation and D self exclusion",()=>{
+  const d=demo(); d.grades[0].grade4=3.1;
+  const p=plan(d,3.2);
+  assert.equal((p.fixedPoints+p.plannedPoints)/p.credits,p.projected);
+  const improved=p.rows.find(r=>r.improve);
+  assert.equal(improved.stats.peers.length,1);
+  assert.equal(improved.stats.lower.meets,false);
+  assert.equal(improved.stats.lower.gpa,3.185);
+});
+test("allocation favors proven results for two equally sized modules",()=>{
+  const d=demo(); d.grades[1].group="P";d.groups.Next="T";d.groups.Second="P";
+  const list=d.program.semesters[0].required;
+  list[2].credits=5;
+  list.push({...list[2],name:"Second",courseId:4});
+  const p=plan(d,2.9);
+  assert.ok(p.rows[0].grade.gradePoint>p.rows[1].grade.gradePoint);
+  assert.ok(p.projected>=2.9);
 });

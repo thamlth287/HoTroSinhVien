@@ -33,7 +33,12 @@ public static class CurriculumAdvisor
 
     public static string Classify(string title)
     {
-        var s=title.ToLowerInvariant().Normalize();
+        var s=System.Text.RegularExpressions.Regex.Replace(title.ToLowerInvariant().Normalize(), @"[\s_–—-]+", " ").Trim();
+        if ((s.Contains("chuyên ngành") && s.Contains("bắt buộc")) ||
+            s.Contains("thực tập cơ sở chuyên ngành") || s.Contains("thực tập tốt nghiệp") ||
+            s.Contains("thực tập cơ sở ngành") || s.Contains("thực tập cs chuyên ngành") ||
+            s.Contains("thực tập cơ sở cn") || s.Contains("học phần cn bắt buộc"))
+            return Coding;
         bool Has(params string[] words) => words.Any(w=>s.Contains(w,StringComparison.Ordinal));
         if (Has("tiếng anh","ngoại ngữ","tiếng nhật","tiếng trung","english")) return Language;
         if (Has("triết học","kinh tế chính trị","tư tưởng hồ chí minh","chủ nghĩa xã hội","lịch sử đảng","đường lối","lý luận chính trị","mác","lênin","cnxh","mac-lenin")) return Politics;

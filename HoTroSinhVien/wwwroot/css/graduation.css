@@ -12,3 +12,9 @@
 .graduation .mark strong{font-size:1.35rem;color:#006358}
 .graduation h3{font-size:1rem;margin:18px 0 6px}
 @media(max-width:520px){.graduation form label{width:100%}.graduation .course{padding:12px 8px}.graduation h1{font-size:1.55rem}}
+.graduation .comparison{grid-column:1/-1;font-size:.92rem;padding:0 0 3px}
+.graduation .comparison summary{cursor:pointer;color:#006358;font-weight:600}
+.graduation .comparison[open]{background:#f4f8fa;padding:12px;border-radius:10px}
+.graduation .comparison .peer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #dae4e8;padding:8px 0}
+.graduation .peer b{white-space:nowrap;color:#114e54}
+.graduation .comparison strong{display:block;margin:8px 0}

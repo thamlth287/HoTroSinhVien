@@ -17,6 +17,41 @@ function choose(options,need) {
   return states.get(size);
 }
 
+const topics=[
+  /web|frontend|backend|front.end|back.end/i,
+  /android|di động|mobile/i,
+  /cơ sở dữ liệu|csdl|sql/i,
+  /nhúng|iot|vi điều khiển/i,
+  /mạng|truyền thông/i,
+  /cấu trúc dữ liệu|giải thuật|thuật toán/i,
+  /học máy|trí tuệ nhân tạo|học sâu/i,
+  /thực tập|chuyên ngành bắt buộc|lập trình|phát triển phần mềm|phát triển ứng dụng/i,
+  /kiểm thử|chất lượng phần mềm/i
+];
+function term(g){
+  const year=Number(String(g.academicYear??"").match(/\d{4}/)?.[0]);
+  return year && g.termNo ? year*10+Number(g.termNo) : 0;
+}
+
+export function compareCourses(c,group,recorded) {
+  const same=recorded.filter(g=>group && group!=="Chưa phân nhóm" && g.group===group &&
+    (c.studentCourseId==null || c.studentCourseId!==g.studentCourseId) &&
+    (c.courseId==null || c.courseId!==g.courseId) &&
+    c.name.trim().toLowerCase()!==g.courseName.trim().toLowerCase());
+  const periods=[...new Set(same.map(term).filter(Boolean))].sort((a,b)=>b-a);
+  const peers=same.map(g=>{
+    const related=topics.some(re=>re.test(c.name) && re.test(g.courseName));
+    const recent=periods.length>1 && term(g)===periods[0];
+    return {...g,related,recent,weight:g.credits*(related?1.5:1)*(recent?1.2:1)};
+  }).sort((a,b)=>b.weight-a.weight);
+  if(!peers.length) return {group,peers,expected:null};
+  const credits=sum(peers,tc);
+  const average=sum(peers,g=>g.credits*g.grade4)/credits;
+  const expected=sum(peers,g=>g.weight*g.grade4)/sum(peers,g=>g.weight);
+  const variance=sum(peers,g=>g.weight*(g.grade4-expected)**2)/sum(peers,g=>g.weight);
+  return {group,peers,credits,average,expected,spread:Math.sqrt(variance)};
+}
+
 export function plan(data,target) {
   const {program,grades,groups,scale}=data;
   const total=program?.totals?.requiredCredits;
@@ -33,11 +68,8 @@ export function plan(data,target) {
   const allowance=high?Math.max(0,limit-used):total;
   const byId=new Map(grades.map(g=>[g.studentCourseId,g]));
   const members=new Set(), future=[], seen=new Set();
-  function expected(c) {
-    const group=groups[c.name];
-    const peers=recorded.filter(g=>g.studentCourseId!==c.studentCourseId && g.group===group && group!=="Chưa phân nhóm");
-    return peers.length ? sum(peers,g=>g.grade4*g.credits)/sum(peers,tc) : null;
-  }
+  function compare(c) {return compareCourses(c,groups[c.name]??c.group,recorded)}
+  function expected(c) {return compare(c).expected}
   function add(c,semester,elective=false) {
     if(c.status==="PASSED") return;
     const old=byId.get(c.studentCourseId);
@@ -75,7 +107,7 @@ export function plan(data,target) {
     g.status==="PASSED" && g.letterGrade?.trim().toUpperCase()==="D" && !g.waitingForExam &&
     !data.excluded.includes(g.courseId) && cap>g.grade4)
     .map(g=>({name:g.courseName,credits:g.credits,old:g.grade4,kind:"Cải thiện D",
-      expected:expected({name:g.courseName,studentCourseId:g.studentCourseId}),improve:true,
+      studentCourseId:g.studentCourseId,courseId:g.courseId,group:g.group,expected:expected({...g,name:g.courseName}),improve:true,
       charge:g.hasRepeatHistory?0:g.credits,gain:(units(cap)-units(g.grade4))*g.credits}))
     .sort((a,b)=>(b.expected??2.5)-(a.expected??2.5));
   // Minimize additional registered credits, subject to the distinct repeat-credit limit.
@@ -99,7 +131,8 @@ export function plan(data,target) {
   const rows=tasks.map(c=>{
     const choices=levels.filter(g=>!c.improve || (g.gradePoint>c.old && g.gradePoint<=cap));
     points+=units(choices[0].gradePoint)*c.credits;
-    return {...c,choices,i:0};
+    const stats=compare(c);
+    return {...c,stats,choices,i:0};
   });
   // Prefer the smallest incremental effort per credit. Never round up to reach the goal.
   while(points<goal) {
@@ -108,14 +141,31 @@ export function plan(data,target) {
       const next=row.choices[row.i+1]?.gradePoint;
       if(next==null) continue;
       const gain=(units(next)-units(row.choices[row.i].gradePoint))*row.credits;
-      const priority=(next-(row.expected??2.7)) + .4/row.credits + Math.max(0,gain-(goal-points))/100000;
+      const {peers,spread}=row.stats;
+      const support=peers.filter(g=>g.grade4>=next).length;
+      const risk=peers.length ? .35*(1-support/peers.length)+.12*spread+(peers.length===1 ? .18:0) : .3;
+      const priority=risk+(next-(row.expected??2.7)) + .4/row.credits + Math.max(0,gain-(goal-points))/100000;
       if(!best || priority<best.priority) best={row,priority,gain};
     }
     check(best,"Không thể phân bổ đủ điểm theo thang điểm hiện tại.");
     best.row.i++; points+=best.gain;
   }
-  for(const row of rows) row.grade=row.choices[row.i];
+  const plannedPoints=sum(rows,c=>units(c.choices[c.i].gradePoint)*c.credits);
+  for(const row of rows) {
+    row.grade=row.choices[row.i];
+    const stats=row.stats, n=stats.peers.length;
+    stats.hits=stats.peers.filter(g=>g.grade4>=row.grade.gradePoint).length;
+    stats.label=!n?"Chưa có môn đối chiếu":n===1?"Chỉ có 1 môn đối chiếu":
+      stats.hits===0?"Cao hơn mọi điểm cùng nhóm":
+      stats.hits*2>=n?"Đã đạt ở ít nhất nửa số môn":"Cần nỗ lực thêm";
+    const lower=scale.filter(g=>g.gradePoint<row.grade.gradePoint && (!row.improve || g.gradePoint>=row.old))
+      .sort((a,b)=>b.gradePoint-a.gradePoint)[0];
+    if(lower) {
+      const reduced=points-(units(row.grade.gradePoint)-units(lower.gradePoint))*row.credits;
+      stats.lower={letter:lower.letterGrade,gpa:reduced/credits/10000,meets:reduced>=required};
+    }
+  }
   rows.push(...future.filter(c=>!c.countsTowardGpa));
   rows.sort((a,b)=>(a.semester??0)-(b.semester??0));
-  return {...result,feasible:points>=required,rows,projected:points/credits/10000,extra:chosen.charge,improvements:chosen.items.length};
+  return {...result,fixedPoints:(points-plannedPoints)/10000,plannedPoints:plannedPoints/10000,feasible:points>=required,rows,projected:points/credits/10000,extra:chosen.charge,improvements:chosen.items.length};
 }

@@ -8,6 +8,10 @@ namespace HoTroSinhVien.Tests.AcademicIntelligence;
 public class CurriculumAdvisorTests
 {
     [Theory]
+    [InlineData("Học phần chuyên ngành bắt buộc 1","Lập trình và phần mềm")]
+    [InlineData("Thực tập cơ sở chuyên ngành","Lập trình và phần mềm")]
+    [InlineData("Thực tập tốt nghiệp","Lập trình và phần mềm")]
+    [InlineData("Thực tập   tốt nghiệp (CNTT)","Lập trình và phần mềm")]
     [InlineData("Triết học Mác - Lênin","Lý luận chính trị")]
     [InlineData("Lịch sử Đảng Cộng sản Việt Nam","Lý luận chính trị")]
     [InlineData("Toán rời rạc","Tư duy và toán học")]

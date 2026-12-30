@@ -30,7 +30,7 @@ public class AcademicIntelligenceController(ISkillAnalysisService service) : Con
             program, scale, cap=policy?.MaximumGrade??4m, excluded=policy?.ExcludedCourseIds??[],
             current=transcript.Summary.Gpa4,
             grades=transcript.Courses.Select(c=>new {c.StudentCourseId,c.CourseId,c.CourseName,c.Credits,
-                c.IncludeInGpa,c.Status,c.Grade4,c.LetterGrade,c.IsOfficial,c.HasRepeatHistory,c.WaitingForExam,
+                c.AcademicYear,c.TermNo,c.IncludeInGpa,c.Status,c.Grade4,c.LetterGrade,c.IsOfficial,c.HasRepeatHistory,c.WaitingForExam,
                 group=CurriculumAdvisor.Classify(c.CourseName)}),
             groups=program.Semesters.SelectMany(s=>s.Required.Concat(s.Groups.SelectMany(g=>g.Options)))
                 .Select(c=>c.Name).Distinct().ToDictionary(name=>name,CurriculumAdvisor.Classify)
