@@ -7,6 +7,7 @@ const headerMarkup = `<header class="app-header">
       <a href="/home.html">Trang chính</a>
       <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
       <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm số</a>
+      <a href="/gpa/skills.html" data-role="STUDENT" hidden>Cố vấn học tập</a>
       <a href="/gpa/simulation.html" data-role="STUDENT" hidden>GPA</a>
       <a href="/gpa/progress.html" data-role="STUDENT" title="Tiến độ chương trình đào tạo" hidden>Tiến độ</a>
       <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
@@ -128,6 +129,7 @@ const linksForStudents = [
   ["/gpa/index.html", "Điểm số"],
   ["/gpa/simulation.html", "GPA"],
   ["/gpa/progress.html", "Tiến độ"],
+  ["/gpa/skills.html", "Cố vấn học tập"],
   ["/plans/index.html", "Lập lịch học"],
   ["/review/index.html", "Ôn tập"],
   ["/chatbot/index.html", "Hỏi chatbot"],

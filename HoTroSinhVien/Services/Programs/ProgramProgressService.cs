@@ -92,7 +92,7 @@ public class ProgramProgressService : IProgramProgressService
         var plan = await _db.ProgramCourses.AsNoTracking()
             .Where(pc => pc.ProgramId == programId)
             .Select(pc => new ProgramProgressCalculator.PlanCourse(pc.CourseId, pc.Course.Code, pc.Course.Name, pc.Course.Credits,
-                pc.SemesterNo, pc.Requirement, pc.GroupId, pc.Track, pc.SortOrder))
+                pc.SemesterNo, pc.Requirement, pc.GroupId, pc.Track, pc.SortOrder, pc.Course.CountsTowardGpa))
             .ToListAsync(cancellationToken);
 
         var groups = await _db.ElectiveGroups.AsNoTracking()

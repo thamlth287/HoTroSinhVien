@@ -1,0 +1,18 @@
+.coach{background:#eef7f6;border:1px solid #bcded9;border-radius:16px;color:#133d44;padding:clamp(14px,2vw,24px);margin:16px 0;line-height:1.55}
+.coach h2,.coach h3,.coach h4{margin:0 0 8px;color:#103d49}
+.coach p{margin:6px 0 12px}
+.coach strong,.coach output{display:block;color:#006961;font-weight:700}
+.coach label{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 14px 6px 0}
+.coach input[type=number],.coach select{border:1px solid #8aafac;background:white;color:#153a41;padding:8px;border-radius:8px;max-width:100%}
+.coach input[type=number]{width:90px}
+.coach summary{cursor:pointer;font-weight:600;margin-top:12px}
+.coach-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin-top:14px}
+.coach-grid article{background:white;border-radius:12px;padding:16px;overflow-wrap:anywhere}
+.coach-grid strong{margin-bottom:8px}
+#goal-dialog{width:min(1160px,96vw);max-height:94dvh;overflow:auto}
+#goal-dialog::backdrop{background:#10253388}
+#goal-dialog button[aria-pressed=true]{color:white;background:#11685f}
+#goal-forecast:empty{display:none}
+#goal-course-rows small{display:block;max-width:34rem;white-space:normal}
+#goal-dialog h3{margin-top:1rem}
+@media(max-width:640px){#goal-dialog{padding:12px} .coach label{display:flex}}

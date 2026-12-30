@@ -1,0 +1,29 @@
+using HoTroSinhVien.Data;
+using HoTroSinhVien.Dtos.AcademicIntelligence;
+using HoTroSinhVien.Services.Grades;
+using Microsoft.EntityFrameworkCore;
+
+namespace HoTroSinhVien.Services.AcademicIntelligence;
+
+public interface ISkillAnalysisService
+{
+    Task<SkillProfile> ProfileAsync(string studentId, CancellationToken token);
+}
+
+public class SkillAnalysisService(AppDbContext db, IGpaService gpa, IConfiguration configuration) : ISkillAnalysisService
+{
+    public async Task<SkillProfile> ProfileAsync(string studentId, CancellationToken token)
+    {
+        var dashboard = await gpa.GetDashboardAsync(studentId, new() { OfficialOnly = true }, token);
+        var rows = dashboard.Courses.Where(SkillScoreCalculator.Eligible).ToList();
+        var ids = rows.Select(c => c.CourseId).OfType<int>().Distinct().ToArray();
+        var terms = await db.Semesters.AsNoTracking().ToDictionaryAsync(t => t.SemesterId, token);
+        var (skills, matrix) = await CourseSkillMappingService.LoadAsync(db, ids, token);
+        var threshold = Math.Clamp(configuration.GetValue("AcademicIntelligence:TrendThreshold", 3m), 0m, 100m);
+        SkillProfile Build(bool proposed) => SkillScoreCalculator.Calculate(dashboard.Summary.Gpa4,
+            rows, skills, matrix, terms, threshold, proposed);
+        var verified = Build(false);
+        if (!matrix.Values.Any(weights => weights.Any(w => !w.IsVerified))) return verified;
+        return verified with { Reference = Build(true) };
+    }
+}

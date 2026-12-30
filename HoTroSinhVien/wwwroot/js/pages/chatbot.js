@@ -404,6 +404,7 @@ const result = await api("/api/chatbot/messages", {
   for (
     const button of document.querySelectorAll("[data-question]")
   ) {
+    if (button.hasAttribute("data-personal")) button.hidden = user.role !== "STUDENT";
     button.addEventListener("click", () => {
       send(button.dataset.question);
     });

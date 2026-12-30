@@ -24,7 +24,12 @@ public record ProgressCourseItem(
     string? LetterGrade,
     decimal? Grade4,
     string? AcademicYear,
-    byte? TermNo);
+    byte? TermNo,
+    bool CountsTowardGpa,
+    long? StudentCourseId = null,
+    int? TranscriptCredits = null,
+    string? MatchStatus = null,
+    IReadOnlyList<string>? Suggestions = null);
 
 /// <summary>Nhóm tự chọn: đã tích luỹ CreditsEarned / CreditsRequired tín chỉ.</summary>
 public record ProgressGroupItem(
@@ -62,4 +67,5 @@ public record ProgressResponse(
     bool HasTracks,
     ProgressTotals? Totals,
     IReadOnlyList<ProgressSemesterItem> Semesters,
-    IReadOnlyList<ProgressCourseItem> OutsideProgram);
+    IReadOnlyList<ProgressCourseItem> OutsideProgram,
+    IReadOnlyList<ProgressCourseItem>? OtherTrack = null);

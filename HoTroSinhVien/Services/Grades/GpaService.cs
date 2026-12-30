@@ -58,7 +58,7 @@ public class GpaService : IGpaService
                 ComponentScore = sc.ComponentScore,
                 FinalExamScore = sc.FinalExamScore,
                 CourseScore = sc.CourseScore,
-                SpecialGradeCode = sc.SpecialGradeCode,
+                SpecialGradeCode = query.OfficialOnly ? null : sc.SpecialGradeCode,
                 OfficialCourseScore = sc.OfficialCourseScore,
                 OfficialLetterGrade = sc.OfficialLetterGrade,
                 OfficialResultCode = sc.OfficialResultCode,
@@ -67,7 +67,15 @@ public class GpaService : IGpaService
             })
             .ToListAsync(cancellationToken);
 
+        // An unofficial retake must not hide an earlier official result in skill analysis.
+        if (query.OfficialOnly)
+            all.RemoveAll(row => !new GpaCalculator.GradeInput(null, null, null,
+                row.OfficialCourseScore, row.OfficialLetterGrade, row.OfficialResultCode, row.FromImport).IsOfficial);
+
         var latest = CourseAttemptRules.SelectLatest(all);
+        var waiting = all.GroupBy(r=>CourseAttemptRules.NameKey(r.CourseName))
+            .Where(g=>CourseAttemptRules.NewestFirst(g).First().Code==GpaCalculator.WaitingCode)
+            .Select(g=>g.Key).ToHashSet();
 
         var result = new GpaDashboardResponse();
         result.Summary.AcademicYear = query.AcademicYear;
@@ -118,6 +126,7 @@ public class GpaService : IGpaService
                 CourseScore = outcome.CourseScore,
                 IsOfficial = input.IsOfficial,
                 IsRetakeResult = item.IsRetakeResult,
+                WaitingForExam = waiting.Contains(CourseAttemptRules.NameKey(item.CourseName)),
                 Attempts = attempts
             };
 

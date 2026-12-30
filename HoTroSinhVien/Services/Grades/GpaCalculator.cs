@@ -175,15 +175,16 @@ public static class CourseAttemptRules
     }
 
     /// <summary>Chọn lần học được tính cho mỗi môn; trả kèm số lần học của môn đó.</summary>
+    public static IOrderedEnumerable<T> NewestFirst<T>(IEnumerable<T> attempts) where T : IAttempt =>
+        attempts.OrderByDescending(r => r.SemesterStart)
+            .ThenByDescending(r => r.SemesterName,StringComparer.Ordinal)
+            .ThenByDescending(r => r.UpdatedAt).ThenByDescending(r => r.Id);
+
     public static List<(T Attempt, int Attempts)> SelectLatest<T>(IEnumerable<T> rows) where T : IAttempt =>
         rows.GroupBy(r => NameKey(r.CourseName))
             .Select(g =>
             {
-                var ordered = g.OrderByDescending(r => r.SemesterStart)
-                    .ThenByDescending(r => r.SemesterName, StringComparer.Ordinal)
-                    .ThenByDescending(r => r.UpdatedAt)
-                    .ThenByDescending(r => r.Id)
-                    .ToList();
+                var ordered = NewestFirst(g).ToList();
                 var chosen = ordered.FirstOrDefault(r => r.Code != GpaCalculator.WaitingCode) ?? ordered[0];
                 return (chosen, ordered.Count);
             })

@@ -114,6 +114,13 @@ public class SimulationCourseResult
     public bool LockedTP2 { get; set; }
 }
 
+public sealed record SimulationPendingCourse(
+    long SimulationCourseId,
+    string CourseName,
+    int Credits
+);
+
+
 /// <summary>Tính điểm trung bình cần đạt cho các môn chưa có điểm để chạm GPA mục tiêu.</summary>
 public class SimulationGoal
 {
@@ -121,6 +128,11 @@ public class SimulationGoal
 
     /// <summary>Tín chỉ đã có điểm (tính GPA).</summary>
     public int KnownCredits { get; set; }
+    
+    public decimal KnownWeightedPoints { get; set; }
+
+    public List<GoalCourse> Courses { get; set; } = [];
+    public List<SimulationPendingCourse> PendingCourses { get; set; } = [];
 
     /// <summary>Tín chỉ chưa có điểm (môn dự kiến, đang học).</summary>
     public int PendingCredits { get; set; }
@@ -141,7 +153,10 @@ public class SimulationGoal
     public List<GradeScaleItem> GradeScales { get; set; } = [];
 }
 
-public record GradeScaleItem(string LetterGrade, decimal GradePoint, bool IsPassed);
+public record GoalCourse(long SimulationCourseId, long? SourceStudentCourseId, string? Code,
+    string Name, int? Credits, string Status, decimal? Grade4, bool IncludeInGpa, string Semester);
+
+public record GradeScaleItem(string LetterGrade, decimal GradePoint, bool IsPassed, decimal MinScore);
 
 /// <summary>GET /api/simulation/dashboard, POST /api/simulation/preview.</summary>
 public class SimulationDashboardResponse

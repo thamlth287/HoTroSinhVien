@@ -1,3 +1,5 @@
+using HoTroSinhVien.Services.GradeOptimization;
+using HoTroSinhVien.Services.AcademicIntelligence;
 using HoTroSinhVien.Services.Feedbacks;
 using HoTroSinhVien.Services.Qldt;
 using HoTroSinhVien.Services.Planning;
@@ -144,6 +146,7 @@ builder.Services.AddOptions<RubyBotOptions>()
         "không có query, fragment hoặc thông tin đăng nhập.")
     .ValidateOnStart();
 
+builder.Services.AddScoped<AcademicChatService>();
 builder.Services.AddHttpClient<IRubyBotService, RubyBotService>(
     (services, http) =>
     {
@@ -236,6 +239,23 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IQldtClientFactory, QldtClientFactory>();
 builder.Services.AddScoped<IQldtService, QldtService>();
 builder.Services.AddScoped<IGpaService, GpaService>();
+builder.Services.AddScoped<CourseSkillMappingService>();
+builder.Services.AddScoped<CourseAffinityService>();
+builder.Services.AddScoped<OptimizationInputBuilder>();
+builder.Services.AddScoped<PlanSnapshotFilter>();
+builder.Services.AddScoped<OptimizationPlanService>();
+builder.Services.AddHttpClient<StrategyReportService>(client =>
+    client.BaseAddress = new Uri("http://127.0.0.1:11434/"))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false, UseProxy = false, UseCookies = false
+    });
+builder.Services.AddSingleton<IGradeOptimizationSolver, GradeOptimizationSolver>();
+builder.Services.AddScoped<GradeOptimizationService>();
+builder.Services.AddScoped<GradeScenarioService>();
+builder.Services.AddScoped<GradeWhatIfService>();
+builder.Services.AddScoped<GradeImprovementService>();
+builder.Services.AddScoped<ISkillAnalysisService, SkillAnalysisService>();
 builder.Services.AddScoped<IStudentCourseService, StudentCourseService>();
 builder.Services.AddScoped<ISimulationService, SimulationService>();
 builder.Services.AddScoped<HoTroSinhVien.Services.Grades.Import.IGradeImportService, HoTroSinhVien.Services.Grades.Import.GradeImportService>();

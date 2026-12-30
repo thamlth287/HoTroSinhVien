@@ -238,13 +238,28 @@ public class SimulationService : ISimulationService
                 TargetGpa = plan.TargetGpa,
                 KnownCredits = knownCredits,
                 PendingCredits = pendingCredits,
+                KnownWeightedPoints = weighted,
+                Courses = all.Select(x => new GoalCourse(x.Attempt.Row.SimulationCourseId,
+                    x.Attempt.Row.SourceStudentCourseId, x.Attempt.Row.CourseCode, x.Attempt.Row.CourseName,
+                    x.Attempt.Row.Credits, x.Outcome.Status, x.Outcome.Grade4, x.Attempt.Row.IncludeInGpa,
+                    x.Attempt.SemesterName)).ToList(),
+                PendingCourses = all
+                    .Where(x =>
+                        x.Attempt.Row.IncludeInGpa &&
+                        x.Attempt.Row.Credits > 0 &&
+                        x.Outcome.Status == GpaCalculator.Statuses.Pending)
+                    .Select(x => new SimulationPendingCourse(
+                        x.Attempt.Row.SimulationCourseId,
+                        x.Attempt.Row.CourseName,
+                        x.Attempt.Row.Credits!.Value))
+                    .ToList(),
                 Reliable = reliable,
                 CurrentGpa = knownCredits == 0 ? null : Math.Round(weighted / knownCredits, 2, MidpointRounding.AwayFromZero),
                 RequiredAverage = required is { } r ? Math.Max(0m, Math.Ceiling(r * 100) / 100) : null,
                 Achievable = required is { } need ? need <= 4m : null,
                 AlreadyMet = reliable && knownCredits > 0 && weighted / knownCredits >= plan.TargetGpa,
                 GradeScales = conversions.OrderByDescending(g => g.GradePoint)
-                    .Select(g => new GradeScaleItem(g.LetterGrade, g.GradePoint, g.IsPassed)).ToList()
+                    .Select(g => new GradeScaleItem(g.LetterGrade, g.GradePoint, g.IsPassed, g.MinScore)).ToList()
             }
         };
         response.Summary.AcademicYear = query.AcademicYear;

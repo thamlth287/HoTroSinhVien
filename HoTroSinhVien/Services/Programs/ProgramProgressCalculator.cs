@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using HoTroSinhVien.Common;
 using HoTroSinhVien.Dtos.Gpa;
 using HoTroSinhVien.Dtos.Progress;
@@ -19,7 +21,7 @@ public static class ProgramProgressCalculator
 
     /// <summary>Một môn trong chương trình (đã đọc sẵn từ CSDL).</summary>
     public sealed record PlanCourse(int CourseId, string? Code, string Name, byte? Credits, byte SemesterNo,
-        string Requirement, int? GroupId, string? Track, short SortOrder);
+        string Requirement, int? GroupId, string? Track, short SortOrder, bool CountsTowardGpa = false);
 
     public sealed record PlanGroup(int GroupId, byte SemesterNo, string Title, string? GroupCode, byte CreditsRequired);
 
@@ -38,19 +40,20 @@ public static class ProgramProgressCalculator
             return null;
         }
 
-        var index = Index(grades);
+        var index = Index(plan, grades, []);
         bool Taken(string track) => plan.Any(p => p.Track == track && Find(index, p) is not null);
         return Taken(ProgramRules.Tracks.Exam) && !Taken(ProgramRules.Tracks.Thesis) ? ProgramRules.Tracks.Exam : ProgramRules.Tracks.Thesis;
     }
 
     public static ProgressResponse Compute(int programId, string programName, IReadOnlyList<PlanCourse> plan,
-        IReadOnlyList<PlanGroup> groups, IReadOnlyList<GpaCourseResult> grades, string? track)
+        IReadOnlyList<PlanGroup> groups, IReadOnlyList<GpaCourseResult> grades, string? track, IReadOnlyList<ApprovedLink>? approved = null)
     {
         var hasTracks = plan.Any(p => p.Track is not null);
         track = hasTracks ? track ?? DefaultTrack(plan, grades) : null;
-        var visible = plan.Where(p => p.Track is null || p.Track == track).ToList();
+        var visible = plan.Where(p => p.Track is null || p.Track == track)
+            .DistinctBy(p => p.CourseId).ToList();
 
-        var index = Index(grades);
+        var index = Index(visible, grades, approved?.Where(l => l.ProgramId == programId).ToList() ?? []);
         var used = new HashSet<long>();
 
         ProgressCourseItem Item(PlanCourse p)
@@ -58,12 +61,17 @@ public static class ProgramProgressCalculator
             var g = Find(index, p);
             if (g is null)
             {
-                return new ProgressCourseItem(p.CourseId, p.Code, p.Name, p.Credits, p.Track, States.NotTaken, null, null, null, null);
+                var conflict = grades.Any(row => row.Status == GpaCalculator.Statuses.Passed &&
+                    !index.Values.Any(m => m.Grade.StudentCourseId == row.StudentCourseId) &&
+                    (row.CourseId == p.CourseId || Name(row.CourseName) == Name(p.Name) ||
+                    (!string.IsNullOrWhiteSpace(p.Code) && CourseRules.NormalizeCode(p.Code) == CourseRules.NormalizeCode(row.CourseCode ?? ""))));
+                return new ProgressCourseItem(p.CourseId, p.Code, p.Name, p.Credits, p.Track, States.NotTaken,
+                    null, null, null, null, p.CountsTowardGpa, MatchStatus: conflict ? "NEEDS_REVIEW" : null);
             }
 
             used.Add(g.StudentCourseId);
-            return new ProgressCourseItem(p.CourseId, p.Code, p.Name, p.Credits ?? g.Credits, p.Track, StateOf(g.Status),
-                g.LetterGrade, g.Grade4, g.AcademicYear, g.TermNo);
+            return new ProgressCourseItem(p.CourseId, p.Code, p.Name, index[p.CourseId].Credits, p.Track, StateOf(g.Status),
+                g.LetterGrade, g.Grade4, g.AcademicYear, g.TermNo, p.CountsTowardGpa, g.StudentCourseId, g.Credits, index[p.CourseId].Kind);
         }
 
         var semesters = new List<ProgressSemesterItem>();
@@ -120,31 +128,85 @@ public static class ProgramProgressCalculator
 
         var outside = grades.Where(g => !used.Contains(g.StudentCourseId))
             .OrderBy(g => g.AcademicYear).ThenBy(g => g.TermNo).ThenBy(g => g.CourseName)
-            .Select(g => new ProgressCourseItem(g.CourseId, g.CourseCode, g.CourseName, g.Credits, null, StateOf(g.Status),
-                g.LetterGrade, g.Grade4, g.AcademicYear, g.TermNo))
+            .Select(g =>
+            {
+                var candidates = visible.Where(p => Candidate(p, g))
+                    .Select(p => $"{p.Code} {p.Name} ({p.Credits} TC)").Distinct().ToList();
+                return new ProgressCourseItem(g.CourseId, g.CourseCode, g.CourseName, g.Credits, null, StateOf(g.Status),
+                    g.LetterGrade, g.Grade4, g.AcademicYear, g.TermNo, g.IncludeInGpa, g.StudentCourseId, g.Credits,
+                    candidates.Count > 0 ? "NEEDS_REVIEW" : "UNMATCHED", candidates);
+            })
             .ToList();
 
         var totals = new ProgressTotals(requiredCredits, earned, inProgress,
             requiredCount,
             passed, failed, notTaken, groupCount, groupsDone);
 
-        return new ProgressResponse(programId, programName, track, hasTracks, totals, semesters, outside);
+        var otherTrack = plan.Where(p => p.Track != null && p.Track != track)
+            .ExceptBy(visible.Select(p => p.CourseId), p => p.CourseId)
+            .Select(p => new ProgressCourseItem(p.CourseId, p.Code, p.Name, p.Credits, p.Track,
+                States.NotTaken, null, null, null, null, p.CountsTowardGpa)).ToList();
+        return new ProgressResponse(programId, programName, track, hasTracks, totals, semesters, outside, otherTrack);
     }
 
-    private sealed record GradeIndex(Dictionary<int, List<GpaCourseResult>> ById, Dictionary<string, List<GpaCourseResult>> ByName);
+    public sealed record ApprovedLink(int ProgramId, int SourceCourseId, int TargetCourseId, int RecognitionCredits);
+    private sealed record MatchResult(GpaCourseResult Grade, string Kind, int Credits);
 
-    private static GradeIndex Index(IReadOnlyList<GpaCourseResult> grades) => new(
-        grades.Where(g => g.CourseId is not null).GroupBy(g => g.CourseId!.Value).ToDictionary(g => g.Key, g => g.ToList()),
-        grades.GroupBy(g => CourseRules.NameKey(g.CourseName)).ToDictionary(g => g.Key, g => g.ToList()));
+    private static string Name(string name) => string.Join(" ", new string(CourseRules.NameKey(name)
+        .Select(c => char.IsPunctuation(c) ? ' ' : c).ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    /// <summary>Lần học tốt nhất của môn: đạt > đang học > trượt; cùng trạng thái lấy điểm cao hơn, học sau hơn.</summary>
-    private static GpaCourseResult? Find(GradeIndex index, PlanCourse p)
+    private static string Fold(string name) => new string(Name(name).Normalize(NormalizationForm.FormD)
+        .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()).Replace('đ', 'd');
+
+    private static bool Candidate(PlanCourse p, GpaCourseResult grade)
     {
-        var list = index.ById.GetValueOrDefault(p.CourseId) ?? index.ByName.GetValueOrDefault(CourseRules.NameKey(p.Name));
-        return list?
-            .OrderBy(g => StateOf(g.Status) switch { States.Passed => 0, States.InProgress => 1, _ => 2 })
-            .ThenByDescending(g => g.Grade4 ?? -1)
-            .ThenByDescending(g => g.AcademicYear).ThenByDescending(g => g.TermNo)
-            .FirstOrDefault();
+        if (grade.CourseId == p.CourseId || (!string.IsNullOrWhiteSpace(p.Code) &&
+            CourseRules.NormalizeCode(p.Code) == CourseRules.NormalizeCode(grade.CourseCode ?? ""))) return true;
+        var a = Fold(p.Name).Split(' ').ToHashSet();
+        var b = Fold(grade.CourseName).Split(' ').ToHashSet();
+        var common = a.Intersect(b).Count();
+        return a.SetEquals(b) || (common >= 3 && 4 * common >= 3 * Math.Max(a.Count, b.Count) && (a.IsSubsetOf(b) || b.IsSubsetOf(a) || common >= 4));
     }
+
+    private static Dictionary<int, MatchResult> Index(IEnumerable<PlanCourse> plan,
+        IReadOnlyList<GpaCourseResult> grades, IReadOnlyList<ApprovedLink> links)
+    {
+        var catalog = plan.DistinctBy(p => p.CourseId).ToList();
+        var result = new Dictionary<int, MatchResult>();
+        var used = new HashSet<long>();
+        void Match(string kind, Func<PlanCourse, string?> courseKey, Func<GpaCourseResult, string?> gradeKey)
+        {
+            var lookup = grades.ToLookup(gradeKey);
+            foreach (var group in catalog.GroupBy(courseKey))
+            {
+                if (string.IsNullOrWhiteSpace(group.Key) || group.Count() != 1) continue;
+                var course = group.Single();
+                var candidates = lookup[group.Key].ToList();
+                if (candidates.Count != 1 || result.ContainsKey(course.CourseId)) continue;
+                var grade = candidates[0];
+                if (kind != "EXACT_ID" && catalog.Any(p => p.CourseId == grade.CourseId)) continue;
+                if (kind == "EXACT_NAME" && !string.IsNullOrWhiteSpace(grade.CourseCode) &&
+                    catalog.Any(p => CourseRules.NormalizeCode(p.Code ?? "") == CourseRules.NormalizeCode(grade.CourseCode))) continue;
+                if (used.Contains(grade.StudentCourseId) || course.Credits is not > 0 || grade.Credits != course.Credits) continue;
+                result.Add(course.CourseId, new(grade, kind, course.Credits.Value));
+                used.Add(grade.StudentCourseId);
+            }
+        }
+        Match("EXACT_ID", p => p.CourseId.ToString(), g => g.CourseId?.ToString());
+        Match("EXACT_CODE", p => CourseRules.NormalizeCode(p.Code ?? ""), g => CourseRules.NormalizeCode(g.CourseCode ?? ""));
+        foreach (var link in links)
+        {
+            var course = catalog.Find(p => p.CourseId == link.TargetCourseId);
+            var matches = grades.Where(g => g.CourseId == link.SourceCourseId).ToList();
+            if (course == null || matches.Count != 1 || link.RecognitionCredits <= 0 ||
+                link.RecognitionCredits != course.Credits || result.ContainsKey(course.CourseId) ||
+                !used.Add(matches[0].StudentCourseId)) continue;
+            result.Add(course.CourseId, new(matches[0], "VERIFIED_EQUIVALENT", link.RecognitionCredits));
+        }
+        Match("EXACT_NAME", p => Name(p.Name), g => Name(g.CourseName));
+        return result;
+    }
+
+    private static GpaCourseResult? Find(Dictionary<int, MatchResult> index, PlanCourse course)
+        => index.GetValueOrDefault(course.CourseId)?.Grade;
 }
