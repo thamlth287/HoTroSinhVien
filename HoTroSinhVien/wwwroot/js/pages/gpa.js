@@ -253,7 +253,7 @@ function start() {
     const total = document.getElementById("goal-credits");
     const message = document.getElementById("goal-message");
     document.getElementById("goal-close").addEventListener("click", () => dialog.close());
-    document.getElementById("goal-open").addEventListener("click", () => location.assign("/gpa/skills.html"));
+    document.getElementById("goal-open").addEventListener("click", () => location.assign("/gpa/skills.html#gpa-plan"));
     goalForm.addEventListener("input", () => {
       message.textContent = "";
       renderPlans(data.goal);
