@@ -1,13 +1,11 @@
 const headerMarkup = `<header class="app-header">
     <a class="brand" href="/home.html">
       <img src="/images/LOGO.png" alt="Logo HỌC VIỆN KỸ THUẬT MẬT MÃ" width="64" height="64">
-      <span class="brand-text"><medium>HỌC VIỆN KỸ THUẬT MẬT MÃ</medium>Hệ thống hỗ trợ sinh viên</span>
-    </a>
+<span class="brand-text"><strong>HỌC VIỆN KỸ THUẬT MẬT MÃ</strong><small>Hệ thống hỗ trợ sinh viên</small> </span>
     <nav class="app-nav" aria-label="Điều hướng chính">
       <a href="/home.html">Trang chính</a>
       <a href="/schedule/index.html" data-role="STUDENT" hidden>Lịch học</a>
       <a href="/gpa/index.html" data-role="STUDENT" hidden>Điểm số</a>
-      <a href="/gpa/skills.html" data-role="STUDENT" hidden>Cố vấn học tập</a>
       <a href="/gpa/simulation.html" data-role="STUDENT" hidden>GPA</a>
       <a href="/gpa/progress.html" data-role="STUDENT" title="Tiến độ chương trình đào tạo" hidden>Tiến độ</a>
       <a href="/plans/index.html" data-role="STUDENT" hidden>Lập lịch học</a>
@@ -129,7 +127,7 @@ const linksForStudents = [
   ["/gpa/index.html", "Điểm số"],
   ["/gpa/simulation.html", "GPA"],
   ["/gpa/progress.html", "Tiến độ"],
-  ["/gpa/skills.html", "Cố vấn học tập"],
+  ["/gpa/skills.html", "Phân tích năng lực"],
   ["/plans/index.html", "Lập lịch học"],
   ["/review/index.html", "Ôn tập"],
   ["/chatbot/index.html", "Hỏi chatbot"],
@@ -178,5 +176,3 @@ const linksForStudents = [
     }
   });
 }
-
-
