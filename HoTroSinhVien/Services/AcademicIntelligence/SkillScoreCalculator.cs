@@ -77,6 +77,8 @@ public static class SkillScoreCalculator
             .OrderByDescending(s => s.Score100).ThenByDescending(s => s.WeightedCredits)
             .Select(s => new SkillRanking(s.SkillId, s.SkillName, s.Score100!.Value, s.CourseCount, s.Trend.Direction)).ToList();
         var warnings = new List<string>();
+        if (cold && coverage == null)
+            warnings.Add("Độ tin cậy thấp. Chưa đủ 15 tín chỉ chuyên ngành có trọng số để đánh giá.");
         if (coverage != null && !hasPlan)
             warnings.Add("Chọn chương trình trong mục Tiến độ để tính mốc 30% toàn ngành.");
         if (cold && hasPlan) warnings.Add("Nhận xét sơ bộ. Đánh giá tổng quan khi có điểm 30% số môn hoặc 30% tín chỉ toàn ngành.");

@@ -110,7 +110,7 @@ function render(profile, reference) {
   radarChart(byId("radar"),profile.skills);
   ranking("strengths",profile.topStrengths,"Chưa đủ dẫn chứng để xếp hạng.");
   ranking("improve",profile.improvementAreas,profile.isColdStart ?
-    "Chưa đủ dữ liệu học tập để nhận xét." : "Chưa có thêm nhóm đủ dẫn chứng ngoài các thế mạnh.");
+    "Cần thêm dữ liệu chuyên ngành để nhận xét." : "Chưa có thêm nhóm đủ dẫn chứng ngoài các thế mạnh.");
   byId("skills").replaceChildren(...profile.skills.map((s,i) => {
     const button = element("button","Chi tiết","button button-secondary");
     button.disabled = !s.courseCount;
@@ -129,7 +129,7 @@ function render(profile, reference) {
 
 async function start() {
   try {
-    const profile = await api("/api/academic-intelligence/profile");
+    const profile = await api("/api/academic-intelligence/skills/profile");
     const mode = byId("mode");
     byId("mode-label").hidden = !profile.reference;
     mode.value = profile.reference && !profile.mappedCourseCount ? "reference" : "verified";

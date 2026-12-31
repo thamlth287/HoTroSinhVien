@@ -8,9 +8,9 @@ const labels = { NO_MAPPING:"Chưa ánh xạ", NO_DATA:"Chưa có dữ liệu", 
   LIMITED:"Hạn chế", SUFFICIENT:"Đủ dữ liệu" };
 const confidence = c => labels[c.confidenceLevel] + (c.isVerified === false ? " · tham khảo" : "");
 const cache = new Map();
-function load(mode, track) {
-  const key = new URLSearchParams({mode,track}).toString();
-  if (!cache.has(key)) cache.set(key,api("/api/academic-intelligence/affinities?" + key)
+function load(mode, track, skillsOnly = false) {
+  const key = (skillsOnly ? "/skills?" : "?") + new URLSearchParams({mode,track}).toString();
+  if (!cache.has(key)) cache.set(key,api("/api/academic-intelligence/affinities" + key)
     .catch(error => { cache.delete(key); throw error; }));
   return cache.get(key);
 }
@@ -83,7 +83,7 @@ export function initAffinity() {
     body.replaceChildren();
     status.textContent = "Đang đánh giá…";
     try {
-      const data = await load(id("fit-mode").value,id("fit-track").value);
+      const data = await load(id("fit-mode").value,id("fit-track").value,true);
       if (current !== request) return;
       courses = data;
       render();

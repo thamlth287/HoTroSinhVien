@@ -37,6 +37,10 @@ public class AcademicIntelligenceController(ISkillAnalysisService service) : Con
         });
     }
 
+    [HttpGet("skills/profile")]
+    public Task<SkillProfile> SkillsProfile(CancellationToken token)
+        => service.SkillsOnlyAsync(User.GetUserId(), token);
+
     [HttpGet("profile")]
     public Task<SkillProfile> Profile(CancellationToken token) => service.ProfileAsync(User.GetUserId(), token);
 

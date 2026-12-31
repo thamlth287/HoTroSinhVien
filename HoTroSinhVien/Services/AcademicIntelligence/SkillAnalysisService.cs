@@ -9,16 +9,29 @@ namespace HoTroSinhVien.Services.AcademicIntelligence;
 public interface ISkillAnalysisService
 {
     Task<SkillProfile> ProfileAsync(string studentId, CancellationToken token);
+    Task<SkillProfile> SkillsOnlyAsync(string studentId, CancellationToken token)
+        => ProfileAsync(studentId, token);
 }
 
 public class SkillAnalysisService(AppDbContext db, IGpaService gpa, IConfiguration configuration, IProgramProgressService progress) : ISkillAnalysisService
 {
-    public async Task<SkillProfile> ProfileAsync(string studentId, CancellationToken token)
+    public Task<SkillProfile> ProfileAsync(string studentId, CancellationToken token)
+        => BuildAsync(studentId, token, true);
+
+    public Task<SkillProfile> SkillsOnlyAsync(string studentId, CancellationToken token)
+        => BuildAsync(studentId, token, false);
+
+    private async Task<SkillProfile> BuildAsync(string studentId, CancellationToken token, bool includeProgram)
     {
         var dashboard = await gpa.GetDashboardAsync(studentId, new() { OfficialOnly = true }, token);
-        var plan = await progress.GetProgressAsync(studentId, null, token);
-        var coverage = StudyCoverageCalculator.Calculate(plan);
-        var advice = CurriculumAdvisor.Build(plan, await db.GradeConversions.AsNoTracking().ToListAsync(token));
+        StudyCoverage? coverage = null;
+        CurriculumAdvice? advice = null;
+        if (includeProgram)
+        {
+            var plan = await progress.GetProgressAsync(studentId, null, token);
+            coverage = StudyCoverageCalculator.Calculate(plan);
+            advice = CurriculumAdvisor.Build(plan, await db.GradeConversions.AsNoTracking().ToListAsync(token));
+        }
         var rows = dashboard.Courses.Where(SkillScoreCalculator.Eligible).ToList();
         var ids = rows.Select(c => c.CourseId).OfType<int>().Distinct().ToArray();
         var terms = await db.Semesters.AsNoTracking().ToDictionaryAsync(t => t.SemesterId, token);

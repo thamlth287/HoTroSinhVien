@@ -49,6 +49,14 @@ public class CourseAffinityService(AppDbContext db, ISkillAnalysisService analys
         return result;
     }
 
+    public async Task<List<CourseAffinity>?> EvaluateSkillsAsync(string studentId,
+        bool preview, string? track, CancellationToken token)
+    {
+        var plan = await progress.GetProgressAsync(studentId, track, token);
+        var profile = await analysis.SkillsOnlyAsync(studentId, token);
+        return await EvaluatePlanAsync(studentId, null, preview, plan, token, profile, skillsOnly: true);
+    }
+
     public async Task<List<CourseAffinity>?> EvaluateAsync(string studentId, int[]? requested,
         bool preview, string? track, CancellationToken token)
     {
@@ -57,7 +65,7 @@ public class CourseAffinityService(AppDbContext db, ISkillAnalysisService analys
     }
 
     internal async Task<List<CourseAffinity>?> EvaluatePlanAsync(string studentId, int[]? requested,
-        bool preview, ProgressResponse plan, CancellationToken token, SkillProfile? prepared = null)
+        bool preview, ProgressResponse plan, CancellationToken token, SkillProfile? prepared = null, bool skillsOnly = false)
     {
         var targets = Remaining(plan).DistinctBy(c => c.CourseId)
             .Where(c => requested == null || requested.Contains(c.CourseId)).ToList();
@@ -69,7 +77,7 @@ public class CourseAffinityService(AppDbContext db, ISkillAnalysisService analys
         var scale = await db.GradeConversions.AsNoTracking().ToListAsync(token);
         var policy = Policy();
         // Rebuild for the graduation track actually selected in the simulator.
-        var curriculum = preview ? CurriculumAdvisor.Build(plan,scale) : null;
+        var curriculum = preview && !skillsOnly ? CurriculumAdvisor.Build(plan,scale) : null;
         var results = targets.Select(target =>
         {
             var score = CourseAffinityCalculator.Evaluate(target, profile,
