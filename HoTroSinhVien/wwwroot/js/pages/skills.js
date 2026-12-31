@@ -1,171 +1,103 @@
 import { api, requireLogin, session } from "../api.js";
 import { initAppShell } from "../app-shell.js";
-import { hideAlert, showAlert } from "../ui.js";
-import { radarChart } from "../charts.js";
+import { plan } from "../graduation.mjs";
 
-const byId = id => document.getElementById(id);
-const number = value => value == null ? "–" : value.toLocaleString("vi-VN", {maximumFractionDigits:2});
-const directions = { IMPROVING:"Tăng", DECLINING:"Giảm", STABLE:"Ổn định", INSUFFICIENT_DATA:"Chưa đủ kỳ" };
+const id=name=>document.getElementById(name);
+const node=(tag,text,cls="")=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
+const fmt=(n,d=2)=>n.toFixed(d).replace(".",",");
+const floor=n=>fmt(Math.floor(n*10000+1e-8)/10000,4);
+const output=id("result");
+let data;
 
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
-  if (className) node.className = className;
-  return node;
+function evidence(course){
+  const s=course.stats, n=s.peers.length, mark=course.grade;
+  const panel=node("details","","comparison");
+  const title=n?s.hits+"/"+n+" môn cùng nhóm từng đạt từ "+mark.letterGrade+" · "+s.label:s.label;
+  panel.append(node("summary",title));
+  if(n){
+    panel.append(node("p",s.group+" · "+s.credits+" TC · TB theo tín chỉ "+fmt(s.average)+
+      "/4 · Mức tham chiếu "+fmt(s.expected)+"/4."));
+    const gap=mark.gradePoint-s.expected;
+    panel.append(node("strong",gap>0.005?"Cần cao hơn mức tham chiếu "+fmt(gap)+" điểm hệ 4.":
+      "Mục tiêu nằm trong mức tham chiếu của bạn."));
+    for(const g of s.peers){
+      const row=node("div","","peer");
+      const info=[g.credits+" TC",g.academicYear?"Kỳ "+g.termNo+" · "+g.academicYear:"",
+        g.related?"Gần chủ đề":"",g.recent?"Kỳ gần nhất":"",g.isOfficial?"":"Điểm tự nhập"].filter(Boolean);
+      const name=node("span",g.courseName);
+      name.append(node("small",info.join(" · ")));
+      row.append(name,node("b",(g.letterGrade??"")+" · "+fmt(g.grade4)+"/4"));
+      panel.append(row);
+    }
+    panel.append(node("small","Mức tham chiếu tính theo tín chỉ, nhân 1,5 cho môn gần chủ đề và 1,2 cho kỳ gần nhất nếu có nhiều kỳ. Số môn từng đạt chỉ mô tả lịch sử."));
+  }else panel.append(node("p","Chưa có điểm môn khác cùng nhóm. Mức này được phân bổ theo yêu cầu GPA, chưa có căn cứ dự báo cá nhân."));
+  panel.append(node("p",course.credits+" TC × "+fmt(mark.gradePoint)+" = "+fmt(course.credits*mark.gradePoint)+
+    " điểm quy đổi"+(course.old!=null?" (thay "+fmt(course.old*course.credits)+" điểm cũ)":"")+"."));
+  if(s.lower) panel.append(node("strong","Nếu chỉ đạt "+s.lower.letter+" và giữ nguyên các môn khác, GPA sẽ là "+
+    floor(s.lower.gpa)+(s.lower.meets?" · Vẫn đạt mục tiêu.":" · Dưới mục tiêu.")));
+  else panel.append(node("small","Đây là mức thấp nhất trong thang điểm đạt được xét."));
+  return panel;
 }
 
-function row(values) {
-  const tr = element("tr");
-  for (const value of values) {
-    const td = element("td");
-    td.append(value ?? "–");
-    tr.append(td);
-  }
-  return tr;
-}
-
-function details(skill) {
-  byId("evidence-title").textContent = skill.skillName;
-  byId("terms").textContent = skill.trend.terms.map(t => t.semester + " · " + number(t.score100) + "/100").join("   →   ");
-  byId("volume").textContent = number(skill.weightedCredits) + " TC có trọng số · Trung bình hệ 4 " + number(skill.averageGrade4);
-  byId("courses").replaceChildren(...skill.evidence.map(c => row([
-    c.code, c.name, c.semester, c.credits, number(c.grade4), number(c.weight*100) + "%",
-    number(c.contribution / skill.weightedCredits), c.isVerified ? "Đã xác minh" : "Đề xuất"
-  ])));
-  byId("evidence").showModal();
-}
-
-function ranking(id, list, message) {
-  const box = byId(id);
-  box.replaceChildren();
-  if (!list.length) box.textContent = message;
-  for (const skill of list) {
-    const line = element("div", null, "skill-rank");
-    const name = element("div", skill.skillName);
-    name.append(element("small", skill.courseCount + " môn · " + directions[skill.direction], "hint"));
-    line.append(name, element("strong",number(skill.score100)));
-    box.append(line);
-  }
-}
-
-function survey(profile) {
-  const box = byId("interest-survey");
-  box.hidden = !profile.survey?.recommended || !profile.skills.length;
-  const output = byId("interest-result");
+function display(){
   output.replaceChildren();
-  byId("interest-questions").replaceChildren();
-  if (box.hidden) return;
-  const form = byId("interest-form");
-  const questions = [
-    "Bạn thích tự tìm hiểu lĩnh vực nào nhất?",
-    "Bạn muốn luyện kỹ năng nào trong học kỳ tới?",
-    "Khi làm việc nhóm, bạn muốn phụ trách lĩnh vực nào?",
-    "Bạn muốn chọn chủ đề nào cho đồ án cá nhân?",
-    "Bạn muốn dùng kỹ năng nào trong công việc sau này?"
-  ];
-  const answers = questions.map((question,i) => {
-    const select = element("select");
-    select.required = true;
-    select.append(new Option("Chọn nhóm kỹ năng",""));
-    for (const s of profile.skills) select.append(new Option(s.skillName,s.skillId));
-    const label = element("label", (i+1)+". "+question, "field");
-    label.append(select);
-    byId("interest-questions").append(label);
-    return select;
-  });
-  form.onreset = form.onchange = () => output.replaceChildren();
-  form.onsubmit = event => {
-    event.preventDefault();
-    const interests = profile.skills.map(s => ({
-      ...s, weight: answers.filter(a => Number(a.value) === s.skillId).length / answers.length
-    })).filter(s => s.weight).sort((a,b) => b.weight - a.weight);
-    output.replaceChildren(element("h3","Nhóm kỹ năng bạn quan tâm"));
-    for (const s of interests) {
-      const line = element("div",null,"skill-rank");
-      const name = element("div",s.skillName);
-      name.append(element("small",s.courseCount ? "Đã có dẫn chứng từ "+s.courseCount+" môn" :
-        "Chưa có điểm học tập để đối chiếu","hint"));
-      line.append(name,element("strong",number(s.weight*100)+"%"));
+  const target=id("target").valueAsNumber;
+  try {
+    const p=plan(data,target);
+    const box=node("div","","decision"+(!p.feasible||p.blocked?" warning":""));
+    output.append(box);
+    box.append(node("h2",p.feasible?"GPA dự kiến "+floor(p.projected)+" / 4":"Chưa thể đạt "+fmt(target)+" với các môn đã chọn"));
+    if(p.high) {
+      box.append(node("p","Đã dùng "+p.used+" TC trượt hoặc cải thiện · Giới hạn "+p.limit+" TC nguyên trên "+p.total+" TC toàn ngành."));
+      if(p.blocked) box.append(node("strong","Đã vượt 5%. Dù đạt GPA mục tiêu, xếp loại tối đa theo demo là Khá."));
+      else if(p.feasible) box.append(node("p","Sau kế hoạch: "+(p.used+p.extra)+" TC. Còn "+(p.limit-p.used-p.extra)+" TC trước khi vượt giới hạn 5%."));
+    }
+    if(p.outside) box.append(node("p","Có "+p.outside+" môn ngoài chương trình hoặc chưa khớp. Điểm đã tính GPA vẫn được giữ. Kiểm tra lại trước khi đăng ký."));
+    if(!p.feasible) {
+      box.append(node("p","GPA tối đa theo ràng buộc hiện tại: "+floor(p.max)+". "+
+        (p.high && p.withoutLimit>=target?"Vượt giới hạn 5% mới có thể đạt mục tiêu này.":"Hãy đặt mục tiêu thấp hơn hoặc kiểm tra lại bảng điểm.")));
+      if(p.rows.length) box.append(node("strong","Bảng dưới là phương án đạt GPA tối đa trong giới hạn, chưa đạt mục tiêu."));
+    } else box.append(node("p",p.improvements?"Chỉ học các môn còn lại thì GPA tối đa là "+floor(p.baseMax)+". Cần cải thiện "+p.improvements+" môn D dưới đây.":
+      "Không cần học cải thiện. "+(p.rows.length?"Đạt ít nhất các mức điểm dưới đây để giữ mục tiêu.":"Bảng điểm hiện tại đã đạt mục tiêu.")));
+    if(!p.feasible && !p.eligible) box.append(node("p","Không có môn D đủ điều kiện để nâng điểm."));
+    const scored=p.rows.filter(c=>c.grade);
+    if(scored.length){
+      const stretch=scored.filter(c=>c.stats.peers.length>=2 && c.stats.hits*2<c.stats.peers.length);
+      const limited=scored.filter(c=>c.stats.peers.length<2);
+      box.append(node("p","GPA = ("+fmt(p.fixedPoints)+" điểm giữ lại + "+fmt(p.plannedPoints)+
+        " điểm kế hoạch) / "+p.credits+" TC = "+floor(p.projected)+"."));
+      box.append(node("small","Ưu tiên điểm cao cho nhóm có kết quả tốt, ổn định và môn nhiều tín chỉ. "+
+        stretch.length+" môn cần vượt mức thường đạt · "+limited.length+" môn có dưới 2 dẫn chứng."));
+    }
+    if(p.rows.some(c=>c.elective)) output.append(node("p","Đã chọn một tổ hợp môn tự chọn đủ tín chỉ. Kết quả áp dụng cho tổ hợp này."));
+    let section="";
+    for(const c of p.rows){
+      const title=c.improve?"Học cải thiện":"Học kỳ "+c.semester;
+      if(title!==section) {section=title;output.append(node("h3",title))}
+      const line=node("div","","course"),left=node("div",""),right=node("div","","mark");
+      left.append(node("strong",c.name),node("small",c.kind+" · "+c.credits+" TC"+
+        (c.expected!=null && c.grade?" · Tham chiếu "+fmt(c.expected)+"/4":"")));
+      right.append(node("strong",c.grade?(c.improve?"D → ":"")+c.grade.letterGrade:"Đạt"),
+        node("small",c.grade?"Tổng kết ≥ "+fmt(c.grade.minScore,2)+"/10":"Không tính GPA"));
+      line.append(left,right);
+      if(c.grade) line.append(evidence(c));
       output.append(line);
     }
-  };
+  } catch(error) {output.replaceChildren(node("p",error.message,"decision warning"))}
 }
 
-function render(profile, reference) {
-  survey(profile);
-  byId("mode-title").textContent = reference ? "Kết quả tham khảo" : "Kết quả từ trọng số đã xác minh";
-  byId("warnings").textContent = profile.warnings.join(" ");
-  byId("summary").replaceChildren(...[
-    ["GPA hiện tại",number(profile.currentGpa)],
-    ["Môn đã phân tích",profile.analyzedCourseCount],
-    ["Tín chỉ đã phân tích",profile.analyzedCredits,profile.specializedCredits + " TC chuyên ngành"],
-    ["Độ bao phủ",profile.coverageRate == null ? "–" : number(profile.coverageRate)+"%",
-      profile.mappedCourseCount + "/" + (profile.mappedCourseCount+profile.unmappedCourseCount) + " môn đủ điều kiện"]
-  ].map(([label,value,sub]) => {
-    const card = element("div",null,"stat-card");
-    card.append(element("p",label,"stat-label"),element("p",value,"stat-value"));
-    if (sub) card.append(element("p",sub,"stat-sub"));
-    return card;
-  }));
-  radarChart(byId("radar"),profile.skills);
-  ranking("strengths",profile.topStrengths,"Chưa đủ dẫn chứng để xếp hạng.");
-  ranking("improve",profile.improvementAreas,profile.isColdStart ?
-    "Chưa đủ dữ liệu học tập để nhận xét." : "Chưa có thêm nhóm đủ dẫn chứng ngoài các thế mạnh.");
-  byId("skills").replaceChildren(...profile.skills.map((s,i) => {
-    const button = element("button","Chi tiết","button button-secondary");
-    button.disabled = !s.courseCount;
-    button.addEventListener("click",()=>details(s));
-    const change = s.trend.change;
-    const trend = directions[s.trend.direction] + (change == null ? "" :
-      " (" + (change>0 ? "+" : "") + number(change) + " điểm %)");
-    const confidence = !s.courseCount ? "Chưa có dữ liệu" : !s.isVerified ? "Tham khảo" :
-      profile.isColdStart || s.status === "LIMITED" ? "Hạn chế" : "Đủ dẫn chứng";
-    return row([i+1,s.skillName,number(s.score100),s.courseCount,s.credits,trend,confidence,button]);
-  }));
-  byId("unmapped").replaceChildren(...profile.unmappedCourses.map(c =>
-    element("li",[c.code,c.name,c.credits+" TC"].filter(Boolean).join(" · "))));
-  if (!profile.unmappedCourses.length) byId("unmapped").append(element("li","Không có môn chờ ánh xạ."));
-}
-
-async function start() {
+async function start(){
+  initAppShell();
   try {
-    const profile = await api("/api/academic-intelligence/profile");
-    const mode = byId("mode");
-    byId("mode-label").hidden = !profile.reference;
-    mode.value = profile.reference && !profile.mappedCourseCount ? "reference" : "verified";
-    function refresh() {
-      const reference = mode.value === "reference";
-      render(reference ? profile.reference : profile, reference);
-    }
-    mode.addEventListener("change",refresh);
-    refresh();
-    hideAlert(byId("alert"));
-    byId("analysis").hidden = false;
-    import("../affinity.js").then(m => m.initAffinity()).catch(() => {
-      byId("fit-status").textContent = "Không tải được phân tích môn học.";
-    });
-  } catch (error) {
-    showAlert(byId("alert"),"error",error.message);
-  }
+    data=await api("/api/academic-intelligence/graduation");
+    id("current").textContent=(data.program.programName??"Chưa chọn chương trình")+" · GPA hiện tại "+(data.current==null?"—":fmt(data.current)+"/4");
+    id("calculate").disabled=false;
+    id("target-form").onsubmit=e=>{e.preventDefault();display()};
+    id("target").oninput=()=>output.replaceChildren();
+    display();
+  }catch(error){id("current").textContent=error.message}
 }
-
-if (requireLogin()) {
-  if (session.user?.role !== "STUDENT") location.replace("/home.html");
-  else {
-    initAppShell();
-    const planner = byId("gpa-plan");
-    planner.addEventListener("toggle", async () => {
-      if (!planner.open || planner.dataset.loaded) return;
-      planner.dataset.loaded = "true";
-      try {
-        const module = await import("./skills-plan.js");
-        await module.initPlan();
-      } catch (error) {
-        delete planner.dataset.loaded;
-        byId("current").textContent = error.message + " Đóng và mở lại để thử lại.";
-      }
-    });
-    if (location.hash === "#gpa-plan") planner.open = true;
-    start();
-  }
+if(requireLogin()){
+  if(session.user?.role==="STUDENT") start();
+  else location.replace("/home.html");
 }

@@ -14,7 +14,3 @@
 #analysis .table-wrap, #evidence .table-wrap { overflow:auto }
 #analysis .table th { white-space:nowrap }
 @media(max-width:800px) { .skill-grid { grid-template-columns:1fr } .plan-tabs { flex-wrap:wrap } }
-
-#analysis details.panel > summary, #gpa-plan > summary { cursor:pointer; font-weight:600; color:var(--primary) }
-#gpa-plan, #analysis details.panel { margin-block:1rem }
-#gpa-plan .graduation { padding:1rem 0 0 }
