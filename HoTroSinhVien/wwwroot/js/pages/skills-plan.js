@@ -1,4 +1,5 @@
-import { api } from "../api.js";
+import { initAppShell } from "../app-shell.js";
+import { api, requireLogin, session } from "../api.js";
 import { plan } from "../graduation.mjs";
 
 const id=name=>document.getElementById(name);
@@ -91,4 +92,12 @@ export async function initPlan(){
     id("calculate").disabled=false;
     id("target-form").onsubmit=e=>{e.preventDefault();display()};
     id("target").oninput=()=>output.replaceChildren();
+}
+
+if (requireLogin()) {
+  if (session.user?.role !== "STUDENT") location.replace("/home.html");
+  else {
+    initAppShell();
+    initPlan().catch(error => { id("current").textContent = error.message; });
+  }
 }

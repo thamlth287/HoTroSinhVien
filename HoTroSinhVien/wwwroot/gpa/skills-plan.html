@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kế hoạch điểm tốt nghiệp</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/graduation.css">
+</head><body>
+<div data-app-shell></div>
+<main class="app-main graduation">
+  <h1>Kế hoạch điểm tốt nghiệp</h1>
+  <p id="current">Đang đọc bảng điểm…</p>
+  <form id="target-form">
+    <label for="target">GPA mục tiêu / 4</label>
+    <input id="target" type="number" min="0.01" max="4" step="0.01" value="3.20" required>
+    <button class="button button-primary" id="calculate" disabled>Lập kế hoạch</button>
+  </form>
+  <section id="result" aria-live="polite"></section>
+  <footer>Quy tắc demo · Chỉ xét cải thiện điểm D chính thức. Từ GPA 3,20, nếu số tín chỉ trượt và cải thiện vượt 5% toàn ngành, xếp loại tối đa là Khá. Mỗi môn tính một lần theo lịch sử có trong hệ thống. Kết quả giả định điểm mới thay điểm cũ.</footer>
+  <p><a href="/gpa/skills.html">Phân tích năng lực</a> · <a href="/gpa/index.html">Bảng điểm</a> · <a href="/gpa/progress.html">Kiểm tra chương trình đào tạo</a></p>
+</main>
+<script type="module" src="/js/pages/skills-plan.js"></script>
+</body></html>

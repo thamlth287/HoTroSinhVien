@@ -151,21 +151,9 @@ async function start() {
 
 if (requireLogin()) {
   if (session.user?.role !== "STUDENT") location.replace("/home.html");
+  else if (location.hash === "#gpa-plan") location.replace("/gpa/skills-plan.html");
   else {
     initAppShell();
-    const planner = byId("gpa-plan");
-    planner.addEventListener("toggle", async () => {
-      if (!planner.open || planner.dataset.loaded) return;
-      planner.dataset.loaded = "true";
-      try {
-        const module = await import("./skills-plan.js");
-        await module.initPlan();
-      } catch (error) {
-        delete planner.dataset.loaded;
-        byId("current").textContent = error.message + " Đóng và mở lại để thử lại.";
-      }
-    });
-    if (location.hash === "#gpa-plan") planner.open = true;
     start();
   }
 }
